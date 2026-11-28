@@ -1,6 +1,7 @@
 // Two elements of one type whose file names are one once case is folded (NFC, then simple case folding, the archive's
 // own fold, folder spec section 4.7 OW-18) are refused by WriteFolder and by OWFolderExport, before anything is
-// written. For ids like these the collision rule's full-id form folds like the short one, so it cannot settle them.
+// written, in the TypeScript SDK's and the Python package's words (their shared cases: test_case_collide_cases.cpp).
+// For ids like these the collision rule's full-id form folds like the short one, so it cannot settle them.
 // Before this the names were compared as ASCII: Ab1 and ab1 were refused, but Ä1 and ä1, or Σ1 and σ1, were both
 // written, and on NTFS one landed over the other with no word (measured 2026-11-28). Pairs the fold keeps apart (ß and
 // ss, İ and i) are both written.
@@ -129,8 +130,9 @@ std::string Label(const Ids& ids, const std::string& name) {
 
 bool StartsWith(const std::string& s, const std::string& head) { return s.rfind(head, 0) == 0; }
 
-const std::string Tail = ", one file name once case is folded (NFC, then simple case folding), and a writer never writes "
-                         "one element over another";
+// The TypeScript SDK's and the Python package's words after the file names (tests/data/case-collide.cases.json).
+const std::string Tail = ", which are one name once folded (NFC, then simple case folding), so a case-insensitive disk "
+                         "(NTFS, APFS) may keep one file for both.";
 
 }  // namespace
 
@@ -140,7 +142,7 @@ OW_TEST(case_fold_two_ids_one_once_folded_are_refused_written_and_exported_and_n
             const std::string label = Label(ids, name);
             std::unique_ptr<OWWorld> w = WorldWith(ids, name);
             const std::string why = w->WriteRefusal();
-            t.Ok(StartsWith(why, "character elements "), label + ": refused as a collision: " + why);
+            t.Ok(StartsWith(why, "character element ids "), label + ": refused as a collision: " + why);
             std::string root = Fresh(), error;
             t.Ok(!w->WriteFolder(root + "/w", false, &error), label + ": WriteFolder refuses");
             t.Eq(error, why, label + ": with WriteRefusal's line");
@@ -167,26 +169,29 @@ OW_TEST(case_fold_two_ids_apart_once_folded_are_both_written_and_exported) {
         }
 }
 
-OW_TEST(case_fold_the_refusal_names_the_type_both_ids_and_both_paths_once_each) {
+OW_TEST(case_fold_the_refusal_names_the_type_both_ids_and_both_file_names_once_each) {
     t.Eq(WorldWith({"ab1", "Ab1"}, "Bob")->WriteRefusal(),
-         "character elements \"Ab1\" and \"ab1\" would be written at elements/character/bob--Ab1.json and "
-         "elements/character/bob--ab1.json" + Tail,
+         "character element ids \"Ab1\" and \"ab1\" give the file names \"bob--Ab1.json\" and \"bob--ab1.json\"" + Tail,
          "named");
     t.Eq(WorldWith({"\xCF\x83" "1", "\xCE\xA3" "1"}, "")->WriteRefusal(),
-         "character elements \"\xCE\xA3" "1\" and \"\xCF\x83" "1\" would be written at elements/character/\xCE\xA3" "1.json "
-         "and elements/character/\xCF\x83" "1.json" + Tail,
+         "character element ids \"\xCE\xA3" "1\" and \"\xCF\x83" "1\" give the file names \"\xCE\xA3" "1.json\" and "
+         "\"\xCF\x83" "1.json\"" + Tail,
          "unnamed, the lower id first");
 }
 
-// A new element that folds like a file the world read is refused too, naming the element read first.
+// A new element that folds like a file the world read is refused too, the two ids in code point order whichever was
+// read.
 OW_TEST(case_fold_a_new_element_folding_like_a_read_one_is_refused) {
     std::unique_ptr<OWWorld> w = OWWorld::FromFiles(
         {{"world.json", Bytes(WorldJson)}, {"elements/character/Ab1.json", Bytes(R"({"id": "Ab1", "type": "character"})")}});
     w->Add("character", Body("ab1", ""));
-    t.Eq(w->WriteRefusal(),
-         "character elements \"Ab1\" and \"ab1\" would be written at elements/character/Ab1.json and "
-         "elements/character/ab1.json" + Tail,
-         "the read element named first");
+    t.Eq(w->WriteRefusal(), "character element ids \"Ab1\" and \"ab1\" give the file names \"Ab1.json\" and \"ab1.json\"" + Tail,
+         "the read element the lower id");
+    w = OWWorld::FromFiles(
+        {{"world.json", Bytes(WorldJson)}, {"elements/character/ab1.json", Bytes(R"({"id": "ab1", "type": "character"})")}});
+    w->Add("character", Body("Ab1", ""));
+    t.Eq(w->WriteRefusal(), "character element ids \"Ab1\" and \"ab1\" give the file names \"Ab1.json\" and \"ab1.json\"" + Tail,
+         "the new element the lower id");
 }
 
 // Both names held by files that are no element, and the two names one: the path is named once.

@@ -385,12 +385,18 @@ std::string IdRefusal(const OWElement& e) {
 
 }  // namespace
 
-std::string OWWorld::CollisionFault(const std::string& type, const std::string& first_id, const std::string& first_rel,
-                                    const std::string& second_id, const std::string& second_rel) {
-    return type + " elements " + OWJson::Quote(first_id) + " and " + OWJson::Quote(second_id) + " would be written at " +
-           first_rel + " and " + second_rel +
-           ", one file name once case is folded (NFC, then simple case folding), and a writer never writes one element "
-           "over another";
+std::string OWWorld::CollisionFault(const std::string& type, const std::string& id_a, const std::string& file_a,
+                                    const std::string& id_b, const std::string& file_b) {
+    // The lower id first, by code point (UTF-8 bytes compare in code point order), as the packages name the pair.
+    const bool swap = id_b < id_a;
+    const std::string& first_id = swap ? id_b : id_a;
+    const std::string& first_file = swap ? file_b : file_a;
+    const std::string& second_id = swap ? id_a : id_b;
+    const std::string& second_file = swap ? file_a : file_b;
+    return type + " element ids " + OWJson::Quote(first_id) + " and " + OWJson::Quote(second_id) +
+           " give the file names " + OWJson::Quote(first_file) + " and " + OWJson::Quote(second_file) +
+           ", which are one name once folded (NFC, then simple case folding), so a case-insensitive disk (NTFS, APFS) "
+           "may keep one file for both.";
 }
 
 std::vector<std::pair<size_t, std::string>> OWWorld::NewPaths(std::map<size_t, OWPathHolder>* blockers) const {
@@ -489,7 +495,9 @@ std::string OWWorld::WriteRefusal(bool only_edited) const {
         const std::string short_name = dir + ElementFilename(e.Id(), e.Name()), full = dir + ElementFilename(e.Id(), e.Name(), true);
         auto blocker = blockers.find(i);
         if (blocker != blockers.end())
-            return CollisionFault(e.folder_type, blocker->second.id, blocker->second.rel, e.Id(), full);
+            return CollisionFault(e.folder_type, blocker->second.id,
+                                  blocker->second.rel.substr(blocker->second.rel.rfind('/') + 1), e.Id(),
+                                  ElementFilename(e.Id(), e.Name(), true));
         if (short_name == full)
             return "a new " + e.folder_type + " (" + e.Id() + ") would be written at " + full +
                    ", and the world holds it: a writer never writes over a file it holds; rename it, or move that file";

@@ -36,12 +36,14 @@ the detail a maintainer needs; the history before this file is in the git log.
   and nothing else, so two elements of one type such as `Ä1` and `ä1`, or `Σ1` and `σ1`, were written under two file
   names that Windows and macOS take as one file: the second landed over the first, and the folder held one element
   where two were given, with no error. Names are now compared after NFC and simple case folding, the fold the
-  `.owworld` reader already uses, and such a pair is refused before anything is written, in words that name the type
-  and both ids (`character elements "Ä1" and "ä1" would be written at elements/character/Ä1.json and
-  elements/character/ä1.json, one file name once case is folded ...`). `ǅ1` and `ǆ1`, `K1` (the Kelvin sign) and
-  `k1`, and `ς1` and `σ1` are refused too; `ß1` and `ss1`, and `İ1` and `i1`, are written as two files. An ASCII pair
-  such as `Ab1` and `ab1` was already refused, with a message that named one path twice; it now gets the same words.
-  Ids that differ in more than case are written as before.
+  `.owworld` reader already uses, and such a pair is refused before anything is written, in the same words as the
+  TypeScript SDK and the Python package (`character element ids "Ä1" and "ä1" give the file names "Ä1.json" and
+  "ä1.json", which are one name once folded (NFC, then simple case folding), so a case-insensitive disk (NTFS, APFS)
+  may keep one file for both.`), and the tests hold their shared cases. `ǅ1` and `ǆ1`, `K1` (the Kelvin sign) and
+  `k1`, `ς1` and `σ1`, and an `é1` written two ways (one letter, or `e` and an accent) are refused too; `ß1` and
+  `ss1`, and `İ1` and `i1`, are written as two files. An ASCII pair such as `Ab1` and `ab1` was already refused, with a
+  message that named one path twice; it now gets the same words. Ids that differ in more than case are written as
+  before.
 
 ## [0.16.1] - 2026-11-28
 
