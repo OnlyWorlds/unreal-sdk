@@ -41,6 +41,13 @@ struct OW_API OWElement {
     void Set(const std::string& key, OWJsonValue value);
 };
 
+// A path inside the world a write would take, and the id of the element that holds it ("" for a file that is no
+// element).
+struct OWPathHolder {
+    std::string rel;
+    std::string id;
+};
+
 class OW_API OWWorld {
 public:
     // The element folders: elements/, and spatial/, the format's dated layout, map, pin, zone and marker only (section 4.8).
@@ -112,7 +119,9 @@ public:
     // Why WriteFolder and Pack would refuse to write this world, or "" when they would not: a world.json to be written
     // that could not be read (a writer never writes over such a file, the caller's id or not), or whose id is no
     // non-empty string; a new or edited element with no id; a new element whose short name and full-id name (section
-    // 3.2) are both held, by an element or by a file the reader could not read; a new element whose type is not one of
+    // 3.2) are both held, by an element or by a file the reader could not read, compared after NFC and simple case
+    // folding (two ids that are one once folded, Ab1 and ab1, fold alike in every name: CollisionFault's words, naming
+    // the type and both ids); a new element whose type is not one of
     // the 22 type slugs as written ("Character", "widget", "", a path such as "../x": its file would go to a folder no
     // reader reads, or outside elements/). A writer mints no id (folder spec 4.1;
     // 3.4, format 0.3.22: a draft world conforms as any other, its id the tool's own until a host gives one), so the
@@ -134,6 +143,11 @@ public:
     static std::string ElementFilename(const std::string& id, const std::string& name, bool full_id = false);
     // Lowercase ASCII kebab of a name, at most 40 characters (NFKD, nonspacing marks dropped: the Unity writer's rule).
     static std::string Slugify(const std::string& name);
+    // The refusal for two elements of one type whose file names are one once folded (NFC, then simple case folding,
+    // OWUnicode::Fold, the archive's own fold), in the words the three engine packages share: the type, both ids and
+    // both paths inside the world, the lower id (or the element already in the world) first.
+    static std::string CollisionFault(const std::string& type, const std::string& first_id, const std::string& first_rel,
+                                      const std::string& second_id, const std::string& second_rel);
 
 private:
     std::unordered_map<std::string, size_t> by_id_;
@@ -141,8 +155,10 @@ private:
     std::string world_unread_;
     void SetWorldJson(OWBytes bytes);
     void AddParsed(const std::string& rel, const std::string& type, OWBytes bytes);
-    // Each new element with an id, by its index, and the path section 3.2 gives it ("" when both its names are held).
-    std::vector<std::pair<size_t, std::string>> NewPaths() const;
+    // Each new element with an id, by its index, and the path section 3.2 gives it ("" when both its names are held),
+    // names compared after NFC and simple case folding. `blockers` gets, for each new element left with no path because
+    // another element holds its full-id name once folded, that element's path and id.
+    std::vector<std::pair<size_t, std::string>> NewPaths(std::map<size_t, OWPathHolder>* blockers = nullptr) const;
     void AssignPaths();
 
     // OWWorldExport's reader, which holds each body it reads as read: no file, not edited (OWWorldExport.cpp).

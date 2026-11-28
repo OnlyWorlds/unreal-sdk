@@ -385,15 +385,24 @@ std::string IdRefusal(const OWElement& e) {
 
 }  // namespace
 
-std::vector<std::pair<size_t, std::string>> OWWorld::NewPaths() const {
+std::string OWWorld::CollisionFault(const std::string& type, const std::string& first_id, const std::string& first_rel,
+                                    const std::string& second_id, const std::string& second_rel) {
+    return type + " elements " + OWJson::Quote(first_id) + " and " + OWJson::Quote(second_id) + " would be written at " +
+           first_rel + " and " + second_rel +
+           ", one file name once case is folded (NFC, then simple case folding), and a writer never writes one element "
+           "over another";
+}
+
+std::vector<std::pair<size_t, std::string>> OWWorld::NewPaths(std::map<size_t, OWPathHolder>* blockers) const {
     std::vector<size_t> fresh;
-    std::unordered_set<std::string> taken;  // case-folded as ASCII: on NTFS and APFS two spellings are one file
+    // By the archive's own fold (OW-18: NFC, then simple case folding): on NTFS and APFS two spellings are one file.
+    std::unordered_map<std::string, OWPathHolder> taken;
     for (size_t i = 0; i < elements.size(); ++i) {
         if (elements[i].source_path.empty()) fresh.push_back(i);
-        else taken.insert(AsciiLower(elements[i].source_path));
+        else taken.emplace(OWUnicode::Fold(elements[i].source_path), OWPathHolder{elements[i].source_path, elements[i].Id()});
     }
     // A file the reader could not read lives here too, so a new element never takes its name.
-    for (const auto& kv : other_files) taken.insert(AsciiLower(kv.first));
+    for (const auto& kv : other_files) taken.emplace(OWUnicode::Fold(kv.first), OWPathHolder{kv.first, ""});
     // The writer collision rule (section 3.2): a taken short path falls back to the full id, lowest id first.
     std::sort(fresh.begin(), fresh.end(), [this](size_t a, size_t b) { return elements[a].Id() < elements[b].Id(); });
     std::vector<std::pair<size_t, std::string>> out;
@@ -408,8 +417,13 @@ std::vector<std::pair<size_t, std::string>> OWWorld::NewPaths() const {
         }
         std::string dir = std::string("elements/") + e.folder_type + "/";
         std::string path = dir + ElementFilename(id, e.Name());
-        if (taken.count(AsciiLower(path))) path = dir + ElementFilename(id, e.Name(), true);
-        if (!taken.insert(AsciiLower(path)).second) path.clear();  // both names held: never written over
+        if (taken.count(OWUnicode::Fold(path))) path = dir + ElementFilename(id, e.Name(), true);
+        auto [at, placed] = taken.emplace(OWUnicode::Fold(path), OWPathHolder{path, id});
+        if (!placed) {  // both names held: never written over
+            // Another element's file: two ids that are one once folded (Ab1 and ab1), whose every name folds alike.
+            if (blockers && !at->second.id.empty()) (*blockers)[i] = at->second;
+            path.clear();
+        }
         out.emplace_back(i, path);
     }
     return out;
@@ -467,12 +481,19 @@ std::string OWWorld::WriteRefusal(bool only_edited) const {
         if (e.source_path.empty())
             if (std::string why = IdRefusal(e); !why.empty()) return why;
     }
-    for (const auto& [i, path] : NewPaths()) {
+    std::map<size_t, OWPathHolder> blockers;
+    for (const auto& [i, path] : NewPaths(&blockers)) {
         if (!path.empty()) continue;
         const OWElement& e = elements[i];
         std::string dir = std::string("elements/") + e.folder_type + "/";
-        return "a new " + e.folder_type + " (" + e.Id() + ") would be written at " + dir + ElementFilename(e.Id(), e.Name()) +
-               " or " + dir + ElementFilename(e.Id(), e.Name(), true) +
+        const std::string short_name = dir + ElementFilename(e.Id(), e.Name()), full = dir + ElementFilename(e.Id(), e.Name(), true);
+        auto blocker = blockers.find(i);
+        if (blocker != blockers.end())
+            return CollisionFault(e.folder_type, blocker->second.id, blocker->second.rel, e.Id(), full);
+        if (short_name == full)
+            return "a new " + e.folder_type + " (" + e.Id() + ") would be written at " + full +
+                   ", and the world holds it: a writer never writes over a file it holds; rename it, or move that file";
+        return "a new " + e.folder_type + " (" + e.Id() + ") would be written at " + short_name + " or " + full +
                ", and the world holds both: a writer never writes over a file it holds; rename it, or move one of those files";
     }
     return "";
