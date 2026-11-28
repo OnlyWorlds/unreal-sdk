@@ -29,6 +29,20 @@ the detail a maintainer needs; the history before this file is in the git log.
   refused export leaves nothing behind: one element with no id, one id under two types, or an id that cannot be a file
   name refuses the whole export. Map images are not downloaded.
 
+### Fixed
+
+- **Two elements whose ids differ only beyond ASCII in case are no longer written over one another.**
+  `OWWorld::WriteFolder`, `OWWorld::Pack` and `OWFolderExport::Export` compared file names with ASCII letters folded
+  and nothing else, so two elements of one type such as `Ä1` and `ä1`, or `Σ1` and `σ1`, were written under two file
+  names that Windows and macOS take as one file: the second landed over the first, and the folder held one element
+  where two were given, with no error. Names are now compared after NFC and simple case folding, the fold the
+  `.owworld` reader already uses, and such a pair is refused before anything is written, in words that name the type
+  and both ids (`character elements "Ä1" and "ä1" would be written at elements/character/Ä1.json and
+  elements/character/ä1.json, one file name once case is folded ...`). `ǅ1` and `ǆ1`, `K1` (the Kelvin sign) and
+  `k1`, and `ς1` and `σ1` are refused too; `ß1` and `ss1`, and `İ1` and `i1`, are written as two files. An ASCII pair
+  such as `Ab1` and `ab1` was already refused, with a message that named one path twice; it now gets the same words.
+  Ids that differ in more than case are written as before.
+
 ## [0.16.1] - 2026-11-28
 
 A refused element id now says why in the same words as the TypeScript and Python packages, and their
