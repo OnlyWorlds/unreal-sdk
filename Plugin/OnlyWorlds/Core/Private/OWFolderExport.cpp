@@ -26,7 +26,7 @@ namespace OWFolderExport {
 
 const char* const FormatVersion = "0.3.26";
 const char* const ProducerTool = "onlyworlds-unreal";
-const char* const ProducerVersion = "0.17.0";
+const char* const ProducerVersion = "0.18.0";
 const char* const KnownOfKeeps[10] = {"id",       "type",      "name",       "description", "supertype",
                                       "subtype",  "image_url", "created_at", "updated_at",  "change_seq"};
 const char* const MemberRoles[2] = {"co_builder", "contributor"};

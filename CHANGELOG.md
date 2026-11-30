@@ -4,7 +4,7 @@ Notable changes to the OnlyWorlds SDK for Unreal. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Where it stands.** 0.17.0 is the latest release. `onlyworlds-unreal-0.17.0.zip`, on the repository's Releases page,
+**Where it stands.** 0.18.0 is the latest release. `onlyworlds-unreal-0.18.0.zip`, on the repository's Releases page,
 holds the plugin folder to drop into a project's `Plugins/`, as source the project compiles; the [README](README.md)
 has the install and a first run. What a game can do with it: open a world on disk (a world folder, an `.owworld`
 file, or the one-file export onlyworlds.com hands a world's owner) and read its elements of all 22 types as Blueprint structs; read and write a world over the onlyworlds.com API
@@ -16,6 +16,24 @@ OnlyWorlds SDKs on a shared set of test cases. Built and tested on Unreal Engine
 the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
+
+## [0.18.0] - 2026-11-30
+
+A minor release because it adds public API (below). The writer follows serial 150's rules: an id is checked as
+`<id>.json` whatever the element's name, and folders are stamped 0.3.26.
+
+### Added
+
+- `OnlyWorlds::OWWorldArchive::SegmentFault`: the archive's name check (OW-22) for one name, its reason without the name.
+
+### Changed
+
+- `world.json` is stamped `format_version` 0.3.26 by `OWFolderExport` (`OWFolderExport::FormatVersion`).
+- The writer's three case files are read from the vendored schema-dist (`codegen/schema-dist/fixtures/folder-writer/`,
+  each held to its `MANIFEST.json`), the same bytes as the TypeScript SDK's and the Python package's:
+  `unsafe-ids.cases.json` (24 refused, 5 written), `case-collide.cases.json` (16 and 10, the final sigma beside a
+  sigma refused and a code point order pair among the new ones) and `id-tail.cases.json` (9, new as a test; the hand
+  rows it replaces are gone). The copies under `tests/data/` are removed.
 
 ### Fixed
 
@@ -29,16 +47,6 @@ the detail a maintainer needs; the history before this file is in the git log.
   cannot be a file name: as "con.json" it is a Windows device name.` (before, `its file name "con.json" segment
   'con.json' is a Windows reserved name.`), and `OWWorldArchive::NameFault` says `is a Windows device name` too. An
   empty id keeps the writer's own no-id refusal, which says what to do.
-
-### Changed
-
-- `world.json` is stamped `format_version` 0.3.26 by `OWFolderExport` (`OWFolderExport::FormatVersion`).
-- The writer's three case files are read from the vendored schema-dist (`codegen/schema-dist/fixtures/folder-writer/`,
-  each held to its `MANIFEST.json`), the same bytes as the TypeScript SDK's and the Python package's:
-  `unsafe-ids.cases.json` (24 refused, 5 written), `case-collide.cases.json` (16 and 10, the final sigma beside a
-  sigma refused and a code point order pair among the new ones) and `id-tail.cases.json` (9, new as a test; the hand
-  rows it replaces are gone). The copies under `tests/data/` are removed. `OWWorldArchive::SegmentFault` is new: OW-22
-  for one name, the reason without the segment.
 
 ## [0.17.0] - 2026-11-30
 
