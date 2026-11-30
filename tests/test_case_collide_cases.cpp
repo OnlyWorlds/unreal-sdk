@@ -24,7 +24,7 @@ using owtest::P;
 namespace {
 
 // The npm SDK's test/fixtures/case-collide.cases.json at 4.224.1; the Python package holds the same bytes.
-const char* const CasesSha256 = "e3992a35b1389188edd6c95aec24a727920644d01fff802eb243c01f0ff9f427";
+const char* const CasesSha256 = "7fec915c2207aa654c01587076883fbdd693dc9f2c5e604733360573ff838b12";
 
 const std::string World = R"({"id": "w-1", "name": "W"})";
 const std::string Empty = R"({"data":[],"has_more":false,"next_cursor":null})";
@@ -157,7 +157,7 @@ std::string Label(const OWJsonValue& c) {
 OW_TEST(case_collide_cases_file_is_the_shared_bytes) {
     t.Eq(owtest::Sha256Hex(CasesBytes()), std::string(CasesSha256), "the cases file's sha256 (the npm SDK's bytes)");
     t.Eq(Get(*Doc(), "refused").Size(), size_t(14), "the refused cases' count");
-    t.Eq(Get(*Doc(), "written").Size(), size_t(7), "the written cases' count");
+    t.Eq(Get(*Doc(), "written").Size(), size_t(9), "the written cases' count");
 }
 
 OW_CASES(case_collide_cases) {

@@ -29,6 +29,12 @@ the detail a maintainer needs; the history before this file is in the git log.
   refused export leaves nothing behind: one element with no id, one id under two types, or an id that cannot be a file
   name refuses the whole export. Map images are not downloaded.
 
+### Changed
+
+- The TypeScript SDK's and the Python package's shared case-collide cases are followed at their 4.225.0 and 0.159.0
+  bytes: 23 cases, two new written ones among them (a final sigma beside a sigma in otherwise different ids, and the
+  Kelvin sign beside a k).
+
 ### Fixed
 
 - **Two elements whose ids differ only beyond ASCII in case are no longer written over one another.**
