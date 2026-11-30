@@ -178,6 +178,42 @@ invites, at a table the Characters to pick from) and **RedeemJoin** turns it int
 hands over once (keep it in your own save); in C++, `OnlyWorlds::OWJoin::ParseLink`, `Preview` and `Redeem`. A
 person's link is **AcceptJoin** on an account token.
 
+## Opening `ow://` links in your game
+
+`UOWLinkListener` lets an address link clicked outside the game (in a browser, in a note) reach your running game. It
+listens on 127.0.0.1 only, on a port you choose, and hands you the address on the game thread. On Blueprints:
+**Make Link Listener** (a port, say 47616), keep the result in a variable, bind its **On Link** event, then **Start**.
+In C++:
+
+```cpp
+#include "OWLinkListener.h"
+
+// A UPROPERTY() of yours, so garbage collection keeps it: a listener that is collected stops.
+Listener = UOWLinkListener::MakeLinkListener(this, 47616);
+Listener->Receiver = [this](const FOWAddress& Address, const FString& Line)
+{
+	ShowElement(Address.World, Address.Type, Address.Id);
+	return true;  // false: the sender hears "refused no_receiver" and tries its next port
+};
+FString Refusal;
+if (!Listener->Start(Refusal)) UE_LOG(LogTemp, Display, TEXT("No link listener: %s"), *Refusal);  // port_taken: another game has it
+// ...
+Listener->Stop();
+```
+
+A link carries one address and nothing else: no command, no file, no program to run. Read it as you read an address
+a player typed, which it may as well be: any program on the machine can send one. A line that is no address (a web
+page's request is one) is refused with the address profile's word and never reaches you. Set `bTakesLinks` false
+while nothing of yours can take a link; it is then refused as `no_receiver`.
+
+For a click to arrive, Windows needs a handler for `ow://`. The plugin carries one in `Extras/ow-link` (the same
+forwarder as the Unity and Godot SDKs'); it is opt-in and per user, and nothing is registered until you run its
+installer (its README has the steps). It offers the link to your listener's port and, when no game takes it, starts
+your game with **`-OWLink=<link>`**, one argument: an Unreal Development build opens a bare `ow://…` word as a map.
+Read it at start with **Read Command Line Link** (`UOWLinkListener::ReadCommandLineLink`), which gives the same
+address and line as On Link. Two more things any program on the machine can do: hold your port before your game
+starts (Start then answers `port_taken`, and that program gets the links), and send you links as fast as it likes.
+
 ## What's in it
 
 | Part | Where | What it does |

@@ -27,9 +27,29 @@ the detail a maintainer needs; the history before this file is in the git log.
   at the timeout or when the sender closed with nothing), `OWLink::Hear` reads the line with the address reader
   (`OWAddress::Parse`), so a line that is no address, an HTTP request included, is refused with the profile's own word,
   and `OWLink::AnswerLine` writes the answer. The sender's side is there too (`OWLink::RequestLine`, which never sends a
-  line break, and `OWLink::ReadAnswer`), and the listener's words (`OWLinkRefusal`). No socket yet: the listener that
-  binds the port, keeps the time and hands the address to a Blueprint is still to come, so today this is for a game
-  that brings its own socket.
+  line break, and `OWLink::ReadAnswer`), and the listener's words (`OWLinkRefusal`).
+- **`UOWLinkListener`: `ow://` links clicked outside the game reach it while it runs, on Blueprints and in C++**, the
+  second half, as the Unity SDK's `OWLinkListener` does. `MakeLinkListener(Owner, Port, TimeoutMs)`, then `Start`,
+  which answers false and `port_taken` (another game or editor holds the port, or Windows reserves it), `bad_port`,
+  `running` or `unavailable`; `Stop`, `GetPort`, `IsRunning`. It binds 127.0.0.1 only, on an IPv4 socket that never
+  asks for address reuse, so a second game on the same port hears `port_taken` instead of sharing it. It has no thread:
+  the core ticker steps its sockets each frame, up to eight connections at once, and each address it reads reaches
+  `OnLink(Address, Line)` on the game thread, or a C++ `Receiver` that answers whether it took it. With nothing bound,
+  or with `bTakesLinks` false, a link is answered `refused no_receiver`, so the forwarder tries its next port. A line
+  also ends where its sender closes, as in Unity. `Stop` frees the port at once and answers a line still on its way
+  `no_receiver`; after each answer the listener reads what the sender still has in flight (up to 64 KiB, 200 ms)
+  before it closes, so the close does not reset the answer. `ReadLinkArgument` and `ReadCommandLineLink` read the
+  `-OWLink=<link>` a game is started with, and `SendLink` is the C++ sender.
+- **A Windows handler for `ow://` links, in `Extras/ow-link`**: the Unity SDK's forwarder and installer, the same
+  bytes, with a README for Unreal and an example config that starts the game with `-OWLink={link}`, one argument
+  (Unity's example passes the link as a word of its own, which an Unreal Development build opens as a map). Opt-in and
+  per user: nothing is registered until you run the installer. `Config/FilterPlugin.ini` keeps the folder in a
+  package made by Epic's `BuildPlugin`.
+
+### Changed
+
+- **The module depends on `Sockets` in every project**, not only in this repository's test build. A game links no new
+  module for it: the engine's `Engine` module already depends on `Sockets`.
 
 ### Fixed
 
