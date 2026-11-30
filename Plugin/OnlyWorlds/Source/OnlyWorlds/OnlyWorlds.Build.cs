@@ -40,7 +40,9 @@ public class OnlyWorlds : ModuleRules
 		// zlib: the engine's own (ThirdParty/zlib/1.3), the same one build.cmd links. Projects: IPluginManager, so
 		// the tests find the conformance set beside the plugin. RenderCore and ImageCore: the frame's capture and
 		// PNG (OWFrame.cpp, shot by the frame test and by a packaged game). HTTP: FOWHttpTransport, the core client's transport.
-		PrivateDependencyModuleNames.AddRange(new string[] { "zlib", "Projects", "RenderCore", "ImageCore", "HTTP" });
+		// Sockets: UOWLinkListener, the ow:// link listener on 127.0.0.1 (and the transport's tests, whose server is a
+		// listener of their own). Engine already depends on it publicly, so a game links no module it did not before.
+		PrivateDependencyModuleNames.AddRange(new string[] { "zlib", "Projects", "RenderCore", "ImageCore", "HTTP", "Sockets" });
 
 		// The graph tests only (Private/Tests/OWGraphTests.cpp, all of it under WITH_EDITOR): a Blueprint built, its
 		// K2 nodes (BlueprintGraph), compiled by the Kismet compiler through FKismetEditorUtilities (UnrealEd). An editor
@@ -55,11 +57,5 @@ public class OnlyWorlds : ModuleRules
 		// copied into another project lists no OnlyWorlds test that cannot find its inputs.
 		bool bInRepository = Directory.Exists(Path.Combine(PluginDirectory, "..", "..", "codegen", "schema-dist"));
 		PrivateDefinitions.Add("OW_REPO_TESTS=" + (bInRepository ? "1" : "0"));
-		// Sockets: the transport's tests only (Private/Tests/OWCutBodyTests.cpp), whose server is a listener of their own
-		// on 127.0.0.1; the plugin copied into another project gains no module.
-		if (bInRepository)
-		{
-			PrivateDependencyModuleNames.Add("Sockets");
-		}
 	}
 }
