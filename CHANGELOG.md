@@ -17,6 +17,20 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Added
+
+- **The line protocol of `ow://` links handed to a running game, in the C++ core** (`OWLink.h`): the first half of
+  opening a link clicked outside the game (in a browser, in a note) inside it, as the Unity SDK's `OWLinkListener` and
+  the Godot SDK's do. A small forwarder the operating system runs connects to the game on 127.0.0.1 and sends the link
+  as one line; the game answers `ok` or `refused <reason>`. `OnlyWorlds::OWLinkLineReader` reads one connection's line
+  from its bytes as they arrive (at most 4096 bytes before the `\n`, one `\r` stripped; `too_long` past that, `no_line`
+  at the timeout or when the sender closed with nothing), `OWLink::Hear` reads the line with the address reader
+  (`OWAddress::Parse`), so a line that is no address, an HTTP request included, is refused with the profile's own word,
+  and `OWLink::AnswerLine` writes the answer. The sender's side is there too (`OWLink::RequestLine`, which never sends a
+  line break, and `OWLink::ReadAnswer`), and the listener's words (`OWLinkRefusal`). No socket yet: the listener that
+  binds the port, keeps the time and hands the address to a Blueprint is still to come, so today this is for a game
+  that brings its own socket.
+
 ### Fixed
 
 - **A name that holds half of a surrogate pair is refused, in words, instead of throwing.** The archive's name check
