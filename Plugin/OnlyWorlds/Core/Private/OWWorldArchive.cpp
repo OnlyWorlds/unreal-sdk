@@ -151,7 +151,13 @@ std::string PathFault(const std::string& name) {
 }
 
 std::string SegmentFault(const std::string& seg) {
-    for (char32_t c : OWUnicode::Decode(seg)) {
+    const std::u32string cps = OWUnicode::Decode(seg);
+    // Half of a surrogate pair, alone (held as WTF-8, OWUnicode.h): a name that is not well-formed Unicode, which no
+    // archive name (UTF-8) can carry; written out it would become another name (U+FFFD). First, as the TypeScript SDK
+    // asks it. A whole pair is one code point here, so any surrogate code point is a lone half.
+    for (char32_t c : cps)
+        if (c >= 0xD800 && c <= 0xDFFF) return "is not well-formed Unicode: it holds half of a surrogate pair";
+    for (char32_t c : cps) {
         // General category Cc (U+0000..U+001F, U+007F..U+009F), or one of <>:"|?*
         if (c < 0x20 || (c >= 0x7F && c <= 0x9F) || (c < 0x80 && std::string("<>:\"|?*").find(static_cast<char>(c)) != std::string::npos))
             return "holds a reserved or control character";

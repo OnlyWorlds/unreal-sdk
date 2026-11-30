@@ -17,6 +17,18 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A name that holds half of a surrogate pair is refused, in words, instead of throwing.** The archive's name check
+  (`OWWorldArchive::SegmentFault`, and so `NameFault`, the packer and the folder writer's id check) now refuses a name
+  or an id that is not well-formed Unicode, in the TypeScript SDK's words (4.227.1): "is not well-formed Unicode: it
+  holds half of a surrogate pair". An element whose id came as `"abc\ud800"` in its JSON, or from an `FString` holding
+  one lone unit, made `OWWorld::WriteFolder` (and `UOWWorld::WriteFolder` through it) throw out of the path
+  conversion; it now returns false with `character element id "abc\ud800" cannot be a file name: as "abc\ud800.json"
+  it is not well-formed Unicode: it holds half of a surrogate pair.`, as for any other id that names no file, and
+  `Pack` refuses it with the same line. Before, `Pack` wrote such a name into the archive as bytes no reader accepts.
+  A whole pair (an emoji) is one character and passes as before, and so does the replacement character.
+
 ## [0.18.0] - 2026-11-30
 
 A minor release because it adds public API (below). The writer follows serial 150's rules: an id is checked as
