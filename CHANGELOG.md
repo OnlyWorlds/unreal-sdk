@@ -33,10 +33,14 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 - The TypeScript SDK's and the Python package's shared case-collide cases are followed at their 4.225.0 and 0.159.0
   bytes: 23 cases, two new written ones among them (a final sigma beside a sigma in otherwise different ids, and the
-  Kelvin sign beside a k).
+  Kelvin sign beside a k), and all pass.
 
 ### Fixed
 
+- **An element id that ends in a character outside ASCII is named as the other packages name it.** A world folder's
+  file name takes the id's last eight characters; the plugin counted eight UTF-8 bytes, so `a1234567ς` was written as
+  `bob--234567ς.json` where the TypeScript SDK and the Python package write `bob--1234567ς.json`, and where their collision
+  rule takes the full id (`a1234567K` beside `b1234567k`), it took a short one. It now counts code points.
 - **Two elements whose ids differ only beyond ASCII in case are no longer written over one another.**
   `OWWorld::WriteFolder`, `OWWorld::Pack` and `OWFolderExport::Export` compared file names with ASCII letters folded
   and nothing else, so two elements of one type such as `Ä1` and `ä1`, or `Σ1` and `σ1`, were written under two file

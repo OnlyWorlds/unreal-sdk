@@ -58,15 +58,27 @@ std::string StringField(const OWJsonValue& body, const char* key) {
     return v && v->IsString() ? v->Text() : std::string();
 }
 
+// The last n characters of a UTF-8 string, a character being one code point (the Python package's slice; the
+// TypeScript SDK's agrees below U+10000): the start of the n-th code point from the end, or 0 when there are n or fewer.
+size_t TailStart(const std::string& s, size_t n) {
+    size_t i = s.size();
+    while (i > 0 && n > 0) {
+        --i;
+        if ((static_cast<unsigned char>(s[i]) & 0xC0) != 0x80) --n;
+    }
+    return n > 0 ? 0 : i;
+}
+
 std::string IdTail(const std::string& id) {
     const size_t n = 8;
-    if (id.size() <= n) return id;
-    std::string raw = id.substr(id.size() - n);
+    const size_t start = TailStart(id, n);
+    if (start == 0) return id;
+    std::string raw = id.substr(start);
     if (raw.find("--") == std::string::npos && raw[0] != '-') return raw;
     std::string compact;
     for (char c : id)
         if (c != '-') compact.push_back(c);
-    return compact.size() <= n ? compact : compact.substr(compact.size() - n);
+    return compact.substr(TailStart(compact, n));
 }
 
 }  // namespace
