@@ -2,15 +2,21 @@
 // command) for the one answer, as a game would: FHttpModule completes on the game thread, never inside Send.
 //
 // OnlyWorlds.Client.Transport.* needs no network (a port nothing listens on). OnlyWorldsLive.Client.* reads production
-// (the health pulse, Moppetopia by its public read key 0000000001, the apex address's redirect). RunTests matches a
+// (the health pulse, Moppetopia by its public read key 0000000001, the apex address's redirect, and with OW_LIVE_EXPORT_KEY
+// set a world exported to a folder under Saved/OWTests/live-export, left there to read). RunTests matches a
 // substring, so `RunTests OnlyWorlds` runs it too; `RunTests ^OnlyWorlds.` leaves it out, `RunTests OnlyWorldsLive`
 // runs it alone.
 
 #include "CoreMinimal.h"
+#include "HAL/PlatformMisc.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/Paths.h"
 
 #include "OWClient.h"
+#include "OWConvert.h"
+#include "OWFiles.h"
+#include "OWFolderExport.h"
 #include "OWHttpTransport.h"
 #include "OWJson.h"
 
@@ -125,6 +131,52 @@ bool FOWLiveMoppetopiaTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("answered once"), Got.Calls, 1);
 		if (!TestTrue(TEXT("ok"), Got.Value.Ok())) AddError(UTF8_TO_TCHAR(Got.Value.error->ToString().c_str()));
 		TestEqual(TEXT("the world's name"), FString(UTF8_TO_TCHAR(Text(Got.Value.value, "name").c_str())), FString(TEXT("Moppetopia")));
+	});
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FOWLiveFolderExportTest, "OnlyWorldsLive.Client.FolderExport", OWTestFlags)
+bool FOWLiveFolderExportTest::RunTest(const FString& Parameters)
+{
+	// A world the caller names by its key (OW_LIVE_EXPORT_KEY, and OW_LIVE_EXPORT_PIN when it needs one), read by GETs
+	// only and written to Saved/OWTests/live-export, which the test leaves for a person to read. Without the key the
+	// test says so and runs nothing.
+	const FString Key = FPlatformMisc::GetEnvironmentVariable(TEXT("OW_LIVE_EXPORT_KEY"));
+	if (Key.IsEmpty())
+	{
+		AddWarning(TEXT("not run: set OW_LIVE_EXPORT_KEY to a world's key to export it"));
+		return true;
+	}
+	OnlyWorlds::OWClientConfig Config;
+	Config.api_key = OWConvert::Utf8(Key);
+	Config.api_pin = OWConvert::Utf8(FPlatformMisc::GetEnvironmentVariable(TEXT("OW_LIVE_EXPORT_PIN")));
+	Config.transport = FOWHttpTransport::Make();
+	auto Client = std::make_shared<OnlyWorlds::OWClient>(std::move(Config));
+	const FString Folder = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("OWTests"), TEXT("live-export")));
+	OnlyWorlds::OWFiles::RemoveTree(OWConvert::Path(Folder));
+
+	auto A = std::make_shared<FAnswer<OnlyWorlds::OWFolderExportReport>>();
+	OnlyWorlds::OWFolderExport::Export(*Client, OWConvert::Path(Folder), {}, [A](OnlyWorlds::OWFolderExportReport R)
+	{
+		++A->Calls;
+		A->Value = std::move(R);
+	});
+
+	AwaitThen(A, [this, Client, Folder](const FAnswer<OnlyWorlds::OWFolderExportReport>& Got)
+	{
+		TestEqual(TEXT("answered once"), Got.Calls, 1);
+		if (!TestTrue(TEXT("ok"), Got.Value.ok)) AddError(UTF8_TO_TCHAR(Got.Value.message.c_str()));
+		TestTrue(TEXT("elements written"), Got.Value.Total() > 0);
+		AddInfo(FString::Printf(TEXT("exported %d elements in %d types of %s to %s"), static_cast<int32>(Got.Value.Total()),
+			static_cast<int32>(Got.Value.counts.size()), UTF8_TO_TCHAR(Got.Value.world_name.c_str()), *Folder));
+		OnlyWorlds::OWBytes Bytes;
+		OnlyWorlds::OWFiles::Read(OWConvert::Path(Folder / TEXT("world.json")), Bytes);
+		OnlyWorlds::OWJsonValue World = OnlyWorlds::OWJson::Parse(Bytes).value;
+		const OnlyWorlds::OWJsonValue* Producer = World.Find("producer");
+		TestTrue(TEXT("world.json's producer is this plugin's line"), Producer && *Producer == OnlyWorlds::OWFolderExport::Producer());
+		TestTrue(TEXT("world.json says where it came from"), World.Has("source"));
+		const OnlyWorlds::OWJsonValue* Source = World.Find("source");
+		AddInfo(TEXT("source: ") + FString(UTF8_TO_TCHAR(Source ? OnlyWorlds::OWJson::Stringify(*Source).c_str() : "absent")));
 	});
 	return true;
 }
