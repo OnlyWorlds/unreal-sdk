@@ -89,6 +89,7 @@ OW_TEST(unicode_slug_and_filename) {
     t.Eq(OWWorld::ElementFilename("a--b", "Bob"), std::string("bob--a--b.json"), "the tail, a short id holding -- is its own tail");
     t.Eq(OWWorld::ElementFilename("-a", "Bob"), std::string("bob---a.json"), "the tail, a short id starting with - is its own tail");
     t.Eq(OWWorld::ElementFilename("zzzza--bcdef", "Bob"), std::string("bob--zzabcdef.json"), "the tail, a cut holding -- cut again");
+    t.Eq(OWWorld::ElementFilename("ab------cdef", "Bob"), std::string("bob--abcdef.json"), "the tail, eight or fewer left once the dashes go");
 }
 
 namespace {
