@@ -4,7 +4,7 @@ Notable changes to the OnlyWorlds SDK for Unreal. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Where it stands.** 0.16.1 is the latest release. `onlyworlds-unreal-0.16.1.zip`, on the repository's Releases page,
+**Where it stands.** 0.17.0 is the latest release. `onlyworlds-unreal-0.17.0.zip`, on the repository's Releases page,
 holds the plugin folder to drop into a project's `Plugins/`, as source the project compiles; the [README](README.md)
 has the install and a first run. What a game can do with it: open a world on disk (a world folder, an `.owworld`
 file, or the one-file export onlyworlds.com hands a world's owner) and read its elements of all 22 types as Blueprint structs; read and write a world over the onlyworlds.com API
@@ -16,6 +16,12 @@ OnlyWorlds SDKs on a shared set of test cases. Built and tested on Unreal Engine
 the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
+
+## [0.17.0] - 2026-11-30
+
+A minor release because it adds public API: a world on onlyworlds.com can be written as a world folder. Two
+elements whose ids differ only in case beyond ASCII are refused rather than written over one another, and an id
+that ends in a character outside ASCII is named as the other packages name it.
 
 ### Added
 
@@ -42,7 +48,7 @@ the detail a maintainer needs; the history before this file is in the git log.
   `bob--234567ς.json` where the TypeScript SDK and the Python package write `bob--1234567ς.json`, and where their collision
   rule takes the full id (`a1234567K` beside `b1234567k`), it took a short one. It now counts code points.
 - **Two elements whose ids differ only beyond ASCII in case are no longer written over one another.**
-  `OWWorld::WriteFolder`, `OWWorld::Pack` and `OWFolderExport::Export` compared file names with ASCII letters folded
+  `OWWorld::WriteFolder` and `OWWorld::Pack` compared file names with ASCII letters folded
   and nothing else, so two elements of one type such as `Ä1` and `ä1`, or `Σ1` and `σ1`, were written under two file
   names that Windows and macOS take as one file: the second landed over the first, and the folder held one element
   where two were given, with no error. Names are now compared after NFC and simple case folding, the fold the
