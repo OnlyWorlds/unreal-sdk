@@ -365,14 +365,14 @@ std::string OWWorld::ElementFilename(const std::string& id, const std::string& n
 
 namespace {
 
-// Why a new element's id cannot name its file, or "" (folder spec section 3.2): a file name is made from an id only when
-// the id is one plain file name and the name passes the archive's own name checks. First the rules the TypeScript and
-// Python packages hold, in their order and their words (their shared cases, unsafe-ids.cases.json): empty, a '/' or
-// '\', a colon, a control character U+0000 to U+001F, "." or "..". Then the archive's name checks
-// (OWWorldArchive::PathFault and NameFault, section 4.7's OW-16 and OW-22), wider than theirs, in the archive's own
-// words: U+007F and U+0080 to U+009F, another character Windows refuses, a device name, a trailing dot or space. The
-// short name and the full-id form are both asked, whatever the name, since the collision rule may take the full id at
-// any time.
+// Why a new element's id cannot name its file, or "" (folder spec section 3.2, and the dist's
+// fixtures/folder-writer/unsafe-ids.cases.json): the id is checked as <id>.json, whatever the element's name, so whether
+// an element is written never hangs on its name or its neighbours. In the TypeScript SDK's order and words: empty, a '/'
+// or '\', a colon, a control character U+0000 to U+001F, "." or "..". Then whatever the archive's name check refuses
+// for the one segment <id>.json (OWWorldArchive::SegmentFault, section 4.7's OW-22), so a folder that writes always
+// packs: U+007F to U+009F, another character Windows refuses, a device name, as in `character element id "con" cannot
+// be a file name: as "con.json" it is a Windows device name.` A named file holds no character the id does not, ends in
+// .json and has a stem holding "--", so it passes whenever <id>.json does.
 std::string IdRefusal(const OWElement& e) {
     const std::string id = e.Id(), type = e.folder_type;
     std::string why;
@@ -382,16 +382,8 @@ std::string IdRefusal(const OWElement& e) {
     else if (std::any_of(id.begin(), id.end(), [](char c) { return static_cast<unsigned char>(c) < 0x20; }))
         why = "it holds a control character";
     else if (id == "." || id == "..") why = "it is . or ..";
-    else {
-        for (bool full : {false, true}) {
-            std::string file = OWWorld::ElementFilename(id, e.Name(), full);
-            std::string fault = OWWorldArchive::PathFault(file);
-            if (fault.empty()) fault = OWWorldArchive::NameFault(file);
-            if (fault.empty()) continue;
-            why = "its file name " + OWJson::Quote(file) + " " + fault;
-            break;
-        }
-    }
+    else if (std::string fault = OWWorldArchive::SegmentFault(id + ".json"); !fault.empty())
+        why = "as " + OWJson::Quote(id + ".json") + " it " + fault;
     return why.empty() ? why : type + " element id " + OWJson::Quote(id) + " cannot be a file name: " + why + ".";
 }
 

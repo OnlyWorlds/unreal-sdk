@@ -80,16 +80,7 @@ OW_TEST(unicode_slug_and_filename) {
     t.Eq(OWWorld::ElementFilename(id, "\xe6\x97\xa5"), id + ".json", "no slug: the full id");
     t.Eq(OWWorld::ElementFilename(id, "Ana", true), "ana--" + id + ".json", "the collision fallback");
     t.Eq(OWWorld::ElementFilename("abcdefgh--ijk", "x"), std::string("x--defghijk.json"), "a tail that would hold -- is compacted");
-    // The tail counted in code points, the dash rule as ruled for serial 150 (folder spec section 3.2 draft).
-    t.Eq(OWWorld::ElementFilename("a1234567\xF0\x9F\x98\x80", "Bob"), std::string("bob--1234567\xF0\x9F\x98\x80.json"), "the tail, an emoji last");
-    t.Eq(OWWorld::ElementFilename("a\xF0\x9F\x98\x80" "1234567", "Bob"), std::string("bob--\xF0\x9F\x98\x80" "1234567.json"), "the tail, an emoji first in the cut");
-    t.Eq(OWWorld::ElementFilename("ab-cd-ef-gh1", "Bob"), std::string("bob--d-ef-gh1.json"), "the tail, dashes kept");
-    t.Eq(OWWorld::ElementFilename("abcd-efghijk", "Bob"), std::string("bob--defghijk.json"), "the tail, a cut starting with - cut again");
-    t.Eq(OWWorld::ElementFilename("abc--defghij", "Bob"), std::string("bob--cdefghij.json"), "the tail, a cut after -- cut again");
-    t.Eq(OWWorld::ElementFilename("a--b", "Bob"), std::string("bob--a--b.json"), "the tail, a short id holding -- is its own tail");
-    t.Eq(OWWorld::ElementFilename("-a", "Bob"), std::string("bob---a.json"), "the tail, a short id starting with - is its own tail");
-    t.Eq(OWWorld::ElementFilename("zzzza--bcdef", "Bob"), std::string("bob--zzabcdef.json"), "the tail, a cut holding -- cut again");
-    t.Eq(OWWorld::ElementFilename("ab------cdef", "Bob"), std::string("bob--abcdef.json"), "the tail, eight or fewer left once the dashes go");
+    // The tail's own cases (code points, the dash rule) are the dist's id-tail.cases.json: test_id_tail_cases.cpp.
 }
 
 namespace {

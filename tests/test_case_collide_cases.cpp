@@ -1,7 +1,8 @@
-// The TypeScript SDK's and the Python package's shared case-collide cases (tests/data/case-collide.cases.json, the same
-// bytes, held by its sha256), each run through OWWorld::WriteRefusal, WriteFolder and OWFolderExport::Export: a refused
-// pair is refused before any file lands, in their words (the export's report adds its own "Nothing was written."); a
-// written pair lands at their paths.
+// The folder writer's case-collide cases, as schema-dist publishes them (codegen/schema-dist/fixtures/folder-writer/
+// case-collide.cases.json, held to the vendored MANIFEST.json; the same bytes as the TypeScript SDK's and the Python
+// package's), each run through OWWorld::WriteRefusal, WriteFolder and OWFolderExport::Export: a refused pair is refused
+// before any file lands, in the TypeScript SDK's words (the export's report adds its own "Nothing was written."); a
+// written pair lands at the case's paths.
 
 #include "ow_test.h"
 #include "sha256.h"
@@ -23,8 +24,7 @@ using owtest::P;
 
 namespace {
 
-// The npm SDK's test/fixtures/case-collide.cases.json at 4.224.1; the Python package holds the same bytes.
-const char* const CasesSha256 = "7fec915c2207aa654c01587076883fbdd693dc9f2c5e604733360573ff838b12";
+const char* const CasesPath = "fixtures/folder-writer/case-collide.cases.json";
 
 const std::string World = R"({"id": "w-1", "name": "W"})";
 const std::string Empty = R"({"data":[],"has_more":false,"next_cursor":null})";
@@ -33,7 +33,7 @@ const OWBytes& CasesBytes() {
     static OWBytes bytes;
     static bool read = false;
     if (!read) {
-        OWFiles::Read(P().root + "/tests/data/case-collide.cases.json", bytes);
+        OWFiles::Read(P().root + "/codegen/schema-dist/" + CasesPath, bytes);
         read = true;
     }
     return bytes;
@@ -145,6 +145,16 @@ Outcome Run(const OWJsonValue& c) {
     return o;
 }
 
+// The sha256 the vendored schema-dist's MANIFEST.json records for one of its files, or "".
+std::string ManifestSha256(const std::string& path) {
+    OWBytes manifest;
+    OWFiles::Read(P().root + "/codegen/schema-dist/MANIFEST.json", manifest);
+    OWJsonParseResult m = OWJson::Parse(manifest);
+    const OWJsonValue* files = m.ok ? m.value.Find("files") : nullptr;
+    const OWJsonValue* sha = files ? files->Find(path) : nullptr;
+    return sha && sha->IsString() ? sha->Text() : std::string();
+}
+
 std::string Label(const OWJsonValue& c) {
     std::string out;
     for (const OWJsonValue& e : Get(c, "elements").Items())
@@ -154,10 +164,12 @@ std::string Label(const OWJsonValue& c) {
 
 }  // namespace
 
-OW_TEST(case_collide_cases_file_is_the_shared_bytes) {
-    t.Eq(owtest::Sha256Hex(CasesBytes()), std::string(CasesSha256), "the cases file's sha256 (the npm SDK's bytes)");
-    t.Eq(Get(*Doc(), "refused").Size(), size_t(14), "the refused cases' count");
-    t.Eq(Get(*Doc(), "written").Size(), size_t(9), "the written cases' count");
+OW_TEST(case_collide_cases_file_is_the_dists) {
+    const std::string want = ManifestSha256(CasesPath);
+    t.Ok(!want.empty(), "MANIFEST.json records the cases file");
+    t.Eq(owtest::Sha256Hex(CasesBytes()), want, "the cases file's sha256 is the dist's");
+    t.Eq(Get(*Doc(), "refused").Size(), size_t(16), "the refused cases' count");
+    t.Eq(Get(*Doc(), "written").Size(), size_t(10), "the written cases' count");
 }
 
 OW_CASES(case_collide_cases) {

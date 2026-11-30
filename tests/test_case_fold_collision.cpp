@@ -130,7 +130,7 @@ std::string Label(const Ids& ids, const std::string& name) {
 
 bool StartsWith(const std::string& s, const std::string& head) { return s.rfind(head, 0) == 0; }
 
-// The TypeScript SDK's and the Python package's words after the file names (tests/data/case-collide.cases.json).
+// The TypeScript SDK's and the Python package's words after the file names (the dist's fixtures/folder-writer/case-collide.cases.json).
 const std::string Tail = ", which are one name once folded (NFC, then simple case folding), so a case-insensitive disk "
                          "(NTFS, APFS) may keep one file for both.";
 

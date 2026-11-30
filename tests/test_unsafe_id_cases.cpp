@@ -1,11 +1,12 @@
-// The TypeScript SDK's and the Python package's shared unsafe-id cases (tests/data/unsafe-ids.cases.json, the same
-// bytes, held by its sha256), each run through OWWorld::WriteRefusal and WriteFolder: a refused id is refused before any
-// file lands, in their words; a written id lands at their path.
+// The folder writer's unsafe-id cases, as schema-dist publishes them (codegen/schema-dist/fixtures/folder-writer/
+// unsafe-ids.cases.json, held to the vendored MANIFEST.json; the same bytes as the TypeScript SDK's and the Python
+// package's), each run through OWWorld::WriteRefusal and WriteFolder: a refused id is refused before any file lands, in
+// the TypeScript SDK's words; a written id lands at its path. An id is checked as <id>.json, whatever the element's
+// name, so "con" named Bob is refused though its file would be bob--con.json.
 //
-// Two cases part from the packages on purpose. An empty id meets the writer's own no-id refusal first, which names what
-// a maker has to do; the packages' "it is empty" is never reached from a write. And "c-\u007f", which the packages
-// write, is refused: the archive's name check behind their rules takes a control character as general category Cc
-// (folder spec section 4.7, OW-22), U+007F among them.
+// One case parts from the packages on purpose. An empty id meets the writer's own no-id refusal first, which tells a
+// maker what to do (set an id; a writer mints none): the dist's page binds no writer's words, and the packages' "it is
+// empty" is their guard's word for the same refusal.
 
 #include "ow_test.h"
 #include "sha256.h"
@@ -22,14 +23,23 @@ using owtest::P;
 
 namespace {
 
-// The npm SDK's test/fixtures/unsafe-ids.cases.json at 4.224.0; the Python package holds the same bytes.
-const char* const CasesSha256 = "cc6c0c016b441c0ebdc2840304f28c69e05a7ddf6eb0a333b343188717eb5581";
+const char* const CasesPath = "fixtures/folder-writer/unsafe-ids.cases.json";
+
+// The sha256 the vendored schema-dist's MANIFEST.json records for one of its files, or "".
+std::string ManifestSha256(const std::string& path) {
+    OWBytes manifest;
+    OWFiles::Read(P().root + "/codegen/schema-dist/MANIFEST.json", manifest);
+    OWJsonParseResult m = OWJson::Parse(manifest);
+    const OWJsonValue* files = m.ok ? m.value.Find("files") : nullptr;
+    const OWJsonValue* sha = files ? files->Find(path) : nullptr;
+    return sha && sha->IsString() ? sha->Text() : std::string();
+}
 
 const OWBytes& CasesBytes() {
     static OWBytes bytes;
     static bool read = false;
     if (!read) {
-        OWFiles::Read(P().root + "/tests/data/unsafe-ids.cases.json", bytes);
+        OWFiles::Read(P().root + "/codegen/schema-dist/" + CasesPath, bytes);
         read = true;
     }
     return bytes;
@@ -92,9 +102,11 @@ std::string Label(const OWJsonValue& c) { return OWJson::Quote(Str(c, "id")) + "
 
 }  // namespace
 
-OW_TEST(unsafe_id_cases_file_is_the_shared_bytes) {
-    t.Eq(owtest::Sha256Hex(CasesBytes()), std::string(CasesSha256), "the cases file's sha256 (the npm SDK's bytes)");
-    t.Eq(Get(*Doc(), "refused").Size(), size_t(19), "the refused cases' count");
+OW_TEST(unsafe_id_cases_file_is_the_dists) {
+    const std::string want = ManifestSha256(CasesPath);
+    t.Ok(!want.empty(), "MANIFEST.json records the cases file");
+    t.Eq(owtest::Sha256Hex(CasesBytes()), want, "the cases file's sha256 is the dist's");
+    t.Eq(Get(*Doc(), "refused").Size(), size_t(24), "the refused cases' count");
     t.Eq(Get(*Doc(), "written").Size(), size_t(5), "the written cases' count");
 }
 
@@ -107,11 +119,12 @@ OW_CASES(unsafe_id_cases) {
             Outcome o = Write(c);
             if (id.empty()) {
                 // By design: an empty id keeps the writer's no-id refusal, which runs first and tells a maker what to
-                // do; the packages' "it is empty" is their guard's word for the same refusal.
+                // do (set an id; a writer mints none). The dist's page binds no writer's words; the packages' "it is
+                // empty" is their guard's word for the same refusal.
                 t.Ok(o.refusal.rfind("a new or edited character has no id", 0) == 0, label + ": the no-id refusal: " + o.refusal);
             } else {
                 t.Eq(o.refusal, "character element id " + OWJson::Quote(id) + " cannot be a file name: " + Str(c, "why") + ".",
-                     label + ": in the packages' words");
+                     label + ": in the TypeScript SDK's words");
             }
             t.Ok(!o.written, label + ": WriteFolder refuses");
             t.Eq(o.error, o.refusal, label + ": with WriteRefusal's line");
@@ -122,18 +135,9 @@ OW_CASES(unsafe_id_cases) {
         out.emplace_back("unsafe_id_cases: " + Label(c) + " is written", [c](owtest::T& t) {
             const std::string id = Str(c, "id"), label = Label(c);
             Outcome o = Write(c);
-            if (id == "c-\x7f") {
-                // By design: the archive's name check, behind the packages' rules, refuses U+007F (general category Cc,
-                // folder spec section 4.7, OW-22), where the packages refuse U+0000 to U+001F only.
-                t.Ok(o.refusal.rfind("character element id " + OWJson::Quote(id) + " cannot be a file name: its file name ", 0) == 0,
-                     label + ": the name check's refusal: " + o.refusal);
-                t.Ok(!o.written, label + ": WriteFolder refuses");
-                t.Eq(o.files, std::string(), label + ": nothing written");
-                return;
-            }
             t.Eq(o.refusal, std::string(), label + ": no refusal");
             t.Ok(o.written, label + ": written: " + o.error);
-            t.Eq(o.files, "box/world/world.json box/world/" + Str(c, "path"), label + ": at the packages' path");
+            t.Eq(o.files, "box/world/world.json box/world/" + Str(c, "path"), label + ": at the case's path");
         });
     }
     return out;

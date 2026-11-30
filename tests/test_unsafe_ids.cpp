@@ -1,7 +1,7 @@
 // A new element whose id cannot be one file name inside its type folder is refused before anything is written (folder
-// spec section 3.2): the id is one non-empty segment (no "/", no "\", not "." or ".."), and the file name made from it,
-// short or with the full id, passes the archive's own name checks (OWWorldArchive::PathFault and NameFault, section
-// 4.7's OW-16 and OW-22). Then every resolved path lies inside the folder written, whatever made the name. Each case
+// spec section 3.2): the id is one non-empty segment (no "/", no "\", not "." or ".."), and <id>.json passes the
+// archive's own name check (OWWorldArchive::SegmentFault, section 4.7's OW-22), whatever the element's name, so a device
+// name is refused named too. Then every resolved path lies inside the folder written, whatever made the name. Each case
 // writes into box/world two levels inside its own temporary folder, so a write that left the world folder would still
 // land where the case looks.
 
@@ -27,10 +27,10 @@ const std::string WorldJson = "{\"id\": \"0191f3a2-7c4e-7b1a-9d2e-3f4a5b6c7d8e\"
 OWBytes Bytes(const std::string& s) { return OWBytes(s.begin(), s.end()); }
 
 // Ids no writer names a file from: the probe's, a drive or a root, a colon, a character Windows refuses, a control
-// character (C0 and C1).
+// character (C0 and C1), a device name before its first dot in any case.
 const std::vector<std::string> RefusedIds = {
     "../x", "../../../escaped", "a/b", "a\\b", "..", ".", std::string("ctl\x01") + "id", "urn:uuid:" + U, "C:evil",
-    "C:\\evil", "C:\\x", "\\x", "/x", "a<b", "a|b", "a?b", "a*b", "a\"b", "x\xC2\x85"};
+    "C:\\evil", "C:\\x", "\\x", "/x", "a<b", "a|b", "a?b", "a*b", "a\"b", "x\xC2\x85", "con", "Con.txt", "lpt9"};
 
 void Under(const std::string& root, const std::string& rel, std::string& out) {
     std::string here = rel.empty() ? root : root + "/" + rel;
@@ -129,15 +129,26 @@ OW_TEST(unsafe_ids_the_refusal_names_the_rule_in_the_words_the_other_packages_us
     t.Eq(WorldWith(std::string("ctl\x01") + "id", "")->WriteRefusal(),
          std::string("character element id \"ctl\\u0001id\" cannot be a file name: it holds a control character."),
          "a control character, escaped");
-    // Behind those rules, the archive's name checks, wider, in their own words.
-    t.Ok(WorldWith("x\x7f", "")->WriteRefusal().rfind("character element id \"x\x7f\" cannot be a file name: its file name ", 0) == 0,
-         "U+007F, the name check's");
-    t.Ok(WorldWith("con", "")->WriteRefusal().find("con.json") != std::string::npos, "a device name");
+    // Behind those rules, the archive's name check on <id>.json, whatever the name, in the TypeScript SDK's words.
+    t.Eq(WorldWith("x\x7f", "")->WriteRefusal(),
+         std::string("character element id \"x\x7f\" cannot be a file name: as \"x\x7f.json\" it holds a reserved or control "
+                     "character."),
+         "U+007F");
+    t.Eq(WorldWith("a|b", "Probe Name")->WriteRefusal(),
+         std::string("character element id \"a|b\" cannot be a file name: as \"a|b.json\" it holds a reserved or control "
+                     "character."),
+         "a character Windows refuses, named");
+    t.Eq(WorldWith("con", "Bob")->WriteRefusal(),
+         std::string("character element id \"con\" cannot be a file name: as \"con.json\" it is a Windows device name."),
+         "a device name, named: its file would be bob--con.json");
+    t.Eq(WorldWith("NUL.x", "")->WriteRefusal(),
+         std::string("character element id \"NUL.x\" cannot be a file name: as \"NUL.x.json\" it is a Windows device name."),
+         "a device name before the first dot, any case");
 }
 
 OW_TEST(unsafe_ids_an_id_that_is_one_file_name_is_written_in_its_type_folder) {
     for (const auto& [id, name] : std::vector<std::pair<std::string, std::string>>{
-             {U, ""}, {U, "Probe Name"}, {"c-1", ""}, {"c-1", "Probe Name"}, {"con", "Probe Name"}, {"x ", ""}}) {
+             {U, ""}, {U, "Probe Name"}, {"c-1", ""}, {"c-1", "Probe Name"}, {"x ", ""}, {"x.", "Probe Name"}, {"console", "Probe Name"}}) {
         std::unique_ptr<OWWorld> w = WorldWith(id, name);
         t.Eq(w->WriteRefusal(), std::string(), id + ": no refusal");
         std::string root = Fresh();

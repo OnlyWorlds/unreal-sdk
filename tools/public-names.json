@@ -2571,6 +2571,7 @@
   "OnlyWorlds::OWWorldArchive::Read": {},
   "OnlyWorlds::OWWorldArchive::ReadFile": {},
   "OnlyWorlds::OWWorldArchive::Reasons": {},
+  "OnlyWorlds::OWWorldArchive::SegmentFault": {},
   "OnlyWorlds::OWWorldArchive::StripAuthorFields": {},
   "OnlyWorlds::OWWorldArchive::WithoutAuthorFields": {},
   "OnlyWorlds::OWWorldCache": {},
