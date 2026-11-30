@@ -150,17 +150,20 @@ std::string PathFault(const std::string& name) {
     return "";
 }
 
-std::string NameFault(const std::string& name) {
-    for (const std::string& seg : Split(name)) {
-        for (char32_t c : OWUnicode::Decode(seg)) {
-            // General category Cc (U+0000..U+001F, U+007F..U+009F), or one of <>:"|?*
-            if (c < 0x20 || (c >= 0x7F && c <= 0x9F) || (c < 0x80 && std::string("<>:\"|?*").find(static_cast<char>(c)) != std::string::npos))
-                return "segment " + Show(seg) + " holds a reserved or control character";
-        }
-        if (!seg.empty() && (seg.back() == '.' || seg.back() == ' '))
-            return "segment " + Show(seg) + " ends in a dot or a space";
-        if (IsReserved(seg)) return "segment " + Show(seg) + " is a Windows reserved name";
+std::string SegmentFault(const std::string& seg) {
+    for (char32_t c : OWUnicode::Decode(seg)) {
+        // General category Cc (U+0000..U+001F, U+007F..U+009F), or one of <>:"|?*
+        if (c < 0x20 || (c >= 0x7F && c <= 0x9F) || (c < 0x80 && std::string("<>:\"|?*").find(static_cast<char>(c)) != std::string::npos))
+            return "holds a reserved or control character";
     }
+    if (!seg.empty() && (seg.back() == '.' || seg.back() == ' ')) return "ends in a dot or a space";
+    if (IsReserved(seg)) return "is a Windows device name";
+    return "";
+}
+
+std::string NameFault(const std::string& name) {
+    for (const std::string& seg : Split(name))
+        if (std::string fault = SegmentFault(seg); !fault.empty()) return "segment " + Show(seg) + " " + fault;
     return "";
 }
 

@@ -24,7 +24,7 @@ size_t OWFolderExportReport::Total() const {
 
 namespace OWFolderExport {
 
-const char* const FormatVersion = "0.3.25";
+const char* const FormatVersion = "0.3.26";
 const char* const ProducerTool = "onlyworlds-unreal";
 const char* const ProducerVersion = "0.17.0";
 const char* const KnownOfKeeps[10] = {"id",       "type",      "name",       "description", "supertype",

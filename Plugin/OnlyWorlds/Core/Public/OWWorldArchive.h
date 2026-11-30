@@ -84,8 +84,13 @@ OW_API OWArchiveRead ReadFile(const std::string& path, const OWArchiveBudget& bu
 // OW-16, strict: a plain relative path, '/'-separated, no empty, '.' or '..' segment, no drive, no backslash. "" when
 // the name is one, else what is wrong with it.
 OW_API std::string PathFault(const std::string& name);
-// OW-22: every segment lands on any disk. "" when it does.
+// OW-22: every segment lands on any disk. "" when it does, else the segment and SegmentFault's reason.
 OW_API std::string NameFault(const std::string& name);
+// OW-22 for one segment: why it would not land on every disk, or "". A control character (general category Cc, U+0000
+// to U+001F and U+007F to U+009F) or one of <>:"|?*; a trailing dot or space; a Windows device name before its first
+// dot, in any letter case. In the TypeScript SDK's words (its segmentFault), naming no segment, so the folder writer's
+// id check on <id>.json gives the same reason as the archive.
+OW_API std::string SegmentFault(const std::string& segment);
 
 // Why a world file holding `names` (each as a writer writes it: the marker, then every file under its top folder) would
 // be refused for a name by Read, in words, or "" (`reason` then cleared): the reader's own checks, in its order (folder

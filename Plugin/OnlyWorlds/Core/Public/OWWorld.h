@@ -144,9 +144,9 @@ public:
     // Lowercase ASCII kebab of a name, at most 40 characters (NFKD, nonspacing marks dropped: the Unity writer's rule).
     static std::string Slugify(const std::string& name);
     // The refusal for two elements of one type whose file names are one once folded (NFC, then simple case folding,
-    // OWUnicode::Fold, the archive's own fold), in the TypeScript SDK's and the Python package's words
-    // (tests/data/case-collide.cases.json): the type, both ids in code point order and their file names, each as JSON
-    // text, as in `character element ids "Ab1" and "ab1" give the file names "Ab1.json" and "ab1.json", which are one
+    // OWUnicode::Fold, the archive's own fold), in the TypeScript SDK's and the Python package's words (the dist's
+    // fixtures/folder-writer/case-collide.cases.json): the type, both ids in code point order and their file names, each
+    // as JSON text, as in `character element ids "Ab1" and "ab1" give the file names "Ab1.json" and "ab1.json", which are one
     // name once folded (NFC, then simple case folding), so a case-insensitive disk (NTFS, APFS) may keep one file for
     // both.` The two pairs may come in either order.
     static std::string CollisionFault(const std::string& type, const std::string& id_a, const std::string& file_a,
