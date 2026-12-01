@@ -56,6 +56,11 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ### Changed
 
+- **The change feed on an account token.** `Changes` and `ChangesHead` (and so `ReadChanges`, `ReadChangesHead` and the
+  world cache's sync, which go through them) now send an account token's reads with `world=<id>`, the world the client's
+  `world` names, and the token as the Bearer, as onlyworlds.com serves the feed to a person's own access there; without
+  a world they are refused, nothing sent, as before. They were refused on an account token outright. A world key's
+  feed is unchanged. Parity with the TypeScript SDK 4.229.0, its test vector ported.
 - **The module depends on `Sockets` in every project**, not only in this repository's test build. A game links no new
   module for it: the engine's `Engine` module already depends on `Sockets`.
 

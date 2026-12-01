@@ -383,6 +383,9 @@ const std::vector<OWRequest>& RecordAll() {
             c->GetWorld(Ignore<OWJsonValue>());
             c->Get("character", "c1", get, Ignore<OWJsonValue>());
             c->Members(Ignore<OWJsonValue>());  // the account token's; the keyless client's is refused, nothing sent
+            fake->body = "{\"changes\":[],\"has_more\":false,\"head\":0,\"cursor\":\"0\"}";
+            c->Changes(feed, Ignore<OWChangesPage>());  // the feed, likewise the account token's alone
+            c->ChangesHead(Ignore<OWChangesPage>());
             fake->body = "{\"data\":[],\"has_more\":false}";
             OWListOptions one = every;
             one.ids = {"c1"};
@@ -552,10 +555,10 @@ OW_TEST(client_wire_every_body_key_is_one_keel_declares) {
 OW_TEST(client_wire_the_recording_covers_every_read_and_write) {
     // An empty recording would pass the checks above with nothing checked.
     const std::vector<OWRequest>& calls = Record();
-    t.Eq(calls.size(), size_t(4 * (12 + 7 + 9 + 10) + 6 + 5 + 3),
-         "12 reads, 7 writes, 9 proposal calls and 10 image and file calls on each world key (ListAll one page), 6 "
-         "reads on an account token, 5 on no key (its roster refused); neither writes, proposes nor asks for a ticket; "
-         "the keyless preview and redeem, and a person's join on an account token");
+    t.Eq(calls.size(), size_t(4 * (12 + 7 + 9 + 10) + 8 + 5 + 3),
+         "12 reads, 7 writes, 9 proposal calls and 10 image and file calls on each world key (ListAll one page), 8 "
+         "reads on an account token, 5 on no key (its roster and feed refused); neither writes, proposes nor asks for "
+         "a ticket; the keyless preview and redeem, and a person's join on an account token");
     std::set<std::string> paths;
     size_t world = 0, agent_pin_reads = 0;
     bool tag = false, pin = false, bearer = false, head = false, after = false;
@@ -588,7 +591,7 @@ OW_TEST(client_wire_the_recording_covers_every_read_and_write) {
         t.Ok(std::any_of(calls.begin(), calls.end(), [&](const OWRequest& c) { return c.Header(h) != nullptr; }),
              std::string(h) + " is recorded");
     t.Eq(agent_pin_reads, size_t(1), "the agent seat reads too (its /me alone with the PIN)");
-    t.Eq(world, size_t(9), "the world reads of an account token and of no key");
+    t.Eq(world, size_t(11), "the world reads of an account token (its roster and feed among them) and of no key");
     t.Ok(tag, "a tip read with a tag is recorded");
     t.Ok(pin, "a PIN is recorded");
     t.Ok(bearer, "a Bearer is recorded");
