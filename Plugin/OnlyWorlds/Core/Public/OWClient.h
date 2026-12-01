@@ -25,8 +25,8 @@
 // OwV2Client: a world key (ow_w_, ow_r_, a 10-digit legacy key, or a key of no known shape) is sent as API-Key, its PIN
 // as API-Pin only on GET /me among the reads (keel verifies a PIN wherever it is sent, at a cost) and on every request
 // of a legacy key; an account token (ow_a_) as a Bearer, never with the PIN, and only on the reads that name a world
-// with world= (set `world`) and the roster; no key at all reads a public world the same way, and with no world is the
-// bare client, which sends the health pulse alone. The health pulse carries no credential. The writes (Create, Upsert,
+// with world= (set `world`), the roster and the change feed; no key at all reads a public world the same way, and with
+// no world is the bare client, which sends the health pulse alone. The health pulse carries no credential. The writes (Create, Upsert,
 // Patch, Delete, EditLinks, Bulk) go with the PIN, X-OW-Client (the config's `client`) and, on a client the config
 // declares an agent, X-OW-Agent; an account token and a keyless client write nothing (refused, nothing sent). Mirrors
 // the TypeScript SDK's `OwV2Client`. The proposal calls (Propose ... ReviewNewElement) go with the PIN too, and
@@ -95,8 +95,8 @@ struct OWClientConfig {
     // request of a legacy key. An account token never sends it. Empty for none.
     std::string api_pin;
     // A world's id, for an account token or no key: List, ListAll, Get and GetWorld then read that world, sending
-    // world=<id>, and an account token's Members its roster. Given with a world key, or empty or white space, it is
-    // refused when the client is built. Absent by default.
+    // world=<id>, and an account token's Members, Changes and ChangesHead its roster and its feed. Given with a world
+    // key, or empty or white space, it is refused when the client is built. Absent by default.
     std::optional<std::string> world;
     // keel's API root; trailing slashes are trimmed.
     std::string base_url = "https://www.onlyworlds.com/api/v2";
@@ -383,8 +383,11 @@ public:
     void Get(const std::string& type, const std::string& id, const OWGetOptions& options, OWHandler<OWJsonValue> done);
 
     // GET /changes/: one page of the world's change feed: since, limit (the page size, at most 1000), after. A 409
-    // resync_required (IsResyncRequired) drops the tip read's tag, so the next ChangesHead is a full one. A world key's
-    // call. Mirrors the TypeScript SDK's `changes`.
+    // resync_required (IsResyncRequired) drops the tip read's tag, so the next ChangesHead is a full one. A world key
+    // reads its own world's feed; an account token the feed of the one `world` names (world=<id>, keel's of
+    // 2026-12-01), as the person's own access there: a guest's or a contributor's slice as for their key, a world they
+    // cannot read a 404; refused without a world; a keyless client is refused. Keep a cursor and a tag per world and
+    // per signed-in person, never shared. Mirrors the TypeScript SDK's `changes` (4.229.0).
     void Changes(const OWChangesOptions& options, OWHandler<OWChangesPage> done);
     // GET /changes/?head=true: where the feed is now, with no page: head (the world's change_seq), cursor (a position to
     // pass as `since` that re-sends nothing at the head), epoch (a guest's or a contributor's view epoch). Conditional:
@@ -392,8 +395,8 @@ public:
     // answers 304 (refunded against the request budget) and this answers the last 200's head, cursor and epoch with
     // unchanged true. Compare head and epoch with what you applied, never with the last poll's; the interval is yours,
     // the client never polls on its own. The tag is per client; a 409 resync_required from this or Changes drops it. A
-    // 304 while nothing is held is an error of kind Api with status 304: the client never makes up a head. Mirrors the
-    // TypeScript SDK's `changesHead`.
+    // 304 while nothing is held is an error of kind Api with status 304: the client never makes up a head. On an
+    // account token it names its world as Changes does. Mirrors the TypeScript SDK's `changesHead`.
     void ChangesHead(OWHandler<OWChangesPage> done);
 
     // -- Joining by link --------------------------------------------------------------------------------------------

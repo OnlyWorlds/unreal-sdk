@@ -88,6 +88,10 @@ struct ONLYWORLDS_API FOWJoinSeat
 
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Join")
 	FString AgentName;
+
+	/** A visit's seat: when it ends, ISO 8601, UTC, as sent; its key stops working then. "" for a seat that stays until it is removed. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Join")
+	FString EndsAt;
 };
 
 /** One thing in a preview's glimpse: its name and its element type (character, location, ...), no id. The core's OWJoinGlimpseThing. */
@@ -209,6 +213,14 @@ struct ONLYWORLDS_API FOWJoinPreview
 	/** The table's picks, in the owner's order; empty on a link for one, and when bNameRequired. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Join")
 	TArray<FOWJoinPick> Characters;
+
+	/** An AI's link that is a visit: the seat joining gives ends VisitDays after the AI joins, and its key stops working then. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Join")
+	bool bIsVisit = false;
+
+	/** A visit's length in days; 0 for a seat that stays until it is removed. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Join")
+	int64 VisitDays = 0;
 
 	/** The answer as served, JSON text, for what is not modelled here. A preview holds no secret. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Join")

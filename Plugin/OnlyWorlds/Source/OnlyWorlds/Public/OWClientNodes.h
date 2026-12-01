@@ -62,7 +62,7 @@ struct ONLYWORLDS_API FOWClientConfig
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
 	FString ApiPin;
 
-	/** A world's id, for an account token or no key: those then read that world (world=<id>), and an account token's ReadMembers its roster. "" for none. Given with a world key, or white space, every call refuses. */
+	/** A world's id, for an account token or no key: those then read that world (world=<id>), and an account token's ReadMembers, ReadChanges and ReadChangesHead its roster and its feed. "" for none. Given with a world key, or white space, every call refuses. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
 	FString World;
 
@@ -698,7 +698,7 @@ private:
 	FOWListOptions ListOptions;
 };
 
-/** The change feed: a page, or its tip. A world key's calls: an account token and no key are refused. */
+/** The change feed: a page, or its tip. A world key reads its own world's; an account token the one its config's World names (world=<id>), refused without one; no key is refused. */
 UCLASS()
 class ONLYWORLDS_API UOWClientChanges : public UOWClientNode
 {

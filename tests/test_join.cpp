@@ -526,6 +526,48 @@ OW_TEST(join_a_table_preview_reads_its_places_and_its_characters_in_order) {
     t.Ok(!lone.value.IsTable(), "a link that seats one is no table");
 }
 
+OW_TEST(join_an_ai_links_preview_reads_its_visit_days_null_or_absent_read_none) {
+    // The TypeScript SDK's OwJoinPreview.visit_days (4.230.0): a whole number for a visit, null for a seat that stays.
+    // Kills: visit_days left unread, read under another key, or a number that is no whole number read as one.
+    OWJsonValue visit = Parse(PreviewBody);
+    visit.Set("reader", OWJsonValue::String("agent"));
+    visit.Set("role", OWJsonValue::String("contributor"));
+    visit.Set("visit_days", OWJsonValue::Number(int64_t(7)));
+    OWReply<OWJoinPreview> r = PreviewOn(Answering(200, OWJson::Stringify(visit)));
+    t.Ok(r.Ok(), "answered");
+    t.Eq(r.value.visit_days.value_or(0), int64_t(7), "visit_days, seven");
+    t.Ok(r.value.IsVisit(), "a visit");
+    visit.Set("visit_days", OWJsonValue::Null());
+    OWReply<OWJoinPreview> stays = PreviewOn(Answering(200, OWJson::Stringify(visit)));
+    t.Ok(!stays.value.visit_days && !stays.value.IsVisit(), "null: a seat that stays");
+    OWReply<OWJoinPreview> older = PreviewOn(Answering(200, PreviewBody));
+    t.Ok(!older.value.visit_days && !older.value.IsVisit(), "left out (an older keel): none");
+    for (const char* odd : {"7.5", "\"7\"", "true"}) {
+        OWJsonValue v = Parse(PreviewBody);
+        v.Set("visit_days", Parse(odd));
+        t.Ok(!PreviewOn(Answering(200, OWJson::Stringify(v))).value.visit_days,
+             std::string(odd) + " is no whole number");
+    }
+    t.Eq(OWJoin::PreviewOf(Parse("{\"visit_days\":7}")).visit_days.value_or(0), int64_t(7), "PreviewOf reads it too");
+}
+
+OW_TEST(join_an_agents_seat_reads_when_a_visit_ends_null_read_none) {
+    // The TypeScript SDK's OwAgentJoined.seat.ends_at (4.230.0): ISO 8601 for a visit's seat, null for one that stays.
+    OWJsonValue joined = Parse(AgentJoined);
+    OWJsonValue seat = *joined.Find("seat");
+    seat.Set("ends_at", OWJsonValue::String("2026-12-08T19:00:00Z"));
+    joined.Set("seat", seat);
+    OWReply<OWJoined> r = RedeemOn(Answering(201, OWJson::Stringify(joined)));
+    t.Ok(r.Ok() && r.value.seat.has_value(), "a seat");
+    if (r.value.seat) t.Eq(r.value.seat->ends_at.value_or(""), std::string("2026-12-08T19:00:00Z"), "ends_at, as sent");
+    seat.Set("ends_at", OWJsonValue::Null());
+    joined.Set("seat", seat);
+    OWReply<OWJoined> stays = RedeemOn(Answering(201, OWJson::Stringify(joined)));
+    t.Ok(stays.value.seat && !stays.value.seat->ends_at, "null: a seat that stays");
+    OWReply<OWJoined> older = RedeemOn(Answering(201, AgentJoined));
+    t.Ok(older.value.seat && !older.value.seat->ends_at, "left out (an older keel): none");
+}
+
 // -- Refusals keel answers --------------------------------------------------------------------------------------------
 
 OW_TEST(join_a_bad_code_is_keels_one_not_found) {

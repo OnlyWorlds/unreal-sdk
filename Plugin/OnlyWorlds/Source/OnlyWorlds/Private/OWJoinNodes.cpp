@@ -91,6 +91,8 @@ namespace OWJoinNodesImpl
 				Pick.bTaken = C.taken;
 			}
 		}
+		Out.bIsVisit = P.IsVisit();
+		Out.VisitDays = P.visit_days.value_or(0);
 		// The answer as received, byte for byte: a preview holds no secret.
 		if (Response) Out.Json = Str(Response->body);
 		return Out;
@@ -116,6 +118,7 @@ namespace OWJoinNodesImpl
 			Out.Seat.Id = Str(J.seat->id);
 			Out.Seat.Role = Str(J.seat->role);
 			Out.Seat.AgentName = Str(J.seat->agent_name);
+			Out.Seat.EndsAt = TextOr(J.seat->ends_at);
 		}
 		Out.BaseUrl = TextOr(J.base_url);
 		if (J.front_door) Out.FrontDoorJson = Str(OnlyWorlds::OWJson::Stringify(*J.front_door, /*keep_number_text=*/true));
