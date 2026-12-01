@@ -5,7 +5,7 @@
     "X-Session-Token",
     "Authorization"
   ],
-  "document_sha256": "d2bf956a0e36253d58ab04cdf24422ed08659806fbb5d949762d6e1414be4c23",
+  "document_sha256": "b198ddf8d445442363a7cb0e6d4b48d9a76aa2921c01019cf2b98ba2dce8fcfe",
   "error_codes": {
     "already_member": 409,
     "already_reported": 409,
@@ -97,7 +97,7 @@
     "write_not_granted": 403,
     "wrong_audience": 401
   },
-  "fetched": "2026-11-27T06:16+01:00",
+  "fetched": "2026-12-01T18:58+01:00",
   "openapi_version": "2.0",
   "paths": {
     "/api/v2/ability": {
@@ -1457,6 +1457,7 @@
           "data[].role",
           "data[].status",
           "data[].uses",
+          "data[].visit",
           "data[].with_character"
         ]
       },
@@ -1474,6 +1475,7 @@
           "preview",
           "reader",
           "role",
+          "visit",
           "with_character"
         ],
         "header": [],
@@ -1503,6 +1505,7 @@
           "role",
           "status",
           "uses",
+          "visit",
           "with_character"
         ]
       }
@@ -1525,6 +1528,7 @@
           "invites[].role",
           "members",
           "members[].agent_name",
+          "members[].ends_at",
           "members[].follows_sponsor",
           "members[].for_email",
           "members[].id",
@@ -1561,6 +1565,7 @@
         "query": [],
         "response": [
           "agent_name",
+          "ends_at",
           "follows_sponsor",
           "for_email",
           "id",
@@ -1711,6 +1716,7 @@
         "response": [
           "data",
           "data[].character",
+          "data[].ends_at",
           "data[].follows_sponsor",
           "data[].id",
           "data[].joined_at",
@@ -1883,7 +1889,8 @@
           "after",
           "head",
           "limit",
-          "since"
+          "since",
+          "world"
         ],
         "response": [
           "changes",
@@ -7045,6 +7052,8 @@
           "front_door.charter_element",
           "front_door.charter_skill",
           "front_door.charter_skill_elements",
+          "front_door.charter_text",
+          "front_door.charter_text_more",
           "front_door.my_character",
           "front_door.my_seats",
           "front_door.sponsor",
@@ -7053,6 +7062,7 @@
           "kind",
           "members",
           "members[].character",
+          "members[].ends_at",
           "members[].id",
           "members[].kind",
           "members[].lenses",
@@ -7072,6 +7082,7 @@
           "role",
           "seat",
           "seat.agent_name",
+          "seat.ends_at",
           "seat.id",
           "seat.role",
           "with_character",
@@ -7109,6 +7120,7 @@
           "reader",
           "role",
           "uses_left",
+          "visit_days",
           "with_character",
           "world",
           "world.description",
@@ -8357,6 +8369,7 @@
           "data[].role",
           "data[].status",
           "data[].uses",
+          "data[].visit",
           "data[].with_character"
         ]
       },
@@ -8374,6 +8387,7 @@
           "preview",
           "reader",
           "role",
+          "visit",
           "with_character"
         ],
         "header": [],
@@ -8403,6 +8417,7 @@
           "role",
           "status",
           "uses",
+          "visit",
           "with_character"
         ]
       }
@@ -10419,11 +10434,14 @@
         "query": [],
         "response": [
           "character",
+          "ends_at",
           "front_door",
           "front_door.charter",
           "front_door.charter_element",
           "front_door.charter_skill",
           "front_door.charter_skill_elements",
+          "front_door.charter_text",
+          "front_door.charter_text_more",
           "front_door.my_character",
           "front_door.my_seats",
           "front_door.sponsor",
@@ -10456,11 +10474,14 @@
         "query": [],
         "response": [
           "character",
+          "ends_at",
           "front_door",
           "front_door.charter",
           "front_door.charter_element",
           "front_door.charter_skill",
           "front_door.charter_skill_elements",
+          "front_door.charter_text",
+          "front_door.charter_text_more",
           "front_door.my_character",
           "front_door.my_seats",
           "front_door.sponsor",
@@ -10495,11 +10516,14 @@
         ],
         "response": [
           "character",
+          "ends_at",
           "front_door",
           "front_door.charter",
           "front_door.charter_element",
           "front_door.charter_skill",
           "front_door.charter_skill_elements",
+          "front_door.charter_text",
+          "front_door.charter_text_more",
           "front_door.my_character",
           "front_door.my_seats",
           "front_door.sponsor",
@@ -10565,6 +10589,7 @@
         "response": [
           "data",
           "data[].character",
+          "data[].ends_at",
           "data[].id",
           "data[].kind",
           "data[].lenses",
