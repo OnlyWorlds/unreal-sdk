@@ -258,10 +258,12 @@ bool FOWClientNodesRequestsTest::RunTest(const FString& Parameters)
 			  TEXT("/character/?limit=100&world=w1|Authorization=Bearer ow_a_test"), nullptr, TEXT("/character/?limit=100&world=w1|"), nullptr } },
 		{ TEXT("ReadChanges"), &MakeChanges, R"({"head": 1, "cursor": "1", "changes": []})",
 			{ TEXT("/changes/?limit=100|API-Key=ow_w_test"), TEXT("/changes/?limit=100|API-Key=ow_r_test"),
-			  TEXT("/changes/?limit=100|API-Key=0000000001; API-Pin=1234"), nullptr, nullptr, nullptr, nullptr } },
+			  TEXT("/changes/?limit=100|API-Key=0000000001; API-Pin=1234"),
+			  TEXT("/changes/?limit=100&world=w1|Authorization=Bearer ow_a_test"), nullptr, nullptr, nullptr } },
 		{ TEXT("ReadChangesHead"), &MakeHead, R"({"head": 1, "cursor": "1"})",
 			{ TEXT("/changes/?head=true|API-Key=ow_w_test"), TEXT("/changes/?head=true|API-Key=ow_r_test"),
-			  TEXT("/changes/?head=true|API-Key=0000000001; API-Pin=1234"), nullptr, nullptr, nullptr, nullptr } },
+			  TEXT("/changes/?head=true|API-Key=0000000001; API-Pin=1234"),
+			  TEXT("/changes/?head=true&world=w1|Authorization=Bearer ow_a_test"), nullptr, nullptr, nullptr } },
 	};
 
 	int32 Sent = 0, Refused = 0;
@@ -300,8 +302,8 @@ bool FOWClientNodesRequestsTest::RunTest(const FString& Parameters)
 		}
 	}
 	AddInfo(FString::Printf(TEXT("REQUESTS %d node calls: %d sent as the core sends them, %d refused before sending"), Sent + Refused, Sent, Refused));
-	TestEqual(TEXT("the matrix: sent"), Sent, 40);
-	TestEqual(TEXT("the matrix: refused"), Refused, 23);
+	TestEqual(TEXT("the matrix: sent"), Sent, 42);
+	TestEqual(TEXT("the matrix: refused"), Refused, 21);
 	return true;
 }
 
@@ -762,8 +764,8 @@ bool FOWClientNodesRefusalsTest::RunTest(const FString& Parameters)
 
 	// A call the credential may not send.
 	Refused(TEXT("Me without a key"), Start(&MakeMe, Config(TEXT("")), Held()), TEXT("GET /me/ needs a key"));
-	Refused(TEXT("Changes on an account token"), Start(&MakeChanges, Config(TEXT("ow_a_test"), TEXT(""), TEXT("w1")), Held()),
-		TEXT("GET /changes/ needs a world key"));
+	Refused(TEXT("Changes on an account token without a world"), Start(&MakeChanges, Config(TEXT("ow_a_test"), TEXT(""), TEXT("")), Held()),
+		TEXT("GET /changes/: an account token names the world it sends to"));
 
 	// On the node's own transport (FOWHttpTransport): a refusal is answered before anything could reach it.
 	{

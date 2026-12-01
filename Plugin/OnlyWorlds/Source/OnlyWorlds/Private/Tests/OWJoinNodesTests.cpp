@@ -62,11 +62,12 @@ namespace OWJoinNodesTest
 	const char* const AgentJoined =
 		"{\"kind\":\"agent\","
 		"\"world\":{\"id\":\"0196f0a2-0000-7000-8000-000000000001\",\"name\":\"Moppetopia\",\"description\":\"\"},"
-		"\"seat\":{\"id\":\"s1\",\"role\":\"contributor\",\"agent_name\":\"Scribe\"},"
+		"\"seat\":{\"id\":\"s1\",\"role\":\"contributor\",\"agent_name\":\"Scribe\",\"ends_at\":\"2026-12-08T19:00:00Z\"},"
 		"\"with_character\":false,\"character\":null,\"key\":\"ow_w_seat\",\"pin\":\"ow_s_for_tests\","
 		"\"base_url\":\"https://example.test/api/v2\",\"env\":\"OW_KEY=ow_w_seat\",\"next\":[],\"members\":[],"
 		"\"front_door\":{\"sponsor\":{\"id\":\"m-sam\",\"kind\":\"person\",\"name\":\"The Mapmaker\"},"
-		"\"sponsor_character\":\"c-map\",\"my_character\":null,\"charter\":\"law-1\",\"charter_skill\":[\"obj-1\",\"obj-2\"]},"
+		"\"sponsor_character\":\"c-map\",\"my_character\":null,\"charter\":\"law-1\",\"charter_skill\":[\"obj-1\",\"obj-2\"],"
+		"\"charter_text\":\"Copper first.\",\"charter_text_more\":false},"
 		"\"reading_aids\":{\"charter\":{\"id\":\"law-1\",\"name\":\"House rules\",\"rules\":[],\"skill\":[\"obj-1\",\"obj-2\"]},"
 		"\"guide\":null,\"domains\":[{\"id\":\"con-d1\",\"name\":\"The Harbour\",\"sentence\":\"Where the ships come in.\","
 		"\"hubs\":[]}]}}";
@@ -75,6 +76,12 @@ namespace OWJoinNodesTest
 		"{\"reader\":\"player\",\"world\":{\"name\":\"Moppetopia\",\"description\":\"A demo\"},"
 		"\"invited_by\":\"Sam\",\"note\":null,\"owner_character\":\"The Mapmaker\",\"role\":\"guest\","
 		"\"with_character\":true,\"expires_at\":\"2026-10-26T14:00:00+00:00\",\"glimpse\":null}";
+
+	// An AI's link that is a visit: its seat ends seven days after the AI joins.
+	const char* const VisitPreview =
+		"{\"reader\":\"agent\",\"world\":{\"name\":\"Moppetopia\",\"description\":\"A demo\"},"
+		"\"invited_by\":\"Sam\",\"note\":null,\"owner_character\":null,\"role\":\"contributor\","
+		"\"with_character\":false,\"expires_at\":\"2026-10-26T14:00:00+00:00\",\"glimpse\":null,\"visit_days\":7}";
 
 	// A person link's: its note with a line break, the Character it names, and a contributor's glimpse whose second link
 	// holds a place that is no whole number.
@@ -296,6 +303,7 @@ bool FOWJoinNodesAnswersTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("Character.Name"), J.Character.Name, FString(TEXT("Pip")));
 		TestEqual(TEXT("Role, on the answer"), J.Role, FString(TEXT("guest")));
 		TestEqual(TEXT("no Seat"), J.Seat.Id, FString());
+		TestEqual(TEXT("no Seat.EndsAt"), J.Seat.EndsAt, FString());
 		TestEqual(TEXT("no BaseUrl"), J.BaseUrl, FString());
 		TestEqual(TEXT("no front door"), J.FrontDoorJson, FString());
 		TestFalse(TEXT("no reading aids"), J.bHasReadingAids);
@@ -313,11 +321,13 @@ bool FOWJoinNodesAnswersTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("Seat.Id"), J.Seat.Id, FString(TEXT("s1")));
 		TestEqual(TEXT("Seat.Role"), J.Seat.Role, FString(TEXT("contributor")));
 		TestEqual(TEXT("Seat.AgentName"), J.Seat.AgentName, FString(TEXT("Scribe")));
+		TestEqual(TEXT("Seat.EndsAt, a visit's, as sent"), J.Seat.EndsAt, FString(TEXT("2026-12-08T19:00:00Z")));
 		TestEqual(TEXT("no Character (null as served)"), J.Character.Id, FString());
 		TestEqual(TEXT("BaseUrl"), J.BaseUrl, FString(TEXT("https://example.test/api/v2")));
 		TestTrue(TEXT("FrontDoorJson, as served: ") + J.FrontDoorJson,
 			OWJ::SameJson(J.FrontDoorJson, "{\"sponsor\":{\"id\":\"m-sam\",\"kind\":\"person\",\"name\":\"The Mapmaker\"},"
-				"\"sponsor_character\":\"c-map\",\"my_character\":null,\"charter\":\"law-1\",\"charter_skill\":[\"obj-1\",\"obj-2\"]}"));
+				"\"sponsor_character\":\"c-map\",\"my_character\":null,\"charter\":\"law-1\",\"charter_skill\":[\"obj-1\",\"obj-2\"],"
+				"\"charter_text\":\"Copper first.\",\"charter_text_more\":false}"));
 		TestTrue(TEXT("bHasReadingAids"), J.bHasReadingAids);
 		TestTrue(TEXT("the Charter"), J.ReadingAids.bHasCharter);
 		TestEqual(TEXT("its id"), J.ReadingAids.Charter.Id, FString(TEXT("law-1")));
@@ -345,7 +355,17 @@ bool FOWJoinNodesAnswersTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("no glimpse"), P.Glimpse.PickedBy, FString());
 		TestFalse(TEXT("not a table"), P.bIsTable);
 		TestTrue(TEXT("no table keys"), P.MaxUses == 0 && P.UsesLeft == 0 && !P.bNameRequired && P.Characters.Num() == 0);
+		TestTrue(TEXT("no visit"), !P.bIsVisit && P.VisitDays == 0);
 		TestEqual(TEXT("Json, the answer as served"), P.Json, OWConvert::Str(std::string(OWJ::PreviewBody)));
+	}
+	// An AI's link that is a visit: its length in days.
+	{
+		auto Run = OWJ::Launch(OWJ::Preview(C), OWJ::Respond(200, OWJ::VisitPreview));
+		const FOWJoinPreview& P = Run->Probe->Preview;
+		TestEqual(TEXT("visit: OnSuccess, got ") + Run->Probe->Error.Line, Run->Probe->Successes, 1);
+		TestEqual(TEXT("Reader"), P.Reader, FString(TEXT("agent")));
+		TestTrue(TEXT("bIsVisit"), P.bIsVisit);
+		TestEqual(TEXT("VisitDays"), P.VisitDays, int64(7));
 	}
 	// A person's link: the note's line break, the Character it names, the glimpse and its places.
 	{

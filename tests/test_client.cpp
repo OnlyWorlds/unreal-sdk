@@ -168,9 +168,9 @@ const std::vector<ReadCall>& Calls() {
          [](OWClient& c) { Got<std::vector<OWJsonValue>> g; c.ListAll("location", {}, g.H()); return OutOf(g); }},
         {"get", false, true, true,
          [](OWClient& c) { Got<OWJsonValue> g; c.Get("location", "l1", {}, g.H()); return OutOf(g); }},
-        {"changes", false, false, false,
+        {"changes", false, true, false,
          [](OWClient& c) { Got<OWChangesPage> g; c.Changes({}, g.H()); return OutOf(g); }},
-        {"changes head", false, false, false,
+        {"changes head", false, true, false,
          [](OWClient& c) { Got<OWChangesPage> g; c.ChangesHead(g.H()); return OutOf(g); }},
     };
     return calls;
@@ -264,8 +264,8 @@ OW_TEST(client_account_token_bearer_never_a_pin_world_on_its_reads) {
     std::vector<Sent> all = Sweep(t, "ow_a_acct", "1234", "w1");
     std::string names;
     for (const Sent& s : all) names += (names.empty() ? "" : ",") + s.name;
-    t.Eq(names, "health,world,members,list,list (typed options),list all,get",
-         "the health pulse, the world reads and the roster sent; /me and the feed refused");
+    t.Eq(names, "health,world,members,list,list (typed options),list all,get,changes,changes head",
+         "the health pulse, the world reads, the roster and the feed sent; /me refused");
     for (const Sent& s : all) {
         if (SentWithNone(t, s)) continue;
         t.Eq(HeaderNames(s.request), "Authorization", s.name + ": the Bearer alone, never the PIN");
@@ -339,6 +339,74 @@ OW_TEST(client_world_reads_paths_and_world_placement) {
     t.Eq(fake->Last().url, Base + "/members/?world=w%201", "the roster names its world");
     c.Health(g.H());
     t.Eq(fake->Last().url, Base + "/health/", "the health pulse names none");
+}
+
+// The feed on an account token (the TypeScript SDK's test/changes-account.test.mjs, 4.229.0): Changes and ChangesHead
+// name the client's world with world=<id>, with the Bearer alone; without a world, refused before anything is sent; a
+// world key's feed is unchanged.
+
+OW_TEST(client_changes_on_an_account_token_with_world_sends_world_and_the_bearer) {
+    auto fake = Fake("{\"changes\":[],\"cursor\":7,\"has_more\":false,\"head\":7}");
+    OWClient c = Make(fake, "ow_a_acct", "", "w 1");
+    OWChangesOptions o;
+    o.since = "3";
+    Got<OWChangesPage> g;
+    c.Changes(o, g.H());
+    t.Ok(!g.reply.error, "answered (" + (g.reply.error ? g.reply.error->ToString() : std::string()) + ")");
+    t.Eq(g.reply.value.cursor, "7", "the cursor, a number read as text");
+    t.Eq(fake->calls.size(), size_t(1), "one request");
+    if (fake->calls.size() != 1) return;
+    const OWRequest& r = fake->Last();
+    t.Eq(r.method, "GET", "a GET");
+    t.Eq(PathOf(r.url), "/changes/", "GET /changes/");
+    t.Eq(Decoded(r.url), "since=3&limit=100&world=w 1", "since, the page size, and world= last, decoded");
+    t.Eq(HeaderNames(r), "Authorization", "the Bearer alone: no API-Key, no API-Pin");
+    t.Eq(HeaderOr(r, "Authorization"), "Bearer ow_a_acct", "the token as the Bearer");
+}
+
+OW_TEST(client_changes_head_on_an_account_token_with_world_sends_head_world_and_the_bearer) {
+    auto fake = Fake("{\"head\":7,\"cursor\":7}");
+    fake->headers = {{"etag", "W/\"h7\""}};
+    OWClient c = Make(fake, "ow_a_acct", "", "w1");
+    Got<OWChangesPage> g;
+    c.ChangesHead(g.H());
+    t.Ok(!g.reply.error, "answered (" + (g.reply.error ? g.reply.error->ToString() : std::string()) + ")");
+    t.Eq(g.reply.value.head, int64_t(7), "the head");
+    t.Eq(g.reply.value.cursor, "7", "the cursor");
+    t.Ok(!g.reply.value.unchanged, "a 200, not unchanged");
+    t.Eq(fake->calls.size(), size_t(1), "one request");
+    if (fake->calls.size() != 1) return;
+    t.Eq(Decoded(fake->Last().url), "head=true&world=w1", "head=true and world=");
+    t.Eq(HeaderNames(fake->Last()), "Authorization", "the Bearer alone");
+    t.Eq(HeaderOr(fake->Last(), "Authorization"), "Bearer ow_a_acct", "the token as the Bearer");
+    // The tag it kept goes back as If-None-Match beside the Bearer.
+    c.ChangesHead(g.H());
+    t.Eq(HeaderOr(fake->Last(), "If-None-Match"), "W/\"h7\"", "the tag sent back");
+    t.Eq(Decoded(fake->Last().url), "head=true&world=w1", "and world= again");
+}
+
+OW_TEST(client_changes_on_an_account_token_without_world_is_refused_nothing_sent) {
+    auto fake = Fake("{\"changes\":[],\"cursor\":7,\"has_more\":false,\"head\":7}");
+    OWClient c = Make(fake, "ow_a_acct", "");
+    Got<OWChangesPage> feed, head;
+    c.Changes({}, feed.H());
+    c.ChangesHead(head.H());
+    for (const auto* g : {&feed, &head}) {
+        t.Ok(g->Refused(), "refused");
+        if (g->reply.error) t.Ok(g->reply.error->message.find("world") != std::string::npos, g->reply.error->message);
+    }
+    t.Eq(fake->calls.size(), size_t(0), "nothing sent");
+}
+
+OW_TEST(client_changes_on_a_world_key_is_unchanged_the_key_and_no_world) {
+    auto fake = Fake("{\"changes\":[],\"cursor\":7,\"has_more\":false,\"head\":7}");
+    OWClient c = Make(fake, "ow_r_test", "");
+    Got<OWChangesPage> g;
+    c.Changes({}, g.H());
+    t.Eq(fake->calls.size(), size_t(1), "one request");
+    if (fake->calls.size() != 1) return;
+    t.Ok(fake->Last().url.find("world=") == std::string::npos, "no world=");
+    t.Eq(HeaderNames(fake->Last()), "API-Key", "the key alone");
 }
 
 // -- Construction ------------------------------------------------------------------------------------------------------

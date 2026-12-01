@@ -155,7 +155,8 @@ struct How {
     bool auth = true;
     // A GET keel serves an account token, or no key, with world=<id> (an element list and get, the world GET).
     bool world_read = false;
-    // A route keel declares the account token on beside the world key, naming the world with world=<id> (the roster).
+    // A route keel declares the account token on beside the world key, naming the world with world=<id> (the roster,
+    // the change feed and its tip read).
     bool token_world = false;
     // A tag sent as If-None-Match exactly as given (the tip read).
     std::string if_none_match;
@@ -223,8 +224,9 @@ void Request(const StatePtr& s, const std::string& method, const std::string& pa
     }
     if (how.auth && s->kind == OWKeyKind::Account && !IsAccountRoute(path)) {
         if (!reads && !token_world) {
-            return Refuse(done, route + " needs a world key: an account token sends Members, and with a world set reads "
-                                        "a world through " + WorldReads + " only." + NothingSent);
+            return Refuse(done, route + " needs a world key: an account token sends Members, Changes and ChangesHead, "
+                                        "and with a world set reads a world through " + WorldReads + " only." +
+                                        NothingSent);
         }
         if (reads && !s->world) {
             return Refuse(done, route + ": an account token reads a world only with a world set "
@@ -831,7 +833,9 @@ void OWClient::Changes(const OWChangesOptions& options, OWHandler<OWChangesPage>
     query.emplace_back("limit", std::to_string(std::min(state_->page_size, MaxChangesLimit)));
     if (!options.after.empty()) query.emplace_back("after", options.after);
     StatePtr s = state_;
-    Request(s, "GET", "/changes/", std::move(query), How{}, [s, done](OWReply<OWJsonValue> raw) {
+    How how;
+    how.token_world = true;
+    Request(s, "GET", "/changes/", std::move(query), how, [s, done](OWReply<OWJsonValue> raw) {
         DropOnResync(s, raw);
         done(Then<OWChangesPage>(Object(std::move(raw), "GET /changes/"),
                                  [](OWJsonValue& body, OWReply<OWChangesPage>& r) { FeedPage(body, r); }));
@@ -843,6 +847,7 @@ void OWClient::ChangesHead(OWHandler<OWChangesPage> done) {
     // What was held when the read was sent: a 304 answers that tag's tip.
     std::optional<OWChangesPage> held = s->head_held;
     How how;
+    how.token_world = true;
     how.if_none_match = s->head_tag;
     how.not_modified = true;
     Request(s, "GET", "/changes/", {{"head", "true"}}, how, [s, held, done](OWReply<OWJsonValue> raw) {

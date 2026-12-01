@@ -45,9 +45,22 @@ the detail a maintainer needs; the history before this file is in the git log.
   (Unity's example passes the link as a word of its own, which an Unreal Development build opens as a map). Opt-in and
   per user: nothing is registered until you run the installer. `Config/FilterPlugin.ini` keeps the folder in a
   package made by Epic's `BuildPlugin`.
+- **A visit of seven days, read where a join shows it.** onlyworlds.com's AI link can now be a visit, a seat that
+  ends by itself seven days after the AI joins. A join preview reads how long (`OWJoinPreview::visit_days`, absent for
+  a seat that stays, and `IsVisit()`; `bIsVisit` and `VisitDays` on `FOWJoinPreview`), and an AI's join reads when its
+  seat ends (`OWJoinSeat::ends_at`, ISO 8601, absent for a seat that stays; `EndsAt` on `FOWJoinSeat`, `""` for none).
+  `Me`, `Members` and the join's front door answer the body as served, so their new keys (`ends_at`,
+  `front_door.charter_text`, `front_door.charter_text_more`) reach a game without a change here. Parity with the
+  TypeScript SDK 4.230.0; the preview's keys and the seat's are held to onlyworlds.com's API document both ways
+  (`tests/test_client_wire.cpp`).
 
 ### Changed
 
+- **The change feed on an account token.** `Changes` and `ChangesHead` (and so `ReadChanges`, `ReadChangesHead` and the
+  world cache's sync, which go through them) now send an account token's reads with `world=<id>`, the world the client's
+  `world` names, and the token as the Bearer, as onlyworlds.com serves the feed to a person's own access there; without
+  a world they are refused, nothing sent, as before. They were refused on an account token outright. A world key's
+  feed is unchanged. Parity with the TypeScript SDK 4.229.0, its test vector ported.
 - **The module depends on `Sockets` in every project**, not only in this repository's test build. A game links no new
   module for it: the engine's `Engine` module already depends on `Sockets`.
 
