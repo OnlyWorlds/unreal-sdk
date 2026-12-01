@@ -190,15 +190,15 @@ void UOWClientSignIn::Claim(const OnlyWorlds::OWReturnVerdict& Verdict)
 	Where.base_url = OWSN::RootOf(Settings.BaseUrl);
 	TWeakObjectPtr<UOWClientSignIn> Self(this);
 	std::shared_ptr<bool> Ended = Over;
-	std::shared_ptr<OnlyWorlds::OWTransport> Transport = Sending;
+	std::shared_ptr<OnlyWorlds::OWTransport> Sender = Sending;
 	const std::string Root = Where.base_url;
 	OnlyWorlds::OWSignIn::Complete(Pending, Verdict.url, Where,
-		[Self, Ended, Transport, Root](OnlyWorlds::OWSignInReply Reply)
+		[Self, Ended, Sender, Root](OnlyWorlds::OWSignInReply Reply)
 		{
 			UOWClientSignIn* Node = Self.Get();
 			if (*Ended || !Node)
 			{
-				if (Reply.Ok()) OWSN::Abandon(Reply.value, Transport, Root);
+				if (Reply.Ok()) OWSN::Abandon(Reply.value, Sender, Root);
 				return;
 			}
 			Node->Finish(Reply);
