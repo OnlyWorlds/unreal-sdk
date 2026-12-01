@@ -103,7 +103,7 @@ const std::vector<std::string>& OWJoinPick::Keys() {
     return keys;
 }
 const std::vector<std::string>& OWJoinSeat::Keys() {
-    static const std::vector<std::string> keys = {"id", "role", "agent_name"};
+    static const std::vector<std::string> keys = {"id", "role", "agent_name", "ends_at"};
     return keys;
 }
 const std::vector<std::string>& OWJoinGlimpseThing::Keys() {
@@ -122,7 +122,7 @@ const std::vector<std::string>& OWJoinPreview::Keys() {
     static const std::vector<std::string> keys = {"reader",     "world",          "invited_by", "owner_character",
                                                   "role",       "with_character", "expires_at", "note",
                                                   "character_name", "glimpse",    "max_uses",   "uses_left",
-                                                  "name_required",  "characters"};
+                                                  "name_required",  "characters", "visit_days"};
     return keys;
 }
 const std::vector<std::string>& OWJoined::Keys() {
@@ -206,6 +206,7 @@ OWJoinPreview OWJoin::PreviewOf(const OWJsonValue& v) {
             p.characters->push_back(std::move(pick));
         }
     }
+    p.visit_days = Whole(v.Find("visit_days"));
     return p;
 }
 
@@ -218,7 +219,7 @@ OWJoined OWJoin::JoinedOf(const OWJsonValue& v) {
     if (const OWJsonValue* c = v.Find("character"); c && c->IsObject()) j.character = OWJoinCharacter{Str(*c, "id"), Str(*c, "name")};
     j.role = Maybe(v, "role");
     if (const OWJsonValue* s = v.Find("seat"); s && s->IsObject())
-        j.seat = OWJoinSeat{Str(*s, "id"), Str(*s, "role"), Str(*s, "agent_name")};
+        j.seat = OWJoinSeat{Str(*s, "id"), Str(*s, "role"), Str(*s, "agent_name"), Maybe(*s, "ends_at")};
     j.base_url = Maybe(v, "base_url");
     j.env = Maybe(v, "env");
     if (const OWJsonValue* door = v.Find("front_door"); door && door->IsObject()) j.front_door = *door;

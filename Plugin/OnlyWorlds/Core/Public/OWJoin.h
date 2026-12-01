@@ -77,6 +77,9 @@ struct OW_API OWJoinSeat {
     std::string id;
     std::string role;
     std::string agent_name;
+    // A visit's seat (its link was a visit): when it ends, ISO 8601, UTC, as sent; the seat's key stops working then.
+    // Absent for a seat that stays until it is removed (keel sends null).
+    std::optional<std::string> ends_at;
 
     static const std::vector<std::string>& Keys();
 };
@@ -153,9 +156,14 @@ struct OW_API OWJoinPreview {
     std::optional<bool> name_required;
     // The picks, in the owner's order; empty when name_required, absent on a link for one.
     std::optional<std::vector<OWJoinPick>> characters;
+    // An AI's link that is a visit: how many days the seat lasts after joining, then its key stops working. Absent for
+    // a seat that stays until it is removed (keel sends null), and when keel sent no whole number.
+    std::optional<int64_t> visit_days;
 
     // A party link: more than one player joins by it, each as a picked or a fresh Character.
     bool IsTable() const { return max_uses && *max_uses > 1; }
+    // A visit: the seat joining gives ends visit_days after the AI joins.
+    bool IsVisit() const { return visit_days.has_value(); }
 
     static const std::vector<std::string>& Keys();
 };

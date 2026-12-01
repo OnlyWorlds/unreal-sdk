@@ -782,6 +782,17 @@ OW_TEST(client_wire_the_preview_reads_every_key_keel_serves_on_it) {
         t.Ok(Has(served, k), std::string("keel serves ") + k + " on a preview");
 }
 
+OW_TEST(client_wire_the_agent_joins_seat_reads_every_key_keel_serves_on_it_and_only_those) {
+    // Both ways for the agent's seat (the TypeScript SDK's OwAgentJoined.seat, typed key for key since 4.230.0): a key
+    // keel adds there fails here until OWJoinSeat reads it.
+    std::vector<std::string> served = Below(Response("/api/v2/join", "POST"), "seat.");
+    std::vector<std::string> read = OWJoinSeat::Keys();
+    t.Ok(!served.empty(), "keel documents the agent's seat");
+    std::sort(served.begin(), served.end());
+    std::sort(read.begin(), read.end());
+    t.Eq(Joined(read), Joined(served), "OWJoinSeat and POST /api/v2/join seat.");
+}
+
 OW_TEST(client_wire_the_members_and_me_answers_serve_what_their_docs_name) {
     // Members and Me answer the bodies as served; their doc comments name these keys, and Members reads data.
     std::vector<std::string> members = Response("/api/v2/members", "GET");
