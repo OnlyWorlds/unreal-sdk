@@ -913,6 +913,85 @@ void OWClient::AcceptJoin(const std::string& code, OWHandler<OWJoinedMembership>
     });
 }
 
+// -- The account -----------------------------------------------------------------------------------------------------
+
+namespace {
+
+// "" when this client may send an account route; else the refusal.
+std::string AccountWhy(const OWClient::State& s, const char* call) {
+    if (!s.error.empty()) return NotBuilt(s);
+    if (s.kind == OWKeyKind::Account) return "";
+    const char* held = "none";
+    switch (s.kind) {
+        case OWKeyKind::Write: held = "a write key"; break;
+        case OWKeyKind::Read: held = "a read key"; break;
+        case OWKeyKind::Legacy: held = "a legacy key"; break;
+        case OWKeyKind::Unknown: held = "a key of no known shape"; break;
+        default: break;
+    }
+    return std::string(call) + " needs an account token (ow_a_), such as a sign-in's; this client holds " + held + "." +
+           NothingSent;
+}
+
+std::optional<std::string> RowText(const OWJsonValue& row, std::string_view key) {
+    const OWJsonValue* v = row.Find(key);
+    if (!v || !v->IsString()) return std::nullopt;
+    return v->Text();
+}
+
+}  // namespace
+
+void OWClient::ListAccountWorlds(OWHandler<std::vector<OWAccountWorld>> done) {
+    std::string why = AccountWhy(*state_, "ListAccountWorlds");
+    if (!why.empty()) return Refuse(done, why);
+    // An account route: the Bearer alone, no world=, no PIN, no X-OW-*.
+    const std::string route = "GET /account/worlds";
+    Request(state_, "GET", "/account/worlds", {}, How{}, [route, done](OWReply<OWJsonValue> raw) {
+        done(Then<std::vector<OWAccountWorld>>(Object(std::move(raw), route),
+                                               [](OWJsonValue& body, OWReply<std::vector<OWAccountWorld>>& r) {
+            const OWJsonValue* rows = body.Find("data");
+            if (!rows || !rows->IsArray()) return;
+            for (const OWJsonValue& row : rows->Items()) {
+                if (!row.IsObject()) continue;
+                OWAccountWorld w;
+                w.id = RowText(row, "id").value_or("");
+                w.name = RowText(row, "name").value_or("");
+                w.role = RowText(row, "role").value_or("");
+                const OWJsonValue* pub = row.Find("public_read");
+                w.public_read = pub && pub->IsBool() && pub->AsBool();
+                w.member_role = RowText(row, "member_role");
+                const OWJsonValue* keys = row.Find("keys");
+                if (keys && keys->IsArray()) {
+                    w.keys.emplace();
+                    for (const OWJsonValue& k : keys->Items()) {
+                        if (!k.IsObject()) continue;
+                        OWAccountWorldKey key;
+                        key.name = RowText(k, "name").value_or("");
+                        key.last4 = RowText(k, "last4").value_or("");
+                        key.scope = RowText(k, "scope").value_or("");
+                        const OWJsonValue* revoked = k.Find("revoked");
+                        key.revoked = revoked && revoked->IsBool() && revoked->AsBool();
+                        w.keys->push_back(std::move(key));
+                    }
+                }
+                r.value.push_back(std::move(w));
+            }
+        }));
+    });
+}
+
+void OWClient::RevokeAccountToken(const std::string& token_id, OWHandler<OWJsonValue> done) {
+    std::string why = AccountWhy(*state_, "RevokeAccountToken");
+    if (!why.empty()) return Refuse(done, why);
+    if (token_id.empty()) {
+        return Refuse(done, std::string("RevokeAccountToken: the token's id is required (a sign-in's token_id).") +
+                                NothingSent);
+    }
+    How how;
+    how.allow_empty = true;
+    Request(state_, "DELETE", "/account/tokens/" + Escape(token_id), {}, how, std::move(done));
+}
+
 // OWJoin's two keyless calls are made here, through Request, so the core keeps one request builder and one path scan
 // (tests/test_path_segments.cpp). Each goes on a bare state of its own: no key, no world, the config's transport and
 // API root; `auth` off, so no API-Key, API-Pin or Bearer and no client refused for its key (keel declares no security

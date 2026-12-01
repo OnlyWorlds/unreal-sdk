@@ -96,6 +96,10 @@ struct OW_API OWApiError {
     // The key or PIN is wrong, unknown or revoked (world_gone is reserved). By code: a 403 such as owner_only comes
     // with a valid key. Mirrors the TypeScript SDK's `isAuthError`.
     bool IsAuthError() const;
+    // A signed-in token is over (401 key_revoked or invalid_credentials): it ended, was revoked, or its account is gone,
+    // and keel tells these apart to nobody. Offer the sign-in again; never open a browser on this alone. Narrower than
+    // IsAuthError: a world gone is not mended by signing in.
+    bool NeedsSignIn() const;
     // 404 not_found: no such element or route. A 404 without the code (a proxy's) is not this. Mirrors the TypeScript
     // SDK's `isNotFound`.
     bool IsNotFound() const;

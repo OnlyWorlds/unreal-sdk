@@ -170,6 +170,9 @@ bool OWApiError::IsValidationError() const { return status == 422 || status == 4
 bool OWApiError::IsAuthError() const {
     return code == "invalid_credentials" || code == "key_revoked" || code == "world_gone";
 }
+bool OWApiError::NeedsSignIn() const {
+    return status == 401 && (code == "key_revoked" || code == "invalid_credentials");
+}
 bool OWApiError::IsNotFound() const { return status == 404 && code == "not_found"; }
 bool OWApiError::IsOwnerOnly() const { return status == 403 && code == "owner_only"; }
 bool OWApiError::IsViewAsOwnerOnly() const { return status == 403 && code == "view_as_owner_only"; }

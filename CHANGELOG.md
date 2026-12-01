@@ -45,6 +45,25 @@ the detail a maintainer needs; the history before this file is in the git log.
   (Unity's example passes the link as a word of its own, which an Unreal Development build opens as a map). Opt-in and
   per user: nothing is registered until you run the installer. `Config/FilterPlugin.ini` keeps the folder in a
   package made by Epic's `BuildPlugin`.
+- **Sign in with OnlyWorlds from a game, on Blueprints and in C++** (`OWSignInNodes.h`, over the core's `OWSignIn.h`).
+  The async node **SignInWithOnlyWorlds** does the whole flow through onlyworlds.com's one entry for games
+  (`worlds-only-games`): it listens on 127.0.0.1 on a port the system picks, fires **On Listening** with the address,
+  opens the browser, takes the return at `http://127.0.0.1:<port>/signin/callback`, and trades the code once for a
+  token that reads the person's worlds and nothing else, for 30 days. **On Success** gives the token, its id, its end
+  (`ExpiresAt`, and `ExpiresAtUnix` read with its microseconds and offset) and the person's username; **On Failure** a
+  reason to switch on (`Cancelled`, `TimedOut`, `Stopped`, `NoListener`, `NoBrowser`, `NotReadOnly`, `InvalidGrant`,
+  `RateLimited`, `Offline`, `StateMismatch`, `Failed`). Exactly one of them fires, once: the first return claims the
+  sign-in and clears its timer, a second return is served the same page with no second exchange, and a token that
+  arrives after **Stop** is revoked with itself as its bearer. A browser that cannot open fires **On Browser Failed**
+  and the wait goes on, so the person can open the address by hand. An answer that is not read-only fails
+  `NotReadOnly`, and its token's own revoke is sent. The listener answers anything else 404, takes a request head of
+  at most 8 KiB and 10 s, serves at most 16 connections at once, drains each before closing it, and logs nothing.
+  The state and the PKCE verifier come from Windows' `BCryptGenRandom`.
+- **The account's worlds and the token's own revoke**: `OWClient::ListAccountWorlds` and **ListAccountWorlds**
+  (`GET /account/worlds`; a game's token is sent no keys, and the rows say so), `OWClient::RevokeAccountToken` and
+  **RevokeAccountToken** (sign-out, `DELETE /account/tokens/{id}`), and `NeedsSignIn` (a 401 `key_revoked` or
+  `invalid_credentials`: offer the sign-in again) with **IsSignInExpired**. Layer A, for a tool with an entry of its
+  own, is in the core: `OWSignIn::Begin` and `OWSignIn::Complete`, as the Unity SDK's two calls.
 
 ### Changed
 

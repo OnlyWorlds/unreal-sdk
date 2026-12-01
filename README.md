@@ -214,12 +214,61 @@ Read it at start with **Read Command Line Link** (`UOWLinkListener::ReadCommandL
 address and line as On Link. Two more things any program on the machine can do: hold your port before your game
 starts (Start then answers `port_taken`, and that program gets the links), and send you links as fast as it likes.
 
+## Sign in with OnlyWorlds
+
+A player can sign in with their OnlyWorlds account and your game reads their own worlds. **Start it only when the
+person presses a Sign in button in your game**: never on a timer, at start-up, or because a read answered 401. The
+page on onlyworlds.com cannot tell which game is asking, and says so; its one defence against a program that is no game
+is that the person knows they just started a sign-in.
+
+On Blueprints: **SignInWithOnlyWorlds**, an async node with four pins. **On Listening (Url)** fires first, with the
+address the browser is about to open: show it ("If no browser opened, open this address"). Then the browser opens. If
+it cannot, **On Browser Failed** fires and the node keeps waiting while the person opens the address by hand.
+**On Success (Result)** and **On Failure (Error)** end it, one of them, once. **Stop** on the node is a Cancel button.
+In C++:
+
+```cpp
+#include "OWSignInNodes.h"
+
+UOWClientSignIn* SignIn = UOWClientSignIn::SignInWithOnlyWorlds();   // 300 s to come back; a port the system picks
+SignIn->OnListening.AddDynamic(this, &AMyMenu::ShowAddress);
+SignIn->OnSuccess.AddDynamic(this, &AMyMenu::SignedIn);   // (const FOWSignInResult& Result, const FOWSignInError&)
+SignIn->OnFailure.AddDynamic(this, &AMyMenu::NotSignedIn);
+SignIn->Activate();
+```
+
+What it does: it listens on 127.0.0.1 only, on a port the system picks, opens
+`https://www.onlyworlds.com/signin/authorize` with the games' entry (`worlds-only-games`) and a return to
+`http://127.0.0.1:<port>/signin/callback`, takes the return on its listener, and trades the code once for a token.
+
+**The token reads the person's worlds and nothing else**: the list of their worlds (**ListAccountWorlds**, with the
+token as the config's `ApiKey`), and a world's elements and settings (the client nodes, with `ApiKey` the token and
+`World` the world's id). It writes nothing; it cannot read the roster, the change feed or the person's profile. Greet
+them by `Result.Username`. To write, a game holds a world key, from an invite link (`RedeemJoin`) or one the person gives.
+
+**It lasts 30 days, with no refresh.** Keep `Token`, `TokenId` and `ExpiresAt` together between runs (the operating
+system's secret store is the right home, not a plain file beside your saves). Before using a kept token, check
+**IsSignInExpired**; when a read answers and **NeedsSignIn** is true, the token ended or was revoked: show a quiet
+"Sign in again" button, and never open the browser for them. **On sign-out, call RevokeAccountToken** (the token as
+`ApiKey`, its `TokenId`), or tokens named "A game" pile up on the person's account page.
+
+What `Error.Reason` tells you to show: `Cancelled` ("Sign-in cancelled. Nothing was shared."), `TimedOut` or `Stopped`
+("The sign-in was not finished."), `NoBrowser` (only when nothing is bound to On Listening), `NoListener` (this
+platform or port cannot listen), `RateLimited` ("Too many sign-ins from this network", `RetryAfter` seconds),
+`Offline`, `InvalidGrant` and `Failed` (start again). `NotReadOnly` means OnlyWorlds answered with a token that is not
+read-only; the game did not take it and asked OnlyWorlds to end it.
+
+Two things any program on the same machine can do, which no listener prevents: answer on your port first and make the
+sign-in fail (it is disrupted, never stolen: the code is useless without the secret your game holds), and read the
+authorize address from a Development build's log, where Unreal's `LaunchURL` writes it at Log level. Its state and
+challenge are not credentials. A Shipping build writes no log.
+
 ## What's in it
 
 | Part | Where | What it does |
 |---|---|---|
-| **Core** | `Plugin/OnlyWorlds/Core/` | Plain C++17 with zlib and no Unreal header: the API client (`OWClient`, with proposed changes in `OWProposal`, images and files on elements in `OWMedia`, and `OWJoin`), a world held and kept current from the change feed (`OWWorldCache`, `OWSync`), world folders and `.owworld` files (`OWWorld`, `OWWorldArchive`, `OWJson`), a world on onlyworlds.com written as a folder (`OWFolderExport`), and readers over a world it holds, with no request of their own (`OWLens`, `OWGraph`, `OWLanding`, `OWMapSpace`, `OWCharter`, `OWStrand`, `OWRecord`, `OWReport`, `OWMessage`, `OWNames`, `OWCalendar`, `OWAddress`, `OWNameFinder`, `OWOpeners`, `OWViews`: what one reader may see of a world, the world as nodes and edges, its maps as points and outlines, its calendar, in-world messages, element names found in prose, how an element is shown and more). It does all the work and is tested on its own. |
-| **Blueprints** | `Plugin/OnlyWorlds/Source/OnlyWorlds/` | The Runtime module: the core compiled in place, with UObject at the edges. `UOWLibrary` and `UOWWorld` (open, read, edit, write back, pack), one `USTRUCT` per element type with `UOWElements` to find them, async nodes for the API's reads, element writes, proposed changes (propose, list, poll the queue, accept, decline, withdraw), images and files (upload a picture for an element's `image_url`, attach a file to an element from bytes or a path on disk, list, link, remove), and joining by invite link (read a pasted link's code, preview what it opens, redeem a player's or an agent's code, accept a person's on an account token), a world held and kept current (`UOWWorldCache`, with `SyncWorld`, `BaselineWorld` and `HasWorldChanges`; its tip reads keep their ETag between polls), and Blueprint libraries over most of the readers, a world's maps and its layouts among them (`UOWMapSpace`, `UOWLayout`), and how an element is shown (`UOWViews`). `FOWHttpTransport` is the client's transport on Unreal's HTTP. |
+| **Core** | `Plugin/OnlyWorlds/Core/` | Plain C++17 with zlib and no Unreal header: the API client (`OWClient`, with proposed changes in `OWProposal`, images and files on elements in `OWMedia`, `OWJoin`, and Sign in with OnlyWorlds in `OWSignIn`), a world held and kept current from the change feed (`OWWorldCache`, `OWSync`), world folders and `.owworld` files (`OWWorld`, `OWWorldArchive`, `OWJson`), a world on onlyworlds.com written as a folder (`OWFolderExport`), and readers over a world it holds, with no request of their own (`OWLens`, `OWGraph`, `OWLanding`, `OWMapSpace`, `OWCharter`, `OWStrand`, `OWRecord`, `OWReport`, `OWMessage`, `OWNames`, `OWCalendar`, `OWAddress`, `OWNameFinder`, `OWOpeners`, `OWViews`: what one reader may see of a world, the world as nodes and edges, its maps as points and outlines, its calendar, in-world messages, element names found in prose, how an element is shown and more). It does all the work and is tested on its own. |
+| **Blueprints** | `Plugin/OnlyWorlds/Source/OnlyWorlds/` | The Runtime module: the core compiled in place, with UObject at the edges. `UOWLibrary` and `UOWWorld` (open, read, edit, write back, pack), one `USTRUCT` per element type with `UOWElements` to find them, async nodes for the API's reads, element writes, proposed changes (propose, list, poll the queue, accept, decline, withdraw), images and files (upload a picture for an element's `image_url`, attach a file to an element from bytes or a path on disk, list, link, remove), and joining by invite link (read a pasted link's code, preview what it opens, redeem a player's or an agent's code, accept a person's on an account token), Sign in with OnlyWorlds (`UOWClientSignIn`, with the account's worlds and the token's own revoke), a world held and kept current (`UOWWorldCache`, with `SyncWorld`, `BaselineWorld` and `HasWorldChanges`; its tip reads keep their ETag between polls), and Blueprint libraries over most of the readers, a world's maps and its layouts among them (`UOWMapSpace`, `UOWLayout`), and how an element is shown (`UOWViews`). `FOWHttpTransport` is the client's transport on Unreal's HTTP. |
 
 Every call, with what it answers and what it refuses, and what is not built yet:
 [docs/reference.md](docs/reference.md).
