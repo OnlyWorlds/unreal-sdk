@@ -243,7 +243,8 @@ What it does: it listens on 127.0.0.1 only, on a port the system picks, opens
 
 **The token reads the person's worlds and nothing else**: the list of their worlds (**ListAccountWorlds**, with the
 token as the config's `ApiKey`), and a world's elements and settings (the client nodes, with `ApiKey` the token and
-`World` the world's id). It writes nothing; it cannot read the roster, the change feed or the person's profile. Greet
+`World` the world's id), and what changed in them (the change feed: **ReadChanges**, and a world cache's **SyncWorld**,
+with the same config). It writes nothing; it cannot read the roster or the person's profile. Greet
 them by `Result.Username`. To write, a game holds a world key, from an invite link (`RedeemJoin`) or one the person gives.
 
 **It lasts 30 days, with no refresh.** Keep `Token`, `TokenId` and `ExpiresAt` together between runs (the operating

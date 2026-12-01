@@ -420,7 +420,8 @@ public:
     void ListAccountWorlds(OWHandler<std::vector<OWAccountWorld>> done);
     // DELETE /account/tokens/{token_id}: end an account token, with the token itself as the Bearer, as a game signs out
     // (a sign-in's OWSignInResult::token_id). Answers null on keel's 204; the token then reads nothing. Refused, nothing
-    // sent: any key but an account token, an empty id. Mirrors the Unity SDK's RevokeAccountTokenAsync.
+    // sent: any key but an account token, an empty id, an id that is not one path segment. Mirrors the Unity SDK's
+    // RevokeAccountTokenAsync.
     void RevokeAccountToken(const std::string& token_id, OWHandler<OWJsonValue> done);
 
     // -- Element writes ---------------------------------------------------------------------------------------------

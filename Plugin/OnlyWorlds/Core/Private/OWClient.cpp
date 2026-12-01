@@ -4,6 +4,7 @@
 #include "OWJoin.h"
 #include "OWLens.h"
 #include "OWMessage.h"
+#include "OWSignInSend.h"
 #include "OWUnicode.h"
 
 #include <algorithm>
@@ -992,9 +993,11 @@ void OWClient::RevokeAccountToken(const std::string& token_id, OWHandler<OWJsonV
         return Refuse(done, std::string("RevokeAccountToken: the token's id is required (a sign-in's token_id).") +
                                 NothingSent);
     }
+    std::string path = "/account/tokens/" + Seg("token_id", token_id, why);
+    if (!why.empty()) return Refuse(done, why);
     How how;
     how.allow_empty = true;
-    Request(state_, "DELETE", "/account/tokens/" + Escape(token_id), {}, how, std::move(done));
+    Request(state_, "DELETE", path, {}, how, std::move(done));
 }
 
 // OWJoin's two keyless calls are made here, through Request, so the core keeps one request builder and one path scan
@@ -1060,6 +1063,21 @@ void OWJoin::Redeem(const std::string& code, const OWRedeemOptions& options, con
         done(Then<OWJoined>(Object(std::move(raw), route), [](OWJsonValue& answer, OWReply<OWJoined>& r) {
             r.value = OWJoin::JoinedOf(answer);
         }));
+    });
+}
+
+// The sign-in's code exchange (OWSignIn::Complete), made here through Request so the core keeps one request builder
+// and one path scan: no credential, the JSON body with Content-Type alone, no X-OW-*. The answer is handed on as the
+// transport gave it (a failure too), for the sign-in's own reader, which keeps the token out of every error.
+void SignInExchange(const OWJoinConfig& where, std::string body, std::function<void(OWResponse)> done) {
+    How how;
+    how.auth = false;
+    how.body = std::move(body);
+    Request(Keyless(where), "POST", "/auth/token", {}, how, [done](OWReply<OWJsonValue> raw) {
+        OWResponse res;
+        if (raw.response) res = std::move(*raw.response);
+        else res.failure = "no answer";
+        done(std::move(res));
     });
 }
 

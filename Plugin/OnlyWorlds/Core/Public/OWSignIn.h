@@ -5,9 +5,9 @@
 // game made with this SDK signs in through one entry of onlyworlds.com, GamesClientId, whose return is a listener of
 // the game's own on http://127.0.0.1:<port>/signin/callback. The person presses Continue on onlyworlds.com, on a page
 // that says it cannot tell which game is asking, and the game gets an account token (ow_a_) that reads the person's
-// worlds and nothing else (the list of worlds, their elements, search, metadata, a world, and its own revoke), for 30
-// days, with no refresh: when it ends, the game offers the sign-in again. The answer's scope must be world:read, or the
-// sign-in fails not_read_only and the token is not handed out.
+// worlds and nothing else (the list of worlds, their elements, search, metadata, a world, what changed in it, and its
+// own revoke), for 30 days, with no refresh: when it ends, the game offers the sign-in again. The answer's scope must be
+// world:read, or the sign-in fails not_read_only and the token is not handed out.
 //
 // Layer A (Begin, Complete), for a tool with an entry of its own (an https return, or a loopback one): the two calls the
 // Unity and TypeScript SDKs have, with the tool's own client id. Begin sends nothing; Complete trades the code once.

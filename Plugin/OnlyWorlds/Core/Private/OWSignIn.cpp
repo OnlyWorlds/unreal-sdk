@@ -8,6 +8,7 @@
 #include "OWClient.h"
 #include "OWJson.h"
 #include "OWMessage.h"
+#include "OWSignInSend.h"
 #include "OWTransport.h"
 
 #include <array>
@@ -136,23 +137,6 @@ std::string FormEncode(std::string_view s) {
     return out;
 }
 
-// RFC 3986's escaping of one path segment (the token id in the revoke's path), as OWClient escapes.
-std::string Segment(std::string_view s) {
-    static const char* const Hex = "0123456789ABCDEF";
-    std::string out;
-    for (char ch : s) {
-        unsigned char c = static_cast<unsigned char>(ch);
-        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' ||
-            c == '.' || c == '~') {
-            out.push_back(ch);
-        } else {
-            out.push_back('%');
-            out.push_back(Hex[c >> 4]);
-            out.push_back(Hex[c & 15]);
-        }
-    }
-    return out;
-}
 
 int HexOf(char c) {
     if (c >= '0' && c <= '9') return c - '0';
@@ -388,14 +372,19 @@ std::optional<std::string> TextOf(const OWJsonValue* v) {
     return v->Text();
 }
 
-// The token's own revoke, sent and never read: DELETE /account/tokens/{id} with the token as its Bearer.
-void Abandon(const std::shared_ptr<OWTransport>& transport, const std::string& root, const std::string& token,
+// The token's own revoke, sent and never read: OWClient::RevokeAccountToken, the token as its own Bearer. False when it
+// was refused before sending (an id that is no path segment), so the words can say it was not ended.
+bool Abandon(const std::shared_ptr<OWTransport>& transport, const std::string& root, const std::string& token,
              const std::string& token_id) {
-    OWRequest r;
-    r.method = "DELETE";
-    r.url = root + "/account/tokens/" + Segment(token_id);
-    r.headers.emplace_back("Authorization", "Bearer " + token);
-    transport->Send(std::move(r), [](OWResponse) {});
+    OWClientConfig config;
+    config.api_key = token;
+    config.base_url = root;
+    config.transport = transport;
+    auto refused = std::make_shared<bool>(false);
+    OWClient(config).RevokeAccountToken(token_id, [refused](OWReply<OWJsonValue> r) {
+        if (r.error && r.error->kind == OWApiError::Kind::Refused) *refused = true;
+    });
+    return !*refused;
 }
 
 // The exchange's answer read: the token, or why none. `code` and `verifier` never reach the error's words.
@@ -446,7 +435,8 @@ OWSignInReply ReadExchange(const OWResponse& res, const std::string& code, const
     v.token_type = "bearer";
     v.expires_at = TextOf(Member(answer, "expires_at"));
     if (v.expires_at) {
-        if (std::optional<OWTimeKey> at = OWMessage::TimeKey(Member(answer, "expires_at"))) v.expires_at_unix = at->seconds;
+        std::optional<OWMessage::OWTimeKey> at = OWMessage::TimeKey(Member(answer, "expires_at"));
+        if (at) v.expires_at_unix = at->seconds;
     }
     v.account.id = account_id->Text();
     const OWJsonValue* username = Member(account, "username");
@@ -548,28 +538,23 @@ void Complete(OWSignInBegun& pending, const std::string& url, const OWJoinConfig
         return fail(R::StateMismatch, "This page was not reached from the sign-in that was started here: start again.");
 
     const std::string root = ApiRoot(where.base_url);
-    OWRequest request;
-    request.method = "POST";
-    request.url = root + "/auth/token";
-    request.headers.emplace_back("Content-Type", "application/json");
-    request.body = "{\"grant_type\":\"authorization_code\",\"code\":" + OWJson::Quote(*code) +
-                   ",\"code_verifier\":" + OWJson::Quote(pending.verifier) +
-                   ",\"client_id\":" + OWJson::Quote(pending.client_id) +
-                   ",\"redirect_uri\":" + OWJson::Quote(pending.redirect_uri) + "}";
+    std::string body = "{\"grant_type\":\"authorization_code\",\"code\":" + OWJson::Quote(*code) +
+                       ",\"code_verifier\":" + OWJson::Quote(pending.verifier) +
+                       ",\"client_id\":" + OWJson::Quote(pending.client_id) +
+                       ",\"redirect_uri\":" + OWJson::Quote(pending.redirect_uri) + "}";
 
     auto answered = std::make_shared<bool>(false);
     std::shared_ptr<OWTransport> transport = where.transport;
     const bool games = pending.policy == OWSignInPolicy::GamesReadOnly;
-    transport->Send(std::move(request), [answered, transport, root, games, code = *code, verifier = pending.verifier,
-                                         done](OWResponse res) {
+    SignInExchange(where, std::move(body), [answered, transport, root, games, code = *code,
+                                            verifier = pending.verifier, done](OWResponse res) {
         if (*answered) return;
         *answered = true;
         OWSignInReply r = ReadExchange(res, code, verifier);
         if (r.Ok() && games && !r.value.scope) {
             // Not what the games' entry mints: the token is not handed out. Its own revoke is sent when keel named its
             // id, and nobody waits for it: the outcome is the same whatever it answers.
-            const bool sent = r.value.token_id.has_value();
-            if (sent) Abandon(transport, root, r.value.token, *r.value.token_id);
+            const bool sent = r.value.token_id && Abandon(transport, root, r.value.token, *r.value.token_id);
             OWSignInReply refused;
             refused.error = Err(R::NotReadOnly,
                                 std::string("OnlyWorlds answered a sign-in that is not read-only. The game did not take "

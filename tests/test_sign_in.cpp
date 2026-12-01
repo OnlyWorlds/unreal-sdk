@@ -168,8 +168,9 @@ OW_TEST(signin_begin_layer_a_builds_the_url_and_asks_scope_only_when_given) {
          "no scope asked: none sent");
     t.Ok(!plain.value.scope && plain.value.policy == OWSignInPolicy::Plain, "layer A: no check of its own");
     OWSignInStart read = OWSignIn::Begin("maps", Return, std::string("world:read"), Base, Counting());
-    t.Ok(read.Ok() && read.value.url.size() > 20 &&
-             read.value.url.substr(read.value.url.size() - 17) == "&scope=world%3Aread",
+    const std::string tail = "&scope=world%3Aread";
+    t.Ok(read.Ok() && read.value.url.size() > tail.size() &&
+             read.value.url.substr(read.value.url.size() - tail.size()) == tail,
          "world:read at the end");
     OWSignInStart tilde = OWSignIn::Begin("a b~c*", Return, std::nullopt, Base, Counting());
     t.Ok(Holds(tilde.value.url, "client_id=a+b%7Ec*&"), "written as URLSearchParams writes it");
@@ -626,18 +627,27 @@ OW_TEST(signin_list_account_worlds_sends_the_bearer_alone_and_reads_rows_without
     t.Ok(got.Ok() && got.value.empty(), "none");
 }
 
-OW_TEST(signin_revoke_account_token_sends_delete_escaped_with_the_bearer_alone) {
+// The id is one path segment, as the Unity SDK's Seg("tokenId", ...): keel decodes an escaped slash before it routes, so
+// "t/1" escaped would reach another route; it is refused instead.
+OW_TEST(signin_revoke_account_token_sends_delete_with_the_bearer_alone_and_refuses_an_id_that_is_no_segment) {
     auto f = std::make_shared<FakeTransport>();
     f->Then(204, "");
     OWClient c = AccountClient(f);
     OWReply<OWJsonValue> got;
-    c.RevokeAccountToken("t/1", [&](OWReply<OWJsonValue> r) { got = std::move(r); });
+    c.RevokeAccountToken("t1", [&](OWReply<OWJsonValue> r) { got = std::move(r); });
     t.Ok(got.Ok(), "204 is done");
     const OWRequest& r = f->Last();
     t.Eq(r.method, std::string("DELETE"), "a DELETE");
-    t.Eq(r.url, Base + "/account/tokens/t%2F1", "the id escaped");
+    t.Eq(r.url, Base + "/account/tokens/t1", "the token's own row");
     t.Ok(r.Header("Authorization") && *r.Header("Authorization") == "Bearer ow_a_new" && !r.Header("API-Pin") && !r.body,
          "the Bearer alone");
+    auto f2 = std::make_shared<FakeTransport>();
+    OWClient c2 = AccountClient(f2);
+    OWReply<OWJsonValue> slash;
+    c2.RevokeAccountToken("t/1", [&](OWReply<OWJsonValue> r2) { slash = std::move(r2); });
+    t.Ok(slash.error && slash.error->kind == OWApiError::Kind::Refused && f2->calls.empty() &&
+             Holds(slash.error->message, "is not one path segment"),
+         "an id that is no path segment: refused, nothing sent");
 }
 
 OW_TEST(signin_account_calls_are_refused_on_any_other_key_and_send_nothing) {

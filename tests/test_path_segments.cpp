@@ -169,8 +169,9 @@ const Unit* UnitAt(const std::vector<Unit>& units, size_t at) {
 // that pass their path on (a read's, a write's). A path handed to any other function is a helper the scan does not read.
 const std::vector<std::pair<std::string, size_t>> PathTakers = {{"Request", 2}, {"ObjectRequest", 1}, {"ElementWrite", 2}};
 
-// A path the scan can read: a quoted literal of path characters alone, or the variable `path`.
-const std::regex PathLiteral(R"re(^"(/[a-z_]+)*/"$)re");
+// A path the scan can read: a quoted literal of path characters alone, or the variable `path`. A literal ends in a slash
+// as keel's world routes do, or not, as its /account routes and the sign-in's /auth/token are written in its document.
+const std::regex PathLiteral(R"re(^"(/[a-z_]+)+/?"$|^"/"$)re");
 // A term of a built path: a literal of path characters (a hyphen among them, for keel's /media/remove-ticket), or one
 // variable checked by Seg() under its own name, which the refusal names (Seg("id", id, why)).
 const std::regex Literal(R"re(^"[a-z_/-]*"$)re");
