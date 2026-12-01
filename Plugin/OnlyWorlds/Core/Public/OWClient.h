@@ -297,6 +297,27 @@ struct OW_API OWChangesPage {
     static const std::vector<std::string>& Keys();
 };
 
+// One key of a world, as GET /account/worlds lists it: never the key itself.
+struct OWAccountWorldKey {
+    std::string name;
+    std::string last4;  // its last four characters, to tell keys apart
+    std::string scope;  // READ or WRITE
+    bool revoked = false;
+};
+
+// One world of the account (OWClient::ListAccountWorlds): one it owns, or one it is a member of. Mirrors the Unity SDK's
+// OWAccountWorld.
+struct OWAccountWorld {
+    std::string id;
+    std::string name;
+    std::string role;  // "owner", or "collaborator" on a world shared with the account
+    bool public_read = false;
+    std::optional<std::string> member_role;  // on a shared world: co_builder, contributor or guest
+    // The keys the account may see on it, last four characters only. Absent, as keel leaves it out, for a token that
+    // reads worlds only (a game's sign-in): absent never means the world has none.
+    std::optional<std::vector<OWAccountWorldKey>> keys;
+};
+
 class OW_API OWClient {
 public:
     // Production's API root, the config's default.
@@ -342,7 +363,8 @@ public:
     // (the membership id created_by holds, null for the owner), kind, role, character, status (removed rows stay),
     // lenses, lenses_from, and name where this key is served it; an answer without rows is an empty array. The list
     // OWMessage takes as `members`. A world key reads its own world's; an account token the one `world` names (refused
-    // without it); a keyless client is refused: the roster has no public reader. Mirrors the TypeScript SDK's `members`.
+    // without it); a keyless client is refused: the roster has no public reader. A game's signed-in token (OWSignIn.h)
+    // reads worlds only, and keel refuses it here. Mirrors the TypeScript SDK's `members`.
     void Members(OWHandler<OWJsonValue> done);
 
     // GET /{type}/: one cursor page of a type (OWListOptions says what is sent). On a client with a world set it reads
@@ -388,6 +410,19 @@ public:
     // agent's code is redeemed with no key, OWJoin::Redeem) and an empty code. Mirrors the TypeScript SDK's
     // `acceptJoin` (4.12.0) and the Unity SDK's `AcceptJoinAsync`.
     void AcceptJoin(const std::string& code, OWHandler<OWJoinedMembership> done);
+
+    // -- The account (an account token) -----------------------------------------------------------------------------
+
+    // GET /account/worlds: every world the account owns, then those it is a member of, each by name (keel's order), as
+    // the rows of keel's {data}. With the Bearer alone, never a PIN or world=; a game's signed-in token reads it too,
+    // and its rows carry no keys. A row that is not an object is left out. Refused, nothing sent: any key but an account
+    // token (ow_a_). Mirrors the Unity SDK's ListAccountWorldsAsync.
+    void ListAccountWorlds(OWHandler<std::vector<OWAccountWorld>> done);
+    // DELETE /account/tokens/{token_id}: end an account token, with the token itself as the Bearer, as a game signs out
+    // (a sign-in's OWSignInResult::token_id). Answers null on keel's 204; the token then reads nothing. Refused, nothing
+    // sent: any key but an account token, an empty id, an id that is not one path segment. Mirrors the Unity SDK's
+    // RevokeAccountTokenAsync.
+    void RevokeAccountToken(const std::string& token_id, OWHandler<OWJsonValue> done);
 
     // -- Element writes ---------------------------------------------------------------------------------------------
     //
