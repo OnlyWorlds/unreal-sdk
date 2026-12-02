@@ -5,7 +5,7 @@
     "X-Session-Token",
     "Authorization"
   ],
-  "document_sha256": "b198ddf8d445442363a7cb0e6d4b48d9a76aa2921c01019cf2b98ba2dce8fcfe",
+  "document_sha256": "71b2f8607fc328e488d85a1ab0834819ec23a6f1e0f9412281ef83f3244aa204",
   "error_codes": {
     "already_member": 409,
     "already_reported": 409,
@@ -97,7 +97,7 @@
     "write_not_granted": 403,
     "wrong_audience": 401
   },
-  "fetched": "2026-12-01T18:58+01:00",
+  "fetched": "2026-12-02T23:38+01:00",
   "openapi_version": "2.0",
   "paths": {
     "/api/v2/ability": {
@@ -1726,7 +1726,8 @@
           "data[].may_change_character_note",
           "data[].name",
           "data[].role",
-          "data[].sponsor"
+          "data[].sponsor",
+          "data[].talk"
         ]
       },
       "POST": {
@@ -1773,6 +1774,30 @@
           "seat.kind",
           "seat.name",
           "seat.role",
+          "world",
+          "world.id",
+          "world.name"
+        ]
+      }
+    },
+    "/api/v2/account/worlds/{world_id}/talks": {
+      "POST": {
+        "body": [
+          "name",
+          "talk_with"
+        ],
+        "header": [],
+        "query": [],
+        "response": [
+          "character",
+          "ends_at",
+          "seat",
+          "seat.id",
+          "seat.kind",
+          "seat.name",
+          "seat.role",
+          "talk_url",
+          "talk_with",
           "world",
           "world.id",
           "world.name"
