@@ -4,18 +4,28 @@ Notable changes to the OnlyWorlds SDK for Unreal. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Where it stands.** 0.18.0 is the latest release. `onlyworlds-unreal-0.18.0.zip`, on the repository's Releases page,
+**Where it stands.** 0.19.0 is the latest release. `onlyworlds-unreal-0.19.0.zip`, on the repository's Releases page,
 holds the plugin folder to drop into a project's `Plugins/`, as source the project compiles; the [README](README.md)
 has the install and a first run. What a game can do with it: open a world on disk (a world folder, an `.owworld`
 file, or the one-file export onlyworlds.com hands a world's owner) and read its elements of all 22 types as Blueprint structs; read and write a world over the onlyworlds.com API
-from Blueprint nodes, which answer JSON text, and from C++; hold a world from the API and keep it current by the
-change feed; let a player join a world by an invite link, on Blueprints too; propose changes the world's owner accepts or declines in the game; set an element's image and attach files to it; and read a world it holds without a
+from Blueprint nodes, which answer JSON text, and from C++; let a player sign in with their OnlyWorlds account and
+read their own worlds; hold a world from the API and keep it current by the change feed; open an `ow://` link clicked
+outside the game inside it while it runs; let a player join a world by an invite link, on Blueprints too; propose changes the world's owner accepts or declines in the game; set an element's image and attach files to it; and read a world it holds without a
 server (as a graph, as
 map geometry, by its own calendar, as one reader may see it), each reader giving the same answers as the other
 OnlyWorlds SDKs on a shared set of test cases. Built and tested on Unreal Engine 5.8, Win64. The entries below are in
 the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
+
+## [0.19.0] - 2026-12-03
+
+A minor release because it adds public API (below). A player can now sign in with their OnlyWorlds account from the
+game, from one Blueprint node or from C++: the game opens their browser on onlyworlds.com, they approve, and the game
+gets a read-only token for 30 days that lists their worlds and reads any of them, its change feed included (proven
+against onlyworlds.com). An `ow://` link clicked in a browser or a note can now reach the running game
+(`UOWLinkListener`), with an opt-in Windows handler in `Extras/ow-link`. An invite link that makes an AI's seat a visit
+now says how many days the seat lasts, and the seat when it ends.
 
 ### Added
 
