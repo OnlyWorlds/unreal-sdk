@@ -41,7 +41,7 @@ project becomes one with its first C++ class (**Tools → New C++ Class**).
 plugin keeps to this while it is 0.x. A name that will go is marked deprecated first, saying since which release,
 what to use instead and the release it leaves in; it stays at least six months after that release and goes only in
 1.0. It is the same promise as on the docs'
-[Stability page](https://onlyworlds.github.io/docs/development/api/stability#the-standard-the-packages-and-this-site), and a check in CI
+[Stability page](https://docs.onlyworlds.com/docs/development/api/stability#the-standard-the-packages-and-this-site), and a check in CI
 holds the public names to it on every change; it reads names, not a call's parameters or what it does. The [CHANGELOG](CHANGELOG.md) lists what each version changed.
 
 ## First run
@@ -154,7 +154,7 @@ of games you ship: a key in an asset, a config file or a Blueprint default is co
 with the build can read it, so read write credentials at run time.
 
 An AI agent that writes to your world takes a seat of its own instead, an
-[agent seat](https://onlyworlds.github.io/docs/development/agents): its own key and secret (`ow_s_…`), for one world,
+[agent seat](https://docs.onlyworlds.com/docs/development/agents): its own key and secret (`ow_s_…`), for one world,
 which the world's owner can remove at any time.
 
 **A world on disk.** `UOWLibrary::OpenWorldFolder` reads a world folder, `OpenWorldFile` an `.owworld` file (one zip
@@ -324,6 +324,7 @@ pull request, and `python tools/mutants_promise.py` watches the check fail once 
 The schema lives at [OnlyWorlds/OnlyWorlds](https://github.com/OnlyWorlds/OnlyWorlds). Other clients: the
 [TypeScript SDK](https://github.com/OnlyWorlds/sdk), the [Python SDK](https://github.com/OnlyWorlds/python-sdk), the
 [Unity SDK](https://github.com/OnlyWorlds/unity-sdk) and the [Godot SDK](https://github.com/OnlyWorlds/godot-sdk).
+In the OnlyWorlds docs: [games and engines](https://docs.onlyworlds.com/docs/development/games).
 
 ## Licence and contributions
 
