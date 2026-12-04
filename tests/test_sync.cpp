@@ -3,7 +3,7 @@
 // there; then Unreal's own. The shapes scripted below are keel's: an owner's tip cursor is the bare change_seq as a
 // number; a guest's is "seq:<max uuid>:epoch", with the epoch beside it; a page's cursor is "seq:id" (a guest's
 // "seq:id:epoch"). The keys they use are held to keel's API document by test_client_wire.cpp. The feed's rules: keel's
-// changes page, https://onlyworlds.github.io/docs/development/api/changes
+// changes page, https://docs.onlyworlds.com/docs/development/api/changes
 
 #include "ow_test.h"
 #include "fake_transport.h"

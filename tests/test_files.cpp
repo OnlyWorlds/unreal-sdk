@@ -384,7 +384,7 @@ OW_TEST(files_upload_file_larger_than_max_bytes_is_413_too_large_and_sends_nothi
 
 OW_TEST(files_keels_413_file_too_large_is_is_file_too_large_with_param_size_and_the_host_never_called) {
     auto fake = UploadFake(201, Stored, 413,
-                           R"({"error":{"type":"invalid_request","code":"file_too_large","message":"This file is 41 MB; a file can be at most 25 MB.","param":"size","doc_url":"https://onlyworlds.github.io/api/errors#file_too_large"}})");
+                           R"({"error":{"type":"invalid_request","code":"file_too_large","message":"This file is 41 MB; a file can be at most 25 MB.","param":"size","doc_url":"https://docs.onlyworlds.com/api/errors#file_too_large"}})");
     Got<OWUploadedFile> g;
     Make(fake).UploadFile("location", El, Pdf, Named("big.pdf"), g.H());
     t.Ok(g.reply.error && g.reply.error->IsFileTooLarge() && g.reply.error->param == "size" &&

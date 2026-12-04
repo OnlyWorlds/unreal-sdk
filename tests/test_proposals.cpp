@@ -55,7 +55,7 @@ std::string Page(const std::string& rows, const std::string& tail = ",\"has_more
 }
 std::string Envelope(const std::string& code, const std::string& extra = "") {
     return R"({"error":{"type":"invalid_request","code":")" + code + R"(","message":")" + code +
-           R"(","param":null,"doc_url":"https://onlyworlds.github.io/api/errors#)" + code + "\"}" + extra + "}";
+           R"(","param":null,"doc_url":"https://docs.onlyworlds.com/api/errors#)" + code + "\"}" + extra + "}";
 }
 
 std::shared_ptr<FakeTransport> Fake(int status = 200, std::string body = "{}") {

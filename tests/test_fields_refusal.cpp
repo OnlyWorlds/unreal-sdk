@@ -27,7 +27,7 @@ OWJsonValue FieldsRefused() {
     return OWJson::Parse(
                "{\"error\":{\"type\":\"invalid_request\",\"code\":\"invalid_request\","
                "\"message\":\"Unknown fields in ?fields: story, hidden, narrator, nonsuch\",\"param\":\"fields\","
-               "\"doc_url\":\"https://onlyworlds.github.io/api/errors/#invalid_request\","
+               "\"doc_url\":\"https://docs.onlyworlds.com/api/errors/#invalid_request\","
                "\"unknown_fields\":[\"story\",\"hidden\",\"narrator\",\"nonsuch\"],"
                "\"types_with_field\":{\"story\":[\"narrative\"],\"narrator\":[\"narrative\"]},"
                "\"allowed_fields\":[\"id\",\"name\",\"description\",\"supertype\"]}}")

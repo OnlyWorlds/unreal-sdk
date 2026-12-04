@@ -2,7 +2,7 @@
 // Fills an OWWorldCache from the API and keeps it current from keel's change feed. Separate from the client and the
 // cache on purpose: the client knows the wire, the cache holds the world, and the policy between them (when to walk
 // again, what a rewound cursor means, what a reset keeps) belongs to neither. The feed's rules are keel's changes page
-// (https://onlyworlds.github.io/docs/development/api/changes). Mirrors the Unity SDK's OWSync and the Godot SDK's.
+// (https://docs.onlyworlds.com/docs/development/api/changes). Mirrors the Unity SDK's OWSync and the Godot SDK's.
 //
 //   OnlyWorlds::OWSync::Incremental(client, cache, [](OWReply<OWSyncResult> r) { ... });   // the first walks it all
 //   OnlyWorlds::OWSync::HasChanges(client, cache, [&](OWReply<bool> r) {

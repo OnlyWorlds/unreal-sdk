@@ -11,7 +11,7 @@ Words used below:
   standard: the 22 element types, the `.owworld` conformance set, and the **profiles** (`profiles/*.md`), each a shared
   reading of one thing (a lens, a map's space, a calendar) with a fixture of cases every SDK must answer the same way.
   This repository vendors one release of it in `codegen/schema-dist/`.
-- **the folder spec**: the world folder format, [World Folders](https://onlyworlds.github.io/docs/schema/folders).
+- **the folder spec**: the world folder format, [World Folders](https://docs.onlyworlds.com/docs/schema/folders).
   Its section numbers are the ones cited below: 3.2 a new element's filename, 4.7 the `.owworld` archive and its
   reader's rules OW-1 to OW-22, 5 the JSON writer.
 - **serial**: a schema-dist release number (`v0.34.1-dist.145` is serial 145). "Serial 110" beside a rule means the

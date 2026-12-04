@@ -22,6 +22,10 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 - `AGENTS.md` at the repository's root: for an AI working in a project that uses the plugin, what it is, how to try it with no account, where to read next and what not to invent. The README links the docs' games page, and its docs links point at docs.onlyworlds.com.
 
+### Changed
+
+- The docs links in `OWSync.h`, `docs/reference.md` and the tests' error bodies point at docs.onlyworlds.com, as the API's `doc_url` now does.
+
 ## [0.19.0] - 2026-12-03
 
 A minor release because it adds public API (below). A player can now sign in with their OnlyWorlds account from the
