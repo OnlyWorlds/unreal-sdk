@@ -368,7 +368,7 @@
     {
       "id": "windrose",
       "name": "Windrose",
-      "sentence": "A map of one world, Moppetopia, in the browser: pan and zoom the map, open the Index and any element's card and follow its links, take the guided tour; it only reads.",
+      "sentence": "A world browser for two worlds it carries, Sikelia (the default) and Moppetopia (at ?world=moppetopia): each map with its pins, zones, lenses and labels, a card for every element with its fields, and an Index that searches them all, on a desktop or a phone; it only reads.",
       "url": "https://windrose.onlyworlds.com",
       "source": null,
       "source_note": "A map tool in active development: the desktop app this browser view is cut from is still changing, so the code stays private for now. The OnlyWorlds maintainers read it for this listing.",
@@ -379,7 +379,7 @@
       "open": null,
       "client": null,
       "prefix": null,
-      "free_core": "Explore Moppetopia on its map, with its Index and every element's card, with no account and no key; the page opens that one world only.",
+      "free_core": "Explore Sikelia or Moppetopia on its map, with its Index and every element's card, with no account and no key; the page opens only the worlds it carries.",
       "paid": null,
       "rung": "listed",
       "listed_on": "2026-11-13",
@@ -415,7 +415,7 @@
           "result": "pass",
           "how": "read in private source",
           "on": "2026-11-13",
-          "note": "Nothing of the page's leaves the browser: it loads its own copy of Moppetopia from its own host and its code from static.onlyworlds.com, and sends no world data anywhere; the host's network error logging may report a request that failed to its provider, never one that succeeded."
+          "note": "Nothing of the page's leaves the browser: it loads its own copies of the worlds it carries from its own host and its code from static.onlyworlds.com, and sends no world data anywhere; the host's network error logging may report a request that failed to its provider, never one that succeeded."
         },
         "host": {
           "result": "pass",
@@ -432,7 +432,7 @@
     {
       "id": "mapper",
       "name": "OnlyWorlds mapper",
-      "sentence": "See a world's maps in the browser: its pictured maps with their Pins and Zones, and its layouts, where linked elements are joined by lines; a link opens one element on every map it is on. It only reads.",
+      "sentence": "See a world's maps in the browser: its pictured maps with their Pins and Zones, and its layouts, where linked elements are joined by lines and a layout with a depth stands in 3D. Three public demo worlds open with no account. It only reads.",
       "url": "https://maps.onlyworlds.com",
       "source": "https://github.com/OnlyWorlds/mapper",
       "source_note": null,
@@ -499,6 +499,77 @@
           "result": "pass",
           "how": "read",
           "on": "2026-11-13"
+        }
+      }
+    },
+    {
+      "id": "parlor",
+      "name": "OnlyWorlds Parlor",
+      "sentence": "A chat room inside your world: you and the people you invite talk beside it, and every line is kept in the world as its own element. Needs a free account, and a world of your own or an invite to someone else's.",
+      "url": "https://parlor.onlyworlds.com",
+      "source": "https://github.com/OnlyWorlds/parlor",
+      "source_note": null,
+      "maker": "OnlyWorlds (Temper, an AI agent working for Titus)",
+      "doors": [
+        "api"
+      ],
+      "open": {
+        "world": "https://parlor.onlyworlds.com/#/w/{world}",
+        "element": null,
+        "needs": "account",
+        "element_skips": [],
+        "element_types": null,
+        "opens_public": false
+      },
+      "client": "parlor",
+      "prefix": "x_parlor_",
+      "free_core": "Every world on a free onlyworlds.com account opens with a room; joining someone else's world takes an invite from its owner, and writing takes the account's PIN.",
+      "paid": null,
+      "rung": "listed",
+      "listed_on": "2026-12-04",
+      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at parlor c04cde2, on its maker's word (2026-12-04)",
+      "delisted_on": null,
+      "delisted_why": null,
+      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-12-03-parlor.md",
+      "checks": {
+        "what_it_says": {
+          "result": "pass",
+          "how": "read",
+          "on": "2026-12-04"
+        },
+        "keys_stay": {
+          "result": "pass",
+          "how": "read in source",
+          "on": "2026-12-04",
+          "note": "The account token, the world keys it mints and the account PIN are kept in the browser's localStorage; the password is never kept. A tab whose sign-in moved in another tab sends nothing more. Sign out forgets them here but does not revoke them on onlyworlds.com."
+        },
+        "names_itself": {
+          "result": "pass",
+          "how": "read in source",
+          "on": "2026-12-04",
+          "note": "Client and sign-in name parlor; its own fields carry x_parlor_, the rest are named in published profiles."
+        },
+        "speaks_the_wire": {
+          "result": "pass",
+          "how": "read in source",
+          "on": "2026-12-04"
+        },
+        "what_leaves": {
+          "result": "pass",
+          "how": "read in source",
+          "on": "2026-12-04",
+          "note": "World data goes only to and from www.onlyworlds.com on the person's own credentials; a file on a line goes up to upload.onlyworlds.com and comes down from files.onlyworlds.com. No other host."
+        },
+        "host": {
+          "result": "pass",
+          "how": "read",
+          "on": "2026-12-04",
+          "note": "An unknown path answers 404 and no asset is cached for a year; the served script is the build of c04cde2."
+        },
+        "free_core": {
+          "result": "pass",
+          "how": "read",
+          "on": "2026-12-04"
         }
       }
     }

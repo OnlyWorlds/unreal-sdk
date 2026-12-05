@@ -420,7 +420,9 @@ OW_TEST(openers_the_baked_list_little_lens_skips_four_marks_atlas_and_lantern_no
     OWOpenersResult r = OWOpeners::OpenersFor(OWTools::All(), OWOpeners::Element, parts, Member(std::nullopt), options);
     std::vector<std::string> ids;
     for (const OWOpener& o : r.rows) ids.push_back(o.id);
-    t.Ok(r.ok && ids == std::vector<std::string>{"onlyworlds", "atlas", "lantern"}, "a Pin's menu leaves Little Lens out: " + r.message);
+    // The Parlor (the list at 56f7b5c) skips nothing, so a Pin's menu offers it too.
+    t.Ok(r.ok && ids == std::vector<std::string>{"onlyworlds", "atlas", "lantern", "parlor"},
+         "a Pin's menu leaves Little Lens out: " + r.message);
 }
 
 // Subs (the list at 0a7539c): listed with an element door for a Character only and no world door, so a Character's
@@ -713,14 +715,15 @@ OW_TEST(openers_the_baked_list_offers_tactical_tangle_on_a_world_and_a_character
     pub.audience = OWOpeners::Public;
     OWOpenersResult visitor = OWOpeners::OpenersFor(OWTools::All(), OWOpeners::Element, ElementOf("character"), pub);
     // The list's order: Tangle, then Subs (the list at 0a7539c), each saying it needs an account, then the mapper (the
-    // list at aa00969), which opens a public world with none, so its row is live.
+    // list at aa00969), which opens a public world with none, so its row is live, then the Parlor (the list at
+    // 56f7b5c), which needs an account even for a public world.
     std::vector<std::string> tail;
     for (const OWOpener& o : visitor.rows)
-        if (o.id == "tangle" || o.id == "subs" || o.id == "mapper")
+        if (o.id == "tangle" || o.id == "subs" || o.id == "mapper" || o.id == "parlor")
             tail.push_back(o.id + (o.state.value_or("") == OWOpeners::NeedsAnAccount ? ": needs" : ": open"));
-    t.Ok(visitor.ok && visitor.rows.size() >= 3 && visitor.rows[visitor.rows.size() - 3].id == "tangle" &&
-             tail == std::vector<std::string>{"tangle: needs", "subs: needs", "mapper: open"},
-         "the public's Character menu: Tangle, then Subs, each Needs an account, then the mapper, last");
+    t.Ok(visitor.ok && visitor.rows.size() >= 4 && visitor.rows[visitor.rows.size() - 4].id == "tangle" &&
+             tail == std::vector<std::string>{"tangle: needs", "subs: needs", "mapper: open", "parlor: needs"},
+         "the public's Character menu: Tangle, then Subs, each Needs an account, the mapper, then the Parlor, last");
 }
 
 // Windrose (the list at 53a05e4): listed with no `open`, so no menu offers it, a member's or the public's, on a world
@@ -796,6 +799,46 @@ OW_TEST(openers_the_baked_list_offers_the_mapper_on_every_element) {
         const std::string want = std::string(type) == "zone" ? site + "&type=zone&element=" + Element : NotOffered;
         t.Eq(offered(OWOpeners::OpenersFor(OWTools::All(), OWOpeners::Element, ElementOf(type), Member(true), options)),
              want, std::string("a ") + type + " held as served");
+    }
+}
+
+// OnlyWorlds Parlor (the list at 56f7b5c), a chat room inside a world: a world door and no element door, needs an
+// account and opens no public world, so the public's row says it needs one; it skips nothing, so on an element of any
+// type its row is the world's link, saying "Opens the world" to a member.
+OW_TEST(openers_the_baked_list_offers_the_parlor_on_a_world_and_on_an_element_as_the_world) {
+    const OWTool* parlor = nullptr;
+    for (const OWTool& x : OWTools::All())
+        if (x.id == "parlor") parlor = &x;
+    t.Ok(parlor && parlor->name == "OnlyWorlds Parlor" && parlor->url == "https://parlor.onlyworlds.com" &&
+             parlor->rung == "listed" && parlor->client && *parlor->client == "parlor" && parlor->open,
+         "the Parlor is listed, client parlor, with a door");
+    if (!parlor || !parlor->open) return;
+    t.Ok(parlor->open->world && *parlor->open->world == "https://parlor.onlyworlds.com/#/w/{world}", "its world door");
+    t.Ok(!parlor->open->element, "no element door");
+    t.Ok(parlor->open->needs && *parlor->open->needs == "account", "it needs an account");
+    t.Ok(parlor->open->element_skips.empty(), "it skips nothing");
+    t.Ok(!parlor->open->element_types, "its element_types is null");
+    t.Ok(!parlor->open->opens_public, "a public world still needs an account");
+    auto row = [](const OWOpenersResult& r) -> std::string {
+        for (const OWOpener& o : r.rows)
+            if (o.id == "parlor") return o.href + " | " + o.state.value_or("");
+        return NotOffered;
+    };
+    const std::string href = "https://parlor.onlyworlds.com/#/w/" + World;
+    OWAddressParts world;
+    world.form = OWAddress::Human;
+    world.world = World;
+    OWOpenerSurface pub;
+    pub.audience = OWOpeners::Public;
+    t.Eq(row(OWOpeners::OpenersFor(OWTools::All(), OWOpeners::World, world, Member(true))), href + " | ",
+         "a member's world menu, live");
+    t.Eq(row(OWOpeners::OpenersFor(OWTools::All(), OWOpeners::World, world, pub)),
+         href + " | " + OWOpeners::NeedsAnAccount, "the public's world menu");
+    for (const char* type : OWAddress::TypeWords) {
+        t.Eq(row(OWOpeners::OpenersFor(OWTools::All(), OWOpeners::Element, ElementOf(type), Member(true))),
+             href + " | " + OWOpeners::OpensTheWorld, std::string("a member's ") + type + " menu");
+        t.Eq(row(OWOpeners::OpenersFor(OWTools::All(), OWOpeners::Element, ElementOf(type), pub)),
+             href + " | " + OWOpeners::NeedsAnAccount, std::string("the public's ") + type + " menu");
     }
 }
 
