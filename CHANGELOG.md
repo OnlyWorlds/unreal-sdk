@@ -30,6 +30,9 @@ the detail a maintainer needs; the history before this file is in the git log.
   and needs an account, so the public's world menu says "Needs an account"; it has no element link, so on an element
   of any type (it skips nothing) `OpenersFor` offers its world's link with "Opens the world". Eight rows (from
   seven); every menu the Open with node draws ends with it.
+- Schema pin to `v0.34.1-dist.151` (`dc3939a`); canonical 00.34.01 unchanged. No field or type moved, so the
+  generated files change only in their header lines. The serial rules what a line in a world's room hangs on: the
+  message fixture gains two thread cases and one addressed case, the room fixture `hang_cases` (not read here yet).
 
 ## [0.19.0] - 2026-12-03
 

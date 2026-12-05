@@ -705,12 +705,12 @@ bool FOWMessagesFixtureTest::RunTest(const FString& Parameters)
 	if (!TestTrue(TEXT("the fixture holds cases"), Cases && Cases->IsArray())) return false;
 	FTally Tally;
 	for (const OWJsonValue& Case : Cases->Items()) RunCase(*this, Case, Fixture, Tally);
-	// The fixture as vendored at serial 145: 120 cases. Two hold a body that is no object for a node that refuses an id
+	// The fixture as vendored at serial 151: 123 cases. Two hold a body that is no object for a node that refuses an id
 	// no element holds; every other body that is no object is carried, asked by an id the world does not hold.
 	const TArray<FString> Left = Ids({
 		TEXT("sender/unverifiable-a-body-that-is-no-object (its body is not an object, and the node refuses an id no element holds)"),
 		TEXT("edited/edited-a-body-that-is-no-object-says-nothing (its body is not an object, and the node refuses an id no element holds)") });
-	TestEqual(TEXT("118 of the 120 cases carried"), Tally.Carried, 118);
+	TestEqual(TEXT("121 of the 123 cases carried"), Tally.Carried, 121);
 	TestTrue(TEXT("the two left out: ") + FString::Join(Tally.NotCarried, TEXT("; ")), Tally.NotCarried == Left);
 	TestEqual(TEXT("cases failed"), Tally.Failed, 0);
 	AddInfo(FString::Printf(TEXT("message fixture: %d cases through the Blueprint path, %d failed"), Tally.Carried, Tally.Failed));
