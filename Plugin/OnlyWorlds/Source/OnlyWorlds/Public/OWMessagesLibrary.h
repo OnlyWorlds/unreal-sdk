@@ -193,9 +193,10 @@ public:
 		const FString& MembersJson, TArray<FString>& Unread, FString& Reason);
 
 	/**
-	 * The thread of a root message: every message whose chain of parent_narrative reaches the root, the root included,
-	 * in created_at order. A chain walks through a Note (a reply to a Note that answers the root is in the thread), but a
-	 * Note is never listed; a walk stops at an id it has visited and at a parent that is not a string. Mirrors the
+	 * The thread of a root: every message whose chain of parent_narrative reaches the root, and the root itself only
+	 * when it is a message, in created_at order. Only messages are listed: the thread of a board entry is the messages
+	 * under it, never the entry, and a chain walks through a Note, a report or any other Narrative under the root
+	 * without listing it; a walk stops at an id it has visited and at a parent that is not a string. Mirrors the
 	 * TypeScript SDK's `threadOf`.
 	 */
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Messages")

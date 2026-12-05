@@ -170,35 +170,40 @@ bool FOWOpenersWorldTest::RunTest(const FString& Parameters)
 	// has no world door (the list at 0a7539c), so it is on Ana's menu after Tangle, and not on the world's. Windrose (the
 	// list at 53a05e4) is listed with no open, so it is on no menu. The mapper (the list at aa00969) opens a world and
 	// every type of element (its element_types is null), last on each menu; it needs an account but opens a public world
-	// with none, as Atlas does, so the public's mapper row is live.
+	// with none, as Atlas does, so the public's mapper row is live. The Parlor (the list at 56f7b5c) has a world door
+	// alone and needs an account even for a public world: last on each menu, its world's link on an element too (it
+	// skips nothing and names no types), where a member's row says "Opens the world" unless a sign-in word comes first.
 	const FString NoAccount = TEXT("Needs an account");
 	const FString Maps = TEXT("https://maps.onlyworlds.com/?world=") + Id;
 	const FString AnaMaps = Maps + TEXT("&type=character&element=") + Ana;
+	const FString Parlor = TEXT("https://parlor.onlyworlds.com/#/w/") + Id;
 	FMenu M = CallOpenersFor(*this, World, FString(), Surface(EOWAudience::Public));
-	TestTrue(TEXT("public, the world: the site's page, Atlas, Lantern needing an account, Little Lens, Tangle needing one, the mapper (") + M.Show() + TEXT(")"),
-		M.bOk && M.Reason.IsEmpty() && M.Rows.Num() == 6 && M.Rows[0] == FRow{ TEXT("onlyworlds"), TEXT("onlyworlds.com"), Site, FString() }
+	TestTrue(TEXT("public, the world: the site's page, Atlas, Lantern needing an account, Little Lens, Tangle needing one, the mapper, the Parlor needing one (") + M.Show() + TEXT(")"),
+		M.bOk && M.Reason.IsEmpty() && M.Rows.Num() == 7 && M.Rows[0] == FRow{ TEXT("onlyworlds"), TEXT("onlyworlds.com"), Site, FString() }
 		&& M.Rows[1] == FRow{ TEXT("atlas"), TEXT("Atlas"), TEXT("https://atlas.onlyworlds.com/#/open/") + Id, FString() }
 		&& M.Rows[2] == FRow{ TEXT("lantern"), TEXT("Lantern"), TEXT("https://lantern.onlyworlds.com/#/open/") + Id, NoAccount }
 		&& M.Rows[3] == FRow{ TEXT("little-lens"), TEXT("Little Lens"), TEXT("https://little-lens.onlyworlds.com/#/open/") + Id, FString() }
 		&& M.Rows[4] == FRow{ TEXT("tangle"), TEXT("Tactical Tangle"), TEXT("https://tangle.onlyworlds.com/#/open/") + Id, NoAccount }
-		&& M.Rows[5] == FRow{ TEXT("mapper"), TEXT("OnlyWorlds mapper"), Maps, FString() });
+		&& M.Rows[5] == FRow{ TEXT("mapper"), TEXT("OnlyWorlds mapper"), Maps, FString() }
+		&& M.Rows[6] == FRow{ TEXT("parlor"), TEXT("OnlyWorlds Parlor"), Parlor, NoAccount });
 	M = CallOpenersFor(*this, World, Characters[0], Surface(EOWAudience::Public));
-	TestTrue(TEXT("public, an element: its page, Atlas, Lantern needing an account, Little Lens, Tangle and Subs needing one, the mapper (") + M.Show() + TEXT(")"),
-		M.bOk && M.Rows.Num() == 7 && M.Rows[0] == FRow{ TEXT("onlyworlds"), TEXT("onlyworlds.com"), AnaPage, FString() }
+	TestTrue(TEXT("public, an element: its page, Atlas, Lantern needing an account, Little Lens, Tangle and Subs needing one, the mapper, the Parlor needing one (") + M.Show() + TEXT(")"),
+		M.bOk && M.Rows.Num() == 8 && M.Rows[0] == FRow{ TEXT("onlyworlds"), TEXT("onlyworlds.com"), AnaPage, FString() }
 		&& M.Rows[1] == FRow{ TEXT("atlas"), TEXT("Atlas"), TEXT("https://atlas.onlyworlds.com/#/open/") + Id + TEXT("/element/") + Ana, FString() }
 		&& M.Rows[2] == FRow{ TEXT("lantern"), TEXT("Lantern"), TEXT("https://lantern.onlyworlds.com/#/open/") + Id + TEXT("/element/") + Ana, NoAccount }
 		&& M.Rows[3] == FRow{ TEXT("little-lens"), TEXT("Little Lens"), TEXT("https://little-lens.onlyworlds.com/#/open/") + Id + TEXT("/element/") + Ana, FString() }
 		&& M.Rows[4] == FRow{ TEXT("tangle"), TEXT("Tactical Tangle"), TEXT("https://tangle.onlyworlds.com/#/open/") + Id + TEXT("/element/") + Ana, NoAccount }
 		&& M.Rows[5] == FRow{ TEXT("subs"), TEXT("Subs"), TEXT("https://subs.onlyworlds.com/#/open/") + Id + TEXT("/element/") + Ana, NoAccount }
-		&& M.Rows[6] == FRow{ TEXT("mapper"), TEXT("OnlyWorlds mapper"), AnaMaps, FString() });
+		&& M.Rows[6] == FRow{ TEXT("mapper"), TEXT("OnlyWorlds mapper"), AnaMaps, FString() }
+		&& M.Rows[7] == FRow{ TEXT("parlor"), TEXT("OnlyWorlds Parlor"), Parlor, NoAccount });
 	// Signed in or not, in a browser or not: the public's account rows say the same.
 	M = CallOpenersFor(*this, World, Characters[0], Surface(EOWAudience::Public, true, EOWSignIn::SignedIn));
 	TestTrue(TEXT("public, signed in, in a browser: still Needs an account (") + M.Show() + TEXT(")"),
-		M.bOk && M.Rows.Num() == 7 && M.Rows[1].State.IsEmpty() && M.Rows[2].State == NoAccount && M.Rows[3].State.IsEmpty()
-		&& M.Rows[4].State == NoAccount && M.Rows[5].State == NoAccount && M.Rows[6].State.IsEmpty());
+		M.bOk && M.Rows.Num() == 8 && M.Rows[1].State.IsEmpty() && M.Rows[2].State == NoAccount && M.Rows[3].State.IsEmpty()
+		&& M.Rows[4].State == NoAccount && M.Rows[5].State == NoAccount && M.Rows[6].State.IsEmpty() && M.Rows[7].State == NoAccount);
 
-	// A member in a game: Atlas, Lantern, Tangle, Subs and the mapper need an account it cannot see, so each says
-	// "Opens in your browser"; Little Lens needs none.
+	// A member in a game: Atlas, Lantern, Tangle, Subs, the mapper and the Parlor need an account it cannot see, so each
+	// says "Opens in your browser" (the Parlor's sign-in word before "Opens the world"); Little Lens needs none.
 	M = CallOpenersFor(*this, World, Characters[0], Surface(EOWAudience::Member));
 	const TArray<FRow> Game = {
 		{ TEXT("onlyworlds"), TEXT("onlyworlds.com"), AnaPage, FString() },
@@ -208,14 +213,16 @@ bool FOWOpenersWorldTest::RunTest(const FString& Parameters)
 		{ TEXT("tangle"), TEXT("Tactical Tangle"), TEXT("https://tangle.onlyworlds.com/#/open/") + Id + TEXT("/element/") + Ana, TEXT("Opens in your browser") },
 		{ TEXT("subs"), TEXT("Subs"), TEXT("https://subs.onlyworlds.com/#/open/") + Id + TEXT("/element/") + Ana, TEXT("Opens in your browser") },
 		{ TEXT("mapper"), TEXT("OnlyWorlds mapper"), AnaMaps, TEXT("Opens in your browser") },
+		{ TEXT("parlor"), TEXT("OnlyWorlds Parlor"), Parlor, TEXT("Opens in your browser") },
 	};
-	TestTrue(TEXT("a member in a game: seven rows, each account tool's word (") + M.Show() + TEXT(")"), M.bOk && M.Rows == Game);
+	TestTrue(TEXT("a member in a game: eight rows, each account tool's word (") + M.Show() + TEXT(")"), M.bOk && M.Rows == Game);
 	M = CallOpenersFor(*this, World, FString(), Surface(EOWAudience::Member));
-	TestTrue(TEXT("the world's rows in a game (") + M.Show() + TEXT(")"), M.bOk && M.Rows.Num() == 6
+	TestTrue(TEXT("the world's rows in a game (") + M.Show() + TEXT(")"), M.bOk && M.Rows.Num() == 7
 		&& M.Rows[1].Href == TEXT("https://atlas.onlyworlds.com/#/open/") + Id && M.Rows[2].State == TEXT("Opens in your browser")
 		&& M.Rows[3].State.IsEmpty() && M.Rows[4].Href == TEXT("https://tangle.onlyworlds.com/#/open/") + Id
 		&& M.Rows[4].State == TEXT("Opens in your browser") && M.Rows[5].Href == Maps
-		&& M.Rows[5].State == TEXT("Opens in your browser"));
+		&& M.Rows[5].State == TEXT("Opens in your browser") && M.Rows[6].Href == Parlor
+		&& M.Rows[6].State == TEXT("Opens in your browser"));
 	// On a phone too: no tool of the list needs the device, so nothing changes.
 	TestTrue(TEXT("a phone changes no row of the baked list"),
 		CallOpenersFor(*this, World, Characters[0], Surface(EOWAudience::Member, false, EOWSignIn::Unknown, TEXT(""), true)).Rows == Game);
@@ -231,31 +238,33 @@ bool FOWOpenersWorldTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("offline: every row says Needs a connection, its href kept (") + M.Show() + TEXT(")"), bAllOffline);
 	Offline.Tool = TEXT("atlas");
 	M = CallOpenersFor(*this, World, FString(), Offline);
-	TestTrue(TEXT("offline, Atlas's own surface: You are here first (") + M.Show() + TEXT(")"), M.bOk && M.Rows.Num() == 6
+	TestTrue(TEXT("offline, Atlas's own surface: You are here first (") + M.Show() + TEXT(")"), M.bOk && M.Rows.Num() == 7
 		&& M.Rows[0].State == TEXT("Needs a connection") && M.Rows[1].State == TEXT("You are here")
 		&& M.Rows[2].State == TEXT("Needs a connection") && M.Rows[3].State == TEXT("Needs a connection")
-		&& M.Rows[4].State == TEXT("Needs a connection") && M.Rows[5].State == TEXT("Needs a connection"));
+		&& M.Rows[4].State == TEXT("Needs a connection") && M.Rows[5].State == TEXT("Needs a connection")
+		&& M.Rows[6].State == TEXT("Needs a connection"));
 	TestTrue(TEXT("a surface as it is made is online"), FOWOpenerSurface().bOnline);
 
 	// In a browser: the sign-in decides, and only when it is known.
 	M = CallOpenersFor(*this, World, Characters[0], Surface(EOWAudience::Member, true, EOWSignIn::SignedOut));
-	TestTrue(TEXT("signed out in a browser: Sign in to <name> first (") + M.Show() + TEXT(")"), M.bOk && M.Rows.Num() == 7
+	TestTrue(TEXT("signed out in a browser: Sign in to <name> first (") + M.Show() + TEXT(")"), M.bOk && M.Rows.Num() == 8
 		&& M.Rows[1].State == TEXT("Sign in to Atlas first") && M.Rows[2].State == TEXT("Sign in to Lantern first") && M.Rows[3].State.IsEmpty()
 		&& M.Rows[4].State == TEXT("Sign in to Tactical Tangle first") && M.Rows[5].State == TEXT("Sign in to Subs first")
-		&& M.Rows[6].State == TEXT("Sign in to OnlyWorlds mapper first"));
+		&& M.Rows[6].State == TEXT("Sign in to OnlyWorlds mapper first") && M.Rows[7].State == TEXT("Sign in to OnlyWorlds Parlor first"));
 	for (EOWSignIn SignIn : { EOWSignIn::SignedIn, EOWSignIn::Unknown })
 	{
 		M = CallOpenersFor(*this, World, Characters[0], Surface(EOWAudience::Member, true, SignIn));
-		TestTrue(FString::Printf(TEXT("sign-in %d in a browser: no word (%s)"), static_cast<int32>(SignIn), *M.Show()),
-			M.bOk && M.Rows.Num() == 7 && M.Rows[1].State.IsEmpty() && M.Rows[2].State.IsEmpty() && M.Rows[3].State.IsEmpty()
-			&& M.Rows[4].State.IsEmpty() && M.Rows[5].State.IsEmpty() && M.Rows[6].State.IsEmpty());
+		TestTrue(FString::Printf(TEXT("sign-in %d in a browser: no word, the Parlor's Opens the world (%s)"), static_cast<int32>(SignIn), *M.Show()),
+			M.bOk && M.Rows.Num() == 8 && M.Rows[1].State.IsEmpty() && M.Rows[2].State.IsEmpty() && M.Rows[3].State.IsEmpty()
+			&& M.Rows[4].State.IsEmpty() && M.Rows[5].State.IsEmpty() && M.Rows[6].State.IsEmpty()
+			&& M.Rows[7].Href == Parlor && M.Rows[7].State == TEXT("Opens the world"));
 	}
 	// The surface's own tool, by its client name: You are here, before any other word.
 	M = CallOpenersFor(*this, World, Characters[0], Surface(EOWAudience::Member, false, EOWSignIn::SignedOut, TEXT("atlas")));
-	TestTrue(TEXT("Atlas's own surface: You are here (") + M.Show() + TEXT(")"), M.bOk && M.Rows.Num() == 7
+	TestTrue(TEXT("Atlas's own surface: You are here (") + M.Show() + TEXT(")"), M.bOk && M.Rows.Num() == 8
 		&& M.Rows[1].State == TEXT("You are here") && M.Rows[2].State == TEXT("Opens in your browser") && M.Rows[3].State.IsEmpty()
 		&& M.Rows[4].State == TEXT("Opens in your browser") && M.Rows[5].State == TEXT("Opens in your browser")
-		&& M.Rows[6].State == TEXT("Opens in your browser"));
+		&& M.Rows[6].State == TEXT("Opens in your browser") && M.Rows[7].State == TEXT("Opens in your browser"));
 
 	// A tool whose element door opens only some types (the list's element_types) is left off every other type's menu,
 	// world door and all: Tangle opens Characters, so a Location's menu has no Tangle row, through either door.
@@ -264,7 +273,7 @@ bool FOWOpenersWorldTest::RunTest(const FString& Parameters)
 	{
 		const auto NoTangle = [](const FMenu& Menu) { return Menu.bOk && !Menu.Rows.ContainsByPredicate([](const FRow& R) { return R.Id == TEXT("tangle"); }); };
 		M = CallOpenersFor(*this, World, Locations[0], Surface(EOWAudience::Member));
-		TestTrue(TEXT("a Location's menu: five rows, no Tangle (") + M.Show() + TEXT(")"), NoTangle(M) && M.Rows.Num() == 5);
+		TestTrue(TEXT("a Location's menu: six rows, no Tangle (") + M.Show() + TEXT(")"), NoTangle(M) && M.Rows.Num() == 6);
 		FOWAddress L;
 		L.World = Id;
 		L.bHasWorld = true;
@@ -273,7 +282,7 @@ bool FOWOpenersWorldTest::RunTest(const FString& Parameters)
 		L.Id = Locations[0].ToLower();
 		L.bHasId = true;
 		M = CallOpenersForAddress(*this, L, Surface(EOWAudience::Member));
-		TestTrue(TEXT("a Location by its address: no Tangle (") + M.Show() + TEXT(")"), NoTangle(M) && M.Rows.Num() == 5);
+		TestTrue(TEXT("a Location by its address: no Tangle (") + M.Show() + TEXT(")"), NoTangle(M) && M.Rows.Num() == 6);
 	}
 
 	// Every element of the world, as a member in a game and as the public: the core's rows for the same parts and the

@@ -25,6 +25,20 @@ the detail a maintainer needs; the history before this file is in the git log.
 ### Changed
 
 - The docs links in `OWSync.h`, `docs/reference.md` and the tests' error bodies point at docs.onlyworlds.com, as the API's `doc_url` now does.
+- `OWTools` repinned at the tools list's `56f7b5c` (tools.json sha256 `0c8ac504…`), the list the TypeScript SDK 4.231.3
+  and the Python package 0.160.3 bake: OnlyWorlds Parlor is listed, a chat room inside your world. It opens a world
+  and needs an account, so the public's world menu says "Needs an account"; it has no element link, so on an element
+  of any type (it skips nothing) `OpenersFor` offers its world's link with "Opens the world". Eight rows (from
+  seven); every menu the Open with node draws ends with it.
+- Schema pin to `v0.34.1-dist.151` (`dc3939a`); canonical 00.34.01 unchanged. No field or type moved, so the
+  generated files change only in their header lines. The serial rules what a line in a world's room hangs on: the
+  message fixture gains two thread cases and one addressed case, the room fixture `hang_cases` (not read here yet).
+- **`OWMessage::ThreadOf` and its Blueprint node `UOWMessages::ThreadOf` list messages only**, as the message profile
+  reads at serial 151: the root is in its own thread only when it is a message, so the thread of a board entry is the
+  messages under it, and a report or any other Narrative under the root is walked through and left out (a Note already
+  was); the node now hands the core every Narrative of the world, so a chain climbs through a report or a board entry.
+  Parity with the published fixture of schema-dist dist.151, its two new thread cases the vector, and with the
+  TypeScript SDK 4.232.0.
 
 ## [0.19.0] - 2026-12-03
 

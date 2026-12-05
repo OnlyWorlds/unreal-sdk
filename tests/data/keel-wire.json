@@ -5,7 +5,7 @@
     "X-Session-Token",
     "Authorization"
   ],
-  "document_sha256": "71b2f8607fc328e488d85a1ab0834819ec23a6f1e0f9412281ef83f3244aa204",
+  "document_sha256": "2ca328008e75d73035285b3c14f7ca93b4924b06e87ee8a7b2e57f25d8b31bb4",
   "error_codes": {
     "already_member": 409,
     "already_reported": 409,
@@ -97,7 +97,7 @@
     "write_not_granted": 403,
     "wrong_audience": 401
   },
-  "fetched": "2026-12-02T23:38+01:00",
+  "fetched": "2026-12-05T09:48+01:00",
   "openapi_version": "2.0",
   "paths": {
     "/api/v2/ability": {
@@ -539,14 +539,18 @@
     },
     "/api/v2/ability/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -642,6 +646,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -679,6 +684,7 @@
     "/api/v2/ability/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -747,6 +753,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -1025,7 +1032,9 @@
           "question",
           "world_id"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Client"
+        ],
         "query": [],
         "response": [
           "answer",
@@ -1120,7 +1129,9 @@
           "slice[].type",
           "world_id"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Client"
+        ],
         "query": [],
         "response": [
           "model",
@@ -1261,9 +1272,7 @@
           "^(atlas_|shadow_|x_)"
         ],
         "header": [
-          "Idempotency-Key",
-          "X-OW-Agent",
-          "X-OW-Client"
+          "Idempotency-Key"
         ],
         "query": [],
         "response": [
@@ -1603,7 +1612,9 @@
           "^(x_|atlas_|shadow_)"
         ],
         "header": [
-          "Idempotency-Key"
+          "Idempotency-Key",
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -1661,7 +1672,10 @@
         "body": [
           "narratives"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent",
+          "X-OW-Client"
+        ],
         "query": [],
         "response": [
           "created",
@@ -2662,14 +2676,18 @@
     },
     "/api/v2/character/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -2784,6 +2802,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -2821,6 +2840,7 @@
     "/api/v2/character/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -2889,6 +2909,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -3336,14 +3357,18 @@
     },
     "/api/v2/collective/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -3439,6 +3464,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -3476,6 +3502,7 @@
     "/api/v2/collective/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -3544,6 +3571,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -4106,14 +4134,18 @@
     },
     "/api/v2/construct/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -4222,6 +4254,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -4259,6 +4292,7 @@
     "/api/v2/construct/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -4327,6 +4361,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -4810,14 +4845,18 @@
     },
     "/api/v2/creature/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -4917,6 +4956,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -4954,6 +4994,7 @@
     "/api/v2/creature/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -5022,6 +5063,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -5540,14 +5582,18 @@
     },
     "/api/v2/event/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -5651,6 +5697,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -5688,6 +5735,7 @@
     "/api/v2/event/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -5756,6 +5804,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -6183,14 +6232,18 @@
     },
     "/api/v2/family/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -6284,6 +6337,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -6321,6 +6375,7 @@
     "/api/v2/family/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -6389,6 +6444,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -6843,14 +6899,18 @@
     },
     "/api/v2/institution/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -6942,6 +7002,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -6979,6 +7040,7 @@
     "/api/v2/institution/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -7047,6 +7109,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -7536,14 +7599,18 @@
     },
     "/api/v2/language/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -7633,6 +7700,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -7670,6 +7738,7 @@
     "/api/v2/language/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -7738,6 +7807,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -8158,14 +8228,18 @@
     },
     "/api/v2/law/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -8258,6 +8332,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -8295,6 +8370,7 @@
     "/api/v2/law/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -8363,6 +8439,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -9058,14 +9135,18 @@
     },
     "/api/v2/location/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -9179,6 +9260,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -9216,6 +9298,7 @@
     "/api/v2/location/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -9284,6 +9367,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -9668,14 +9752,18 @@
     },
     "/api/v2/map/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -9764,6 +9852,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -9801,6 +9890,7 @@
     "/api/v2/map/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -9869,6 +9959,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -10244,14 +10335,18 @@
     },
     "/api/v2/marker/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -10339,6 +10434,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -10376,6 +10472,7 @@
     "/api/v2/marker/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -10444,6 +10541,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -11201,14 +11299,18 @@
     },
     "/api/v2/narrative/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -11319,6 +11421,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -11356,6 +11459,7 @@
     "/api/v2/narrative/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -11424,6 +11528,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -11872,14 +11977,18 @@
     },
     "/api/v2/object/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -11975,6 +12084,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -12012,6 +12122,7 @@
     "/api/v2/object/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -12080,6 +12191,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -12490,14 +12602,18 @@
     },
     "/api/v2/phenomenon/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -12589,6 +12705,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -12626,6 +12743,7 @@
     "/api/v2/phenomenon/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -12694,6 +12812,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -13069,14 +13188,18 @@
     },
     "/api/v2/pin/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -13164,6 +13287,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -13201,6 +13325,7 @@
     "/api/v2/pin/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -13269,6 +13394,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -13805,14 +13931,18 @@
     },
     "/api/v2/relation/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -13916,6 +14046,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -13953,6 +14084,7 @@
     "/api/v2/relation/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -14021,6 +14153,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -14520,14 +14653,18 @@
     },
     "/api/v2/species/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -14626,6 +14763,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -14663,6 +14801,7 @@
     "/api/v2/species/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -14731,6 +14870,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -15270,14 +15410,18 @@
     },
     "/api/v2/title/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -15383,6 +15527,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -15420,6 +15565,7 @@
     "/api/v2/title/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -15488,6 +15634,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -15934,14 +16081,18 @@
     },
     "/api/v2/trait/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -16037,6 +16188,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -16074,6 +16226,7 @@
     "/api/v2/trait/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -16142,6 +16295,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -16757,14 +16911,18 @@
     },
     "/api/v2/zone/{id}/hidden": {
       "DELETE": {
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       },
       "PUT": {
         "body": [
           "fields"
         ],
-        "header": [],
+        "header": [
+          "X-OW-Agent"
+        ],
         "query": []
       }
     },
@@ -16856,6 +17014,7 @@
         ],
         "header": [
           "Idempotency-Key",
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -16893,6 +17052,7 @@
     "/api/v2/zone/{id}/proposals/{pid}/accept": {
       "POST": {
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],
@@ -16961,6 +17121,7 @@
           "reason"
         ],
         "header": [
+          "X-OW-Agent",
           "X-OW-Client"
         ],
         "query": [],

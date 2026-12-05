@@ -353,7 +353,7 @@ std::vector<const OWJsonValue*> ThreadOf(const std::vector<const OWJsonValue*>& 
     };
     std::vector<const OWJsonValue*> out;
     for (const OWJsonValue* m : messages)
-        if (m && IsBody(*m) && !IsNote(*m) && reaches(m)) out.push_back(m);
+        if (m && IsMessage(*m) && reaches(m)) out.push_back(m);
     return InCreatedOrder(std::move(out));
 }
 
