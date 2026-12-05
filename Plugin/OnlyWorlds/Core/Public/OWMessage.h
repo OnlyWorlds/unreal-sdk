@@ -106,8 +106,10 @@ OW_API const OWJsonValue* ReadMarkOf(const std::vector<const OWJsonValue*>& rela
 OW_API std::vector<const OWJsonValue*> UnreadFor(const std::vector<const OWJsonValue*>& messages, std::string_view character_id,
                                           const OWJsonValue* read_mark, const OWJsonValue* members);
 
-// Every message whose chain of parent_narrative reaches the root, the root included, in created_at order; a walk stops
-// at an id it has visited and at a parent that is not a string. A Note is never listed.
+// Every message whose chain of parent_narrative reaches the root, and the root itself only when it is a message, in
+// created_at order; a walk stops at an id it has visited and at a parent that is not a string. Only messages are
+// listed (serial 151): the thread of a board entry is the messages under it, never the entry, and a Note, a report or
+// any other Narrative under the root is walked through (the chain climbs every parent given) and left out.
 OW_API std::vector<const OWJsonValue*> ThreadOf(const std::vector<const OWJsonValue*>& messages, std::string_view root_id);
 
 // The Character's line: the id of its newest own-hand Note that is neither hidden nor proposed; absent when none.

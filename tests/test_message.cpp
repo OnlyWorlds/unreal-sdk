@@ -426,6 +426,13 @@ OW_TEST(message_empty_id_and_wrong_kinds_read_as_no) {
     t.Ok(OWMessage::List(OWJsonValue::String("x")).empty(), "List of a string is empty");
 }
 
+// Serial 151: only messages are listed, so a chain of bodies with no pair is no thread, its root included.
+OW_TEST(message_thread_lists_messages_only) {
+    OWJsonParseResult r = OWJson::Parse(R"([{"id": "x1", "parent_narrative": "x2"}, {"id": "x2", "parent_narrative": "x1"}])");
+    t.Ok(r.ok, "it parses");
+    t.Ok(OWMessage::ThreadOf(OWMessage::List(r.value), "x1").empty(), "bodies with no pair are no thread");
+}
+
 // Serial 128: each recipient once, in its first place, ids compared as written; only a message has any.
 OW_TEST(message_recipients_each_once_and_only_a_message_has_any) {
     auto of = [](const std::string& json) {

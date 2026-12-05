@@ -276,9 +276,9 @@ TArray<FString> UOWMessages::ThreadOf(const UOWWorld* World, const FString& Root
 	if (!Native) return TArray<FString>();
 	FServed Narratives;
 	Serve(*Native, Msg::Type, Narratives);
-	// The Notes too: a chain walks through one, and the core never lists it.
+	// Every Narrative: a chain climbs through a Note, a report or a board entry, and the core lists messages only.
 	const std::string Root = Utf8(RootId);
-	return IdsOf(Msg::ThreadOf(Keep(Narratives.List, true, true), Root));
+	return IdsOf(Msg::ThreadOf(Narratives.List, Root));
 }
 
 bool UOWMessages::NoteOf(const UOWWorld* World, const FString& CharacterId, const FString& MembersJson, FString& NoteId,
