@@ -5,7 +5,7 @@
     "X-Session-Token",
     "Authorization"
   ],
-  "document_sha256": "6c819f2e4bbd10d93e96e7e7946d22b55858aa29025a343e2321947dd7ba5c35",
+  "document_sha256": "774d482f7594b95b34fb6bde0c7708c92132c8cd5e8e7a1e56f25ac6c5af409c",
   "error_codes": {
     "already_member": 409,
     "already_reported": 409,
@@ -97,7 +97,7 @@
     "write_not_granted": 403,
     "wrong_audience": 401
   },
-  "fetched": "2026-12-06T02:10+01:00",
+  "fetched": "2026-12-06T10:45+01:00",
   "openapi_version": "2.0",
   "paths": {
     "/api/v2/ability": {
