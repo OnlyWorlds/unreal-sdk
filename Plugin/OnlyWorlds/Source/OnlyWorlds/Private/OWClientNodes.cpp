@@ -294,6 +294,17 @@ FOWApiError OWClientShared::ErrorOf(const OnlyWorlds::OWApiError& E)
 		Out.LinkTargetType = Str(Target->type);
 		Out.LinkTargetId = Str(Target->id);
 	}
+	if (const std::optional<OnlyWorlds::OWFieldsRefusal> Refusal = E.FieldsRefusal())
+	{
+		for (const std::string& Name : Refusal->unknown_fields) Out.UnknownFields.Add(Str(Name));
+		for (const auto& [Name, Types] : Refusal->types_with_field)
+		{
+			FOWTypesWithField& Row = Out.TypesWithField.AddDefaulted_GetRef();
+			Row.Name = Str(Name);
+			for (const std::string& Type : Types) Row.Types.Add(Str(Type));
+		}
+		for (const std::string& Name : Refusal->allowed_fields) Out.AllowedFields.Add(Str(Name));
+	}
 	Out.Line = Str(E.ToString());
 	Out.bIsProposed = E.IsProposed();
 	Out.Proposal = E.proposal ? JsonText(*E.proposal) : FString();

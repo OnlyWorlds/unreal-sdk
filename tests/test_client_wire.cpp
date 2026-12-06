@@ -11,9 +11,9 @@
 // apply to these calls, as the Godot SDK's test_client_wire.gd ports them.
 //
 // The fixture is keel's published document as the Unity SDK's tools/refresh_wire.py reduces it, vendored byte for byte
-// from unity-sdk (Packages/com.onlyworlds.sdk/Tests/Editor/Fixtures/wire/keel-wire.json at 1de1728; fetched
-// 2026-12-06T20:53+01:00 from https://www.onlyworlds.com/api/v2/openapi.json): tests/data/keel-wire.json,
-// sha256 0fb74da162d4f9b65466b1f2753df33cbcd87d08530933b9d9c729726d3c0280, checked below. A trailing slash is ignored
+// from unity-sdk (Packages/com.onlyworlds.sdk/Tests/Editor/Fixtures/wire/keel-wire.json at ab2b3e1; fetched
+// 2026-12-06T22:38+01:00 from https://www.onlyworlds.com/api/v2/openapi.json): tests/data/keel-wire.json,
+// sha256 6b3e764e427cb91d03e0d1d07923322b21514853a543be9d9e830d0fee879635, checked below. A trailing slash is ignored
 // when matching (keel serves both spellings). Answer keys go one level down there: data[].name, world.id.
 
 #include "ow_test.h"
@@ -42,7 +42,7 @@ using owtest::P;
 
 namespace {
 
-const char* const WireSha256 = "0fb74da162d4f9b65466b1f2753df33cbcd87d08530933b9d9c729726d3c0280";
+const char* const WireSha256 = "6b3e764e427cb91d03e0d1d07923322b21514853a543be9d9e830d0fee879635";
 const std::string Base = "https://example.test/api/v2";
 
 std::string WirePath() { return P().root + "/tests/data/keel-wire.json"; }
@@ -99,9 +99,14 @@ const std::map<std::string, std::string> ErrorKeysRead = {
 
 // Keys keel's error envelope declares that OWApiError does not read, each with why. Each must stay declared: when keel
 // drops one, drop it here; when the client reads one, move it to ErrorKeysRead.
+// Why this SDK does not read an AI use's refused answers (the TypeScript and Unity SDKs read them as refusals).
+const char* const NoAiCall = "only a 422 answer_not_parsed carries refusals, and only the AI uses (POST /account/ai/lens, "
+                             "/account/ai/subs-captain) answer it; this SDK makes no AI call";
 const std::map<std::string, std::string> ErrorKeysNotRead = {
-    {"refusals", "an AI use's 422 answer_not_parsed lists the answers it refused; this SDK makes no AI call, so the "
-                 "answer never arrives (the TypeScript SDK reads it as err.refusals)"},
+    {"refusals", NoAiCall},
+    {"refusals[].word", NoAiCall},
+    {"refusals[].stop_reason", NoAiCall},
+    {"refusals[].output_tokens", NoAiCall},
 };
 
 std::string Lower(std::string s) {
@@ -476,9 +481,9 @@ const std::vector<OWRequest>& RecordAll() {
 OW_TEST(client_wire_the_fixture_is_the_vendored_bytes) {
     OWBytes bytes;
     t.Ok(OWFiles::Read(WirePath(), bytes), "tests/data/keel-wire.json is there");
-    t.Eq(owtest::Sha256Hex(bytes.data(), bytes.size()), WireSha256, "unity-sdk 1de1728's copy, byte for byte");
+    t.Eq(owtest::Sha256Hex(bytes.data(), bytes.size()), WireSha256, "unity-sdk ab2b3e1's copy, byte for byte");
     const OWJsonValue* fetched = Wire().Find("fetched");
-    t.Eq(fetched ? fetched->Text() : "", "2026-12-06T20:53+01:00", "");
+    t.Eq(fetched ? fetched->Text() : "", "2026-12-06T22:38+01:00", "");
     const OWJsonValue* paths = Wire().Find("paths");
     t.Ok(paths && paths->Size() > 300, "the document read whole");
 }

@@ -101,6 +101,21 @@ struct ONLYWORLDS_API FOWProposalConflict
 	FString CurrentJson;
 };
 
+/** On a refused fields list: one unknown name that another element type has, and those types, in the order served. The core's OWFieldsRefusal::types_with_field, one pair. */
+USTRUCT(BlueprintType)
+struct ONLYWORLDS_API FOWTypesWithField
+{
+	GENERATED_BODY()
+
+	/** The unknown field name. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	FString Name;
+
+	/** The element types that have it. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	TArray<FString> Types;
+};
+
 /** Why a call has no value: the core's OWApiError, the server's envelope or the client's own word. Empty (Kind None) on OnSuccess. */
 USTRUCT(BlueprintType)
 struct ONLYWORLDS_API FOWApiError
@@ -165,6 +180,18 @@ struct ONLYWORLDS_API FOWApiError
 	/** On a 400 invalid_link: the id of the element the refused link names; "" otherwise. A bulk slot's Error carries it too. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	FString LinkTargetId;
+
+	/** On a 422 whose Param is fields, when a read's fields list named fields its type does not have: every unknown name, in the order sent (the server refuses the whole list once, so it is corrected in one try); empty otherwise. A bulk slot's Error carries it too. The core's OWApiError::FieldsRefusal(). */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	TArray<FString> UnknownFields;
+
+	/** Beside UnknownFields: for each unknown name another element type has, those types, in the order served; a name no type has is not here. Empty otherwise. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	TArray<FOWTypesWithField> TypesWithField;
+
+	/** Beside UnknownFields: the names this type's fields list takes (an extension field name, x_, atlas_ or shadow_, passes too and is not listed). Empty otherwise. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	TArray<FString> AllowedFields;
 
 	/** The line it prints: "OnlyWorlds API 404 [not_found] (field: id): No such character.", "OnlyWorlds refused: ...", "OnlyWorlds transport: ...". */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")

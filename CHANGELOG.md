@@ -27,6 +27,11 @@ the detail a maintainer needs; the history before this file is in the git log.
   On Blueprints, `FOWApiError` carries it as `LinkTargetType` and `LinkTargetId` (empty when none), on a bulk slot's
   `Error` too. Parity with the TypeScript SDK 4.237.0, its test
   vector ported.
+- **The fields refusal on Blueprints**: `FOWApiError` carries what the core's `OWApiError::FieldsRefusal()` reads, on
+  a 422 whose `Param` is `fields`: `UnknownFields` and `AllowedFields` (each a list of names), and `TypesWithField`, a
+  list of `FOWTypesWithField` rows (`Name`, `Types`) in the order served, since a Blueprint map cannot hold a list.
+  Empty on any other error, and on a bulk slot's `Error` too. A Blueprint game meets what C++ meets; until now it read
+  them from `RawBody` alone. Parity with the TypeScript SDK 4.179.0 (`fieldsRefusal`).
 
 ### Changed
 
@@ -34,8 +39,9 @@ the detail a maintainer needs; the history before this file is in the git log.
   API document's `Error.error` properties), and `tests/test_client_wire.cpp` fails on a key the document declares that
   the core's `OWApiError` does not read, and on a key it names that the document no longer declares. Each key named as
   read is driven through `OWApiError::FromResponse` on an answer that carries it. `refusals` (an AI use's refused
-  answers) is named as not read: this SDK makes no AI call. Before this, a new envelope key moved only the fixture's
-  stamp.
+  answers) and the three keys of its rows (the fixture's names go one level down, `refusals[].word`) are named as not
+  read: only the AI uses answer `answer_not_parsed`, and this SDK makes no AI call. Before this, a new envelope key
+  moved only the fixture's stamp.
 
 ## [0.20.0] - 2026-12-06
 

@@ -106,13 +106,16 @@
     "param",
     "reason",
     "refusals",
+    "refusals[].output_tokens",
+    "refusals[].stop_reason",
+    "refusals[].word",
     "target_id",
     "target_type",
     "type",
     "types_with_field",
     "unknown_fields"
   ],
-  "fetched": "2026-12-06T20:53+01:00",
+  "fetched": "2026-12-06T22:38+01:00",
   "openapi_version": "2.0",
   "paths": {
     "/api/v2/ability": {

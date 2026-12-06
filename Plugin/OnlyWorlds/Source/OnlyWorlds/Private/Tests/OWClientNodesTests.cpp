@@ -773,6 +773,35 @@ bool FOWClientNodesErrorsTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("400 without its id: no LinkTargetId"), Run->Probe->Error.LinkTargetId, FString());
 	}
 
+	// A refused fields list: the three lists as the core reads them, the types as rows in the order served; an entry out
+	// of shape left out. Empty on a 422 about another param, though it carries the keys.
+	{
+		auto Run = std::make_shared<FRun>();
+		Run->Fake->Fallback = Answer(422, R"({"error": {"type": "invalid_request", "code": "invalid_request", "message": "Unknown fields.", "param": "fields", "unknown_fields": ["namee", 3, "age", "colour"], "types_with_field": {"age": ["creature", "species"], "colour": ["object"]}, "allowed_fields": ["name", "description"]}})");
+		Start(&MakeWorld, ReadKey(), Run);
+		Failed(TEXT("422 fields"), Run);
+		const FOWApiError& E = Run->Probe->Error;
+		TestEqual(TEXT("422 fields: UnknownFields"), FString::Join(E.UnknownFields, TEXT(",")), FString(TEXT("namee,age,colour")));
+		TestEqual(TEXT("422 fields: a TypesWithField row per name another type has"), E.TypesWithField.Num(), 2);
+		if (E.TypesWithField.Num() == 2)
+		{
+			TestEqual(TEXT("422 fields: the first row's Name"), E.TypesWithField[0].Name, FString(TEXT("age")));
+			TestEqual(TEXT("422 fields: the first row's Types"), FString::Join(E.TypesWithField[0].Types, TEXT(",")), FString(TEXT("creature,species")));
+			TestEqual(TEXT("422 fields: the second row's Name"), E.TypesWithField[1].Name, FString(TEXT("colour")));
+			TestEqual(TEXT("422 fields: the second row's Types"), FString::Join(E.TypesWithField[1].Types, TEXT(",")), FString(TEXT("object")));
+		}
+		TestEqual(TEXT("422 fields: AllowedFields"), FString::Join(E.AllowedFields, TEXT(",")), FString(TEXT("name,description")));
+	}
+	{
+		auto Run = std::make_shared<FRun>();
+		Run->Fake->Fallback = Answer(422, R"({"error": {"type": "invalid_request", "code": "invalid_request", "message": "Bad name.", "param": "name", "unknown_fields": ["namee"], "types_with_field": {"namee": ["character"]}, "allowed_fields": ["name"]}})");
+		Start(&MakeWorld, ReadKey(), Run);
+		Failed(TEXT("422 name"), Run);
+		TestEqual(TEXT("422 about another param: no UnknownFields"), Run->Probe->Error.UnknownFields.Num(), 0);
+		TestEqual(TEXT("422 about another param: no TypesWithField"), Run->Probe->Error.TypesWithField.Num(), 0);
+		TestEqual(TEXT("422 about another param: no AllowedFields"), Run->Probe->Error.AllowedFields.Num(), 0);
+	}
+
 	// No answer came: kind Transport, status 0, the transport's words in the core's.
 	{
 		auto Run = std::make_shared<FRun>();
