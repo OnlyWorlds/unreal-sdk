@@ -21,12 +21,14 @@ the detail a maintainer needs; the history before this file is in the git log.
 ### Added
 
 - **`OWFields::IsOwnField(type, key)`: whether a key in an element body is one of the world's own fields**, the rule
-  schema-dist states from serial 153: the base fields and the type's fields, each under the key it has in a body, and
-  any key with an extension prefix; never `world`, a key the server adds, or a mark, whatever its prefix. A game that
-  shows or publishes an element's fields asks it of each key. Beside it in `OWFields.h`, generated from the
-  distribution's `server_fields.json` and `schema.json`: `ServerFields()` (the nine keys the server adds), `Marks()`
-  (`hidden`, `known_of`, `x_served_trimmed`), `ExtensionPrefixes()` (`x_`, `atlas_`, `shadow_`) and `BaseFields()`.
-  Held to the distribution's 14 own-fields cases. In the C++ core only; a Blueprint node is not part of this change.
+  schema-dist states from serial 153: the fields the schema lists for the type, each under the key it has in a body,
+  and any key with an extension prefix, matched as written; never `world`, a key the server adds, or a mark
+  (`hidden`, `known_of`, `x_served_trimmed`), whatever its prefix. A type the schema does not know has only its
+  prefixed keys. A game that shows or publishes an element's fields asks it of each key. Beside it in `OWFields.h`,
+  generated from the distribution's `server_fields.json`: `ServerFields()` (the nine keys the server adds) and
+  `ExtensionPrefixes()` (`x_`, `atlas_`, `shadow_`). Held to the distribution's 14 own-fields cases. In the C++ core
+  only; a Blueprint node is not part of this change. Parity with the TypeScript SDK 4.236.0 (`isOwnField`,
+  `SERVER_FIELDS`, `EXTENSION_PREFIXES`).
 - **`OWClient::Backlinks(type, id, options)`: what links to an element**, one page of the server's
   `GET /{type}/{id}/backlinks`, an `OWBacklinks`, and its Blueprint node `UOWClientBacklinks::ReadBacklinks`
   (an `FOWBacklinks`). Its rows (`OWBacklinkRow`) are the elements you can read, of every type, that name the

@@ -2,6 +2,7 @@
 
 #include "OWFields.h"
 
+#include "OWFieldsIn.h"
 #include "OWLens.h"
 
 #include <algorithm>
@@ -22,9 +23,9 @@ bool Holds(const std::vector<std::string>& names, std::string_view key) {
 
 bool IsOwnField(std::string_view type, std::string_view key) {
     if (key.empty() || Holds(ServerFields(), key) || Holds(Marks(), key)) return false;
-    if (key == WorldKey) return false;
     for (const std::string& prefix : ExtensionPrefixes())
         if (key.substr(0, prefix.size()) == prefix) return true;
+    if (!Holds(OWLens::TypeOrder(), type) || key == WorldKey) return false;
     if (Holds(BaseFields(), key)) return true;
     for (const OWLens::OWLensField& f : OWLens::FieldsOf(type))
         if (key == f.name) return true;

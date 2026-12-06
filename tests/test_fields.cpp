@@ -7,6 +7,7 @@
 #include "sha256.h"
 
 #include "OWFields.h"
+#include "../Plugin/OnlyWorlds/Core/Private/OWFieldsIn.h"
 #include "OWFiles.h"
 #include "OWJson.h"
 
@@ -92,11 +93,14 @@ OW_TEST(fields_the_generated_lists_are_the_files_in_their_order) {
     t.Eq(Joined(OWFields::BaseFields()), Names(Get(*DistJson("schema.json"), "base")), "schema.json's base");
 }
 
-OW_TEST(fields_a_type_not_one_of_the_22_has_its_base_fields_and_extension_keys_only) {
-    t.Ok(OWFields::IsOwnField("spaceship", "name"), "a base field");
-    t.Ok(OWFields::IsOwnField("spaceship", "x_crew"), "an extension key");
-    t.Ok(!OWFields::IsOwnField("spaceship", "crew"), "no other key");
-    t.Ok(!OWFields::IsOwnField("", "physicality"), "no type");
+OW_TEST(fields_a_type_not_one_of_the_22_has_only_its_prefixed_keys) {
+    std::string got;
+    for (const char* key : {"id", "name", "x_crew"})
+        if (OWFields::IsOwnField("starship", key)) got += (got.empty() ? "" : " ") + std::string(key);
+    t.Eq(got, std::string("x_crew"), "a type the schema does not know has only its prefixed keys, as the TypeScript SDK's isOwnField");
+    t.Ok(!OWFields::IsOwnField("", "name"), "no type");
+    t.Ok(!OWFields::IsOwnField("Character", "physicality"), "the type as written");
+    t.Ok(OWFields::IsOwnField("character", "physicality"), "a field of the type");
     t.Ok(!OWFields::IsOwnField("character", ""), "an empty key");
 }
 

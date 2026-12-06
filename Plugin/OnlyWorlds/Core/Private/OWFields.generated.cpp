@@ -2,6 +2,7 @@
 // and schema.json's base). Do not edit: regenerate.
 
 #include "OWFields.h"
+#include "OWFieldsIn.h"
 
 #include <string>
 #include <vector>

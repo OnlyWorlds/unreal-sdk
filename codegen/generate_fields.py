@@ -10,7 +10,8 @@ written). What it reads and writes:
   codegen/schema-dist/server_fields.json    the keys the server adds to an element it serves, the marks it sets on
                                             one and the prefixes that make a key an extension (serial 153 on)
   codegen/schema-dist/schema.json           its `base`: the fields every element has
-  -> Plugin/OnlyWorlds/Core/Private/OWFields.generated.cpp   OWFields.h's four lists, in the files' order
+  -> Plugin/OnlyWorlds/Core/Private/OWFields.generated.cpp   the four lists, in the files' order: OWFields.h's two,
+                                                             OWFieldsIn.h's internal two (the marks, the base fields)
 
 server_fields.json is refused whole, and nothing written, when its version is not 1, a list is empty or holds an entry
 with no name, a key is named twice, a prefix is not lower case ending in `_`, or a name is not printable ASCII (the
@@ -75,6 +76,7 @@ def emit(data: dict[str, list[str]], sha: str, tag: str) -> str:
         "// and schema.json's base). Do not edit: regenerate.",
         "",
         '#include "OWFields.h"',
+        '#include "OWFieldsIn.h"',
         "",
         "#include <string>",
         "#include <vector>",
