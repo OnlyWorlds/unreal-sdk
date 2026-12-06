@@ -97,7 +97,22 @@
     "write_not_granted": 403,
     "wrong_audience": 401
   },
-  "fetched": "2026-12-06T10:45+01:00",
+  "error_keys": [
+    "allowed_fields",
+    "code",
+    "doc_url",
+    "limit",
+    "message",
+    "param",
+    "reason",
+    "refusals",
+    "target_id",
+    "target_type",
+    "type",
+    "types_with_field",
+    "unknown_fields"
+  ],
+  "fetched": "2026-12-06T20:53+01:00",
   "openapi_version": "2.0",
   "paths": {
     "/api/v2/ability": {

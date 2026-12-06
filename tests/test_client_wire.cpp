@@ -5,14 +5,15 @@
 // JSON object on every other write, every body key one keel declares there (or one its body_patterns allow at the top
 // level), a bulk item's element as its type's create; the other way round, every key the client's answers read is one
 // keel's answer declares, every field of the element bodies the core's readers and the plugin's structs read
-// (schema.json's base and the type's own, OWLens::FieldsOf) is one keel serves on a list row and a get, and every error
-// code an OWApiError helper names is one keel lists. The checks are the Unity SDK's OWWireContractTests, those that
+// (schema.json's base and the type's own, OWLens::FieldsOf) is one keel serves on a list row and a get, every error
+// code an OWApiError helper names is one keel lists, and every key keel's error envelope declares is one OWApiError
+// reads, or is named with why it does not. The checks are the Unity SDK's OWWireContractTests, those that
 // apply to these calls, as the Godot SDK's test_client_wire.gd ports them.
 //
 // The fixture is keel's published document as the Unity SDK's tools/refresh_wire.py reduces it, vendored byte for byte
-// from unity-sdk (Packages/com.onlyworlds.sdk/Tests/Editor/Fixtures/wire/keel-wire.json at 9208738; fetched
-// 2026-12-06T10:45+01:00 from https://www.onlyworlds.com/api/v2/openapi.json): tests/data/keel-wire.json,
-// sha256 ec47a94c36608cd4194bfd8acf35c3ab32891e93119ff210b5e5565eb61128cb, checked below. A trailing slash is ignored
+// from unity-sdk (Packages/com.onlyworlds.sdk/Tests/Editor/Fixtures/wire/keel-wire.json at 1de1728; fetched
+// 2026-12-06T20:53+01:00 from https://www.onlyworlds.com/api/v2/openapi.json): tests/data/keel-wire.json,
+// sha256 0fb74da162d4f9b65466b1f2753df33cbcd87d08530933b9d9c729726d3c0280, checked below. A trailing slash is ignored
 // when matching (keel serves both spellings). Answer keys go one level down there: data[].name, world.id.
 
 #include "ow_test.h"
@@ -29,6 +30,7 @@
 #include <algorithm>
 #include <map>
 #include <memory>
+#include <optional>
 #include <regex>
 #include <set>
 #include <string>
@@ -40,7 +42,7 @@ using owtest::P;
 
 namespace {
 
-const char* const WireSha256 = "ec47a94c36608cd4194bfd8acf35c3ab32891e93119ff210b5e5565eb61128cb";
+const char* const WireSha256 = "0fb74da162d4f9b65466b1f2753df33cbcd87d08530933b9d9c729726d3c0280";
 const std::string Base = "https://example.test/api/v2";
 
 std::string WirePath() { return P().root + "/tests/data/keel-wire.json"; }
@@ -74,6 +76,32 @@ const std::map<std::string, std::string> JoinNotServed = {
 const std::map<std::string, std::string> Reserved = {
     {"world_gone", "OWApiError::IsAuthError names it as reserved, as the Unity and TypeScript SDKs do (keel has no "
                    "world_gone row yet)"},
+};
+
+// The error envelope's keys OWApiError reads, each with what surfaces it. Every one is driven through
+// OWApiError::FromResponse below, so a key named here that the code does not read fails. A bulk slot's error is an
+// OWApiError made the same way, so it reads them too. (The plugin's FOWApiError copies from the core's; what it
+// carries is its own tests'.)
+const std::map<std::string, std::string> ErrorKeysRead = {
+    {"type", "OWApiError::type"},
+    {"code", "OWApiError::code"},
+    {"message", "OWApiError::message"},
+    {"param", "OWApiError::param"},
+    {"doc_url", "OWApiError::doc_url"},
+    {"reason", "OWApiError::ResyncReason()"},
+    {"limit", "OWApiError::Limit()"},
+    {"target_type", "OWApiError::LinkTarget()->type"},
+    {"target_id", "OWApiError::LinkTarget()->id"},
+    {"unknown_fields", "OWApiError::FieldsRefusal()->unknown_fields"},
+    {"types_with_field", "OWApiError::FieldsRefusal()->types_with_field"},
+    {"allowed_fields", "OWApiError::FieldsRefusal()->allowed_fields"},
+};
+
+// Keys keel's error envelope declares that OWApiError does not read, each with why. Each must stay declared: when keel
+// drops one, drop it here; when the client reads one, move it to ErrorKeysRead.
+const std::map<std::string, std::string> ErrorKeysNotRead = {
+    {"refusals", "an AI use's 422 answer_not_parsed lists the answers it refused; this SDK makes no AI call, so the "
+                 "answer never arrives (the TypeScript SDK reads it as err.refusals)"},
 };
 
 std::string Lower(std::string s) {
@@ -448,9 +476,9 @@ const std::vector<OWRequest>& RecordAll() {
 OW_TEST(client_wire_the_fixture_is_the_vendored_bytes) {
     OWBytes bytes;
     t.Ok(OWFiles::Read(WirePath(), bytes), "tests/data/keel-wire.json is there");
-    t.Eq(owtest::Sha256Hex(bytes.data(), bytes.size()), WireSha256, "unity-sdk 9208738's copy, byte for byte");
+    t.Eq(owtest::Sha256Hex(bytes.data(), bytes.size()), WireSha256, "unity-sdk 1de1728's copy, byte for byte");
     const OWJsonValue* fetched = Wire().Find("fetched");
-    t.Eq(fetched ? fetched->Text() : "", "2026-12-06T10:45+01:00", "");
+    t.Eq(fetched ? fetched->Text() : "", "2026-12-06T20:53+01:00", "");
     const OWJsonValue* paths = Wire().Find("paths");
     t.Ok(paths && paths->Size() > 300, "the document read whole");
 }
@@ -941,6 +969,64 @@ OW_TEST(client_wire_every_error_code_a_helper_names_is_one_keel_lists) {
     }
     t.Ok(pairs >= 4, "the status-and-code helpers were read");
     for (auto& [code, why] : Reserved) t.Ok(!listed->Has(code), "'" + code + "' is listed by keel now; drop it from Reserved");
+}
+
+OW_TEST(client_wire_every_key_of_the_error_envelope_is_one_owapierror_reads_and_only_those) {
+    const OWJsonValue* keys = Wire().Find("error_keys");
+    t.Ok(keys && keys->IsArray(), "the fixture has no error_keys: refresh it with the Unity SDK's tools/refresh_wire.py");
+    if (!keys || !keys->IsArray()) return;
+    std::set<std::string> declared;
+    for (const OWJsonValue& k : keys->Items()) declared.insert(k.Text());
+    for (const std::string& k : declared)
+        t.Ok(ErrorKeysRead.count(k) || ErrorKeysNotRead.count(k),
+             "keel's error envelope declares '" + k + "', which OWApiError does not read: read it, or name it in "
+             "ErrorKeysNotRead with why");
+    for (auto& [k, by] : ErrorKeysRead)
+        t.Ok(declared.count(k) > 0, "'" + k + "' is not in keel's error envelope: drop it from ErrorKeysRead");
+    for (auto& [k, why] : ErrorKeysNotRead)
+        t.Ok(declared.count(k) > 0, "'" + k + "' is not in keel's error envelope: drop it from ErrorKeysNotRead");
+
+    // Each key named as read is driven through the client's own parser, on the answer that carries it.
+    auto parse = [](int status, const std::string& error) {
+        OWResponse r;
+        r.status = status;
+        r.body = "{\"error\":{" + error + "}}";
+        return OWApiError::FromResponse(r, 0);
+    };
+    const std::string tail = R"("message":"probe message","doc_url":"https://example.invalid/e")";
+    const OWApiError plain =
+        parse(422, R"("type":"api_error","code":"probe_code","param":"probe_param",)" + tail);
+    const OWApiError resync =
+        parse(409, R"("type":"invalid_request","code":"resync_required","param":"since","reason":"role",)" + tail);
+    const OWApiError sized =
+        parse(422, R"("type":"invalid_request","code":"invalid_request","param":null,"limit":"element_bytes",)" + tail);
+    const OWApiError link = parse(400, R"("type":"invalid_request","code":"invalid_link","param":"friends",)"
+                                       R"("target_type":"probe-type","target_id":"probe-id",)" + tail);
+    const OWApiError fields = parse(422, R"("type":"invalid_request","code":"invalid_request","param":"fields",)"
+                                         R"("unknown_fields":["probe-name"],"types_with_field":{"probe-name":["probe-type"]},)"
+                                         R"("allowed_fields":["probe-allowed"],)" + tail);
+    const std::optional<OWLinkTarget> target = link.LinkTarget();
+    const std::optional<OWFieldsRefusal> refusal = fields.FieldsRefusal();
+    const std::vector<std::string> one_type = {"probe-type"};
+    const std::map<std::string, bool> surfaced = {
+        {"type", plain.type == "api_error"},
+        {"code", plain.code == "probe_code"},
+        {"message", plain.message == "probe message"},
+        {"param", plain.param == "probe_param"},
+        {"doc_url", plain.doc_url == "https://example.invalid/e"},
+        {"reason", resync.ResyncReason() == std::optional<std::string>("role")},
+        {"limit", sized.Limit() == std::optional<std::string>("element_bytes")},
+        {"target_type", target && target->type == "probe-type"},
+        {"target_id", target && target->id == "probe-id"},
+        {"unknown_fields", refusal && refusal->unknown_fields == std::vector<std::string>{"probe-name"}},
+        {"types_with_field", refusal && refusal->TypesWith("probe-name") && *refusal->TypesWith("probe-name") == one_type},
+        {"allowed_fields", refusal && refusal->allowed_fields == std::vector<std::string>{"probe-allowed"}},
+    };
+    for (auto& [k, by] : ErrorKeysRead) {
+        auto it = surfaced.find(k);
+        t.Ok(it != surfaced.end() && it->second,
+             "'" + k + "' is named as read, but " + by + " does not surface it from an envelope that carries it");
+    }
 }
 
 // -- Images and files ------------------------------------------------------------------------------------------------
