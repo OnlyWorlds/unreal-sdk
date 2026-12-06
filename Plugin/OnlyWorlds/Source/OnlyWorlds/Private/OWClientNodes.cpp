@@ -289,6 +289,11 @@ FOWApiError OWClientShared::ErrorOf(const OnlyWorlds::OWApiError& E)
 	Out.bRetryable = E.IsRetryable();
 	Out.ResyncReason = TextOr(E.ResyncReason());
 	Out.Limit = TextOr(E.Limit());
+	if (const std::optional<OnlyWorlds::OWLinkTarget> Target = E.LinkTarget())
+	{
+		Out.LinkTargetType = Str(Target->type);
+		Out.LinkTargetId = Str(Target->id);
+	}
 	Out.Line = Str(E.ToString());
 	Out.bIsProposed = E.IsProposed();
 	Out.Proposal = E.proposal ? JsonText(*E.proposal) : FString();

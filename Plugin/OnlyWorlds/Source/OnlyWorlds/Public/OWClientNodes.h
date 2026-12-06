@@ -158,6 +158,14 @@ struct ONLYWORLDS_API FOWApiError
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	FString Limit;
 
+	/** On a 400 invalid_link: the type slug of the element the refused link names (the world may not hold it, or the caller may not link to it; the server never says which); "" otherwise. A bulk slot's Error carries it too. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	FString LinkTargetType;
+
+	/** On a 400 invalid_link: the id of the element the refused link names; "" otherwise. A bulk slot's Error carries it too. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	FString LinkTargetId;
+
 	/** The line it prints: "OnlyWorlds API 404 [not_found] (field: id): No such character.", "OnlyWorlds refused: ...", "OnlyWorlds transport: ...". */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	FString Line;

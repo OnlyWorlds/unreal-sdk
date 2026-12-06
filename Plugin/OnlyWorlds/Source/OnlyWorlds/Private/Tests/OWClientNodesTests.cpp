@@ -751,6 +751,26 @@ bool FOWClientNodesErrorsTest::RunTest(const FString& Parameters)
 		Start(&MakeWorld, ReadKey(), Run);
 		Failed(TEXT("422 without a limit"), Run);
 		TestEqual(TEXT("422 without a limit: Limit"), Run->Probe->Error.Limit, FString());
+		TestEqual(TEXT("422 without a limit: no LinkTargetType"), Run->Probe->Error.LinkTargetType, FString());
+	}
+
+	// A refused link names its element; the pair is empty without one.
+	{
+		auto Run = std::make_shared<FRun>();
+		Run->Fake->Fallback = Answer(400, R"({"error": {"type": "invalid_request", "code": "invalid_link", "message": "No such element.", "param": "friends", "target_type": "location", "target_id": "b1d0c0de-0000-4000-8000-000000000001"}})");
+		Start(&MakeWorld, ReadKey(), Run);
+		Failed(TEXT("400 invalid_link"), Run);
+		TestEqual(TEXT("400: Code"), Run->Probe->Error.Code, FString(TEXT("invalid_link")));
+		TestEqual(TEXT("400: LinkTargetType"), Run->Probe->Error.LinkTargetType, FString(TEXT("location")));
+		TestEqual(TEXT("400: LinkTargetId"), Run->Probe->Error.LinkTargetId, FString(TEXT("b1d0c0de-0000-4000-8000-000000000001")));
+	}
+	{
+		auto Run = std::make_shared<FRun>();
+		Run->Fake->Fallback = Answer(400, R"({"error": {"type": "invalid_request", "code": "invalid_link", "message": "No such element.", "target_type": "location"}})");
+		Start(&MakeWorld, ReadKey(), Run);
+		Failed(TEXT("400 invalid_link without its id"), Run);
+		TestEqual(TEXT("400 without its id: no LinkTargetType"), Run->Probe->Error.LinkTargetType, FString());
+		TestEqual(TEXT("400 without its id: no LinkTargetId"), Run->Probe->Error.LinkTargetId, FString());
 	}
 
 	// No answer came: kind Transport, status 0, the transport's words in the core's.

@@ -109,6 +109,8 @@
   "FOWApiError::Kind": {},
   "FOWApiError::Limit": {},
   "FOWApiError::Line": {},
+  "FOWApiError::LinkTargetId": {},
+  "FOWApiError::LinkTargetType": {},
   "FOWApiError::Message": {},
   "FOWApiError::Param": {},
   "FOWApiError::Proposal": {},
