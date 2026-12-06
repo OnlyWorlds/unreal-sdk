@@ -5,7 +5,7 @@
 // (WindowsPlatformHttp.cpp), and curl's request sets CURLOPT_FOLLOWLOCATION to 1 with no option to turn it off
 // (CurlHttp.cpp), so a request whose server answers a 3xx has already gone to the new address, its headers with it.
 // What this transport can do is refuse the answer: a request whose effective URL is not the one sent is handed to the
-// client as a failure, so the client never reads another address's answer as keel's. Point the client at the server's
+// client as a failure, so the client never reads another address's answer as the server's. Point the client at the server's
 // own address (https://www.onlyworlds.com/api/v2, which redirects no API call), never one that redirects.
 
 #include "OWHttpTransport.h"
@@ -61,8 +61,8 @@ void FOWHttpTransport::Send(OnlyWorlds::OWRequest Request, OnlyWorlds::OWRespons
 	// the bytes) goes as application/octet-stream. Unreal's curl request asserts that a POST or a DELETE either names its
 	// type or holds only URL-safe bytes (CurlHttp.cpp, check(!GetHeader("Content-Type").IsEmpty() ||
 	// RequestPayload->IsURLEncoded())), which an image or a pdf never does: without this, the upload would stop the
-	// editor and any Development game. Every body keel is sent names application/json, and an empty one passes, so
-	// nothing of keel's changes.
+	// editor and any Development game. Every body the server is sent names application/json, and an empty one passes, so
+	// nothing of the server's changes.
 	if (Request.body && !Request.body->empty() && !OnlyWorlds::OWHeader(Request.headers, "Content-Type"))
 		Http->SetHeader(TEXT("Content-Type"), TEXT("application/octet-stream"));
 	if (Request.body)
@@ -101,14 +101,14 @@ void FOWHttpTransport::Send(OnlyWorlds::OWRequest Request, OnlyWorlds::OWRespons
 			if (!Effective.IsEmpty() && Effective != Url)
 			{
 				R.failure = "redirected to " + OWConvert::Utf8(Effective) +
-					": the answer is refused, since a redirect is not keel's (point the client at the server's own address)";
+					": the answer is refused, since a redirect is not the server's (point the client at the server's own address)";
 				Once->Answer(std::move(R));
 				return;
 			}
 
 			R.status = Res->GetResponseCode();
 			for (const FString& Line : Res->GetAllHeaders()) AddHeader(R.headers, Line);
-			// The bytes as received: keel's UTF-8, never through GetContentAsString, which converts.
+			// The bytes as received: the server's UTF-8, never through GetContentAsString, which converts.
 			const TArray<uint8>& Content = Res->GetContent();
 			R.body.assign(reinterpret_cast<const char*>(Content.GetData()), static_cast<size_t>(Content.Num()));
 			Once->Answer(std::move(R));

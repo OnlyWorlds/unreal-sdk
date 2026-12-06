@@ -169,9 +169,9 @@ def emit_h(schema: dict, tag: str) -> str:
                 f'\tUFUNCTION(BlueprintPure, Category = "OnlyWorlds|{p}")',
                 f"\tstatic bool Find{p}(const UOWWorld* World, const FString& Id, {s}& {p});", "",
                 f"\t/** The {p} as the JSON text a write node takes (CreateElement, UpsertElement, PatchElement, a "
-                "BulkWrite item): every schema field, an unset one as keel serves it (\"\", null, []), never world, "
+                "BulkWrite item): every schema field, an unset one as the server serves it (\"\", null, []), never world, "
                 "the id left out when \"\". A struct holds no extension key (x_*): UpsertElement of this text alone "
-                "writes the element whole and clears the extensions keel holds for it. Merge it into the element as "
+                "writes the element whole and clears the extensions the server holds for it. Merge it into the element as "
                 "read first (UOWElementJson::MergeElementJson) and upsert that to keep them; PatchElement keeps them "
                 "too (and replaces every field it sends, link lists whole). */",
                 f'\tUFUNCTION(BlueprintPure, Category = "OnlyWorlds|{p}")',
@@ -188,7 +188,7 @@ def emit_h(schema: dict, tag: str) -> str:
 
 def emit_json_h(schema: dict, tag: str) -> str:
     out = ["#pragma once", header(tag), "// An element's body (the core's OWJsonValue) into its struct, and a struct back into a body,",
-           "// for C++ callers. OWToJson writes every schema field (an unset one as keel serves it: \"\", null, []), never",
+           "// for C++ callers. OWToJson writes every schema field (an unset one as the server serves it: \"\", null, []), never",
            "// world, the id left out when it is \"\"; a struct holds no extension key, so a PUT of its body clears them.",
            "", '#include "OWJson.h"', '#include "OWModels.h"', ""]
     for slug in schema["types"]:

@@ -1,10 +1,10 @@
 #pragma once
-// A thin client for the OnlyWorlds v2 API (keel, onlyworlds.com): reads a world over the network as the core's JSON
+// A thin client for the OnlyWorlds v2 API (onlyworlds.com): reads a world over the network as the core's JSON
 // values, the element bodies every reader here takes (OWLens, OWCharter, OWMessage) and the plugin's structs are made
 // from (OWFromJson), and writes its elements back. Deliberately thin: no cache, no sync state, no retry. What it holds
 // is the wire's contract: which header carries which credential, where the PIN goes and where it never goes, what a key
-// may send at all (refused here, nothing sent, rather than a 401 from keel), opaque cursors, the cursor walk driven by
-// has_more, a write's body cleaned of what keel refuses (Sanitize), client-minted ids (OWId), and keel's error envelope
+// may send at all (refused here, nothing sent, rather than a 401 from the server), opaque cursors, the cursor walk driven by
+// has_more, a write's body cleaned of what the server refuses (Sanitize), client-minted ids (OWId), and the server's error envelope
 // as an OWApiError.
 //
 //   OWClientConfig config;
@@ -23,14 +23,14 @@
 //
 // The credential rules are the Unity SDK's OWClient (RequestWithResponseAsync), one rule with the TypeScript SDK's
 // OwV2Client: a world key (ow_w_, ow_r_, a 10-digit legacy key, or a key of no known shape) is sent as API-Key, its PIN
-// as API-Pin only on GET /me among the reads (keel verifies a PIN wherever it is sent, at a cost) and on every request
+// as API-Pin only on GET /me among the reads (the server verifies a PIN wherever it is sent, at a cost) and on every request
 // of a legacy key; an account token (ow_a_) as a Bearer, never with the PIN, and only on the reads that name a world
 // with world= (set `world`), the roster and the change feed; no key at all reads a public world the same way, and with
 // no world is the bare client, which sends the health pulse alone. The health pulse carries no credential. The writes (Create, Upsert,
 // Patch, Delete, EditLinks, Bulk) go with the PIN, X-OW-Client (the config's `client`) and, on a client the config
 // declares an agent, X-OW-Agent; an account token and a keyless client write nothing (refused, nothing sent). Mirrors
 // the TypeScript SDK's `OwV2Client`. The proposal calls (Propose ... ReviewNewElement) go with the PIN too, and
-// X-OW-Client on the three keel declares it on, never X-OW-Agent.
+// X-OW-Client on the three the server declares it on, never X-OW-Agent.
 //
 //   OWClientConfig config;
 //   config.api_key = "ow_w_...";
@@ -38,7 +38,7 @@
 //   config.client = "my-game";
 //   config.transport = my_transport;
 //   OWClient writer(config);
-//   writer.Create("character", ana, {}, [](OWReply<OWJsonValue> r) { /* r.value: Ana as keel wrote her */ });
+//   writer.Create("character", ana, {}, [](OWReply<OWJsonValue> r) { /* r.value: Ana as the server wrote her */ });
 //   OWWriteOptions when;
 //   when.if_match = seq;                                  // the change_seq as read
 //   writer.Patch("character", id, level4, when, [](OWReply<OWJsonValue> r) {
@@ -91,26 +91,26 @@ struct OWClientConfig {
     // world's reads), or a 10-digit legacy key. Empty with `world`: a keyless reader of a public world. Empty without:
     // the bare client, which sends Health and refuses every other call.
     std::string api_key;
-    // The PIN (or an agent seat's ow_s_ secret): sent only where keel checks it, GET /me among the reads, and on every
+    // The PIN (or an agent seat's ow_s_ secret): sent only where the server checks it, GET /me among the reads, and on every
     // request of a legacy key. An account token never sends it. Empty for none.
     std::string api_pin;
     // A world's id, for an account token or no key: List, ListAll, Get, GetWorld and Backlinks then read that world, sending
     // world=<id>, and an account token's Members, Changes and ChangesHead its roster and its feed. Given with a world
     // key, or empty or white space, it is refused when the client is built. Absent by default.
     std::optional<std::string> world;
-    // keel's API root; trailing slashes are trimmed.
+    // The server's API root; trailing slashes are trimmed.
     std::string base_url = "https://www.onlyworlds.com/api/v2";
-    // Elements a page (keel clamps a list at 1000 silently; the change feed takes at most 1000). 0 or less: 100.
+    // Elements a page (the server clamps a list at 1000 silently; the change feed takes at most 1000). 0 or less: 100.
     int64_t page_size = 100;
     // What the requests go through. Required: the core has no HTTP of its own.
     std::shared_ptr<OWTransport> transport;
-    // Declare this client an AI agent: every element write carries X-OW-Agent, and keel records it as agent-made (it
+    // Declare this client an AI agent: every element write carries X-OW-Agent, and the server records it as agent-made (it
     // stores that the header was there, never its value). It describes the caller, so only the caller sets it: off in
     // a tool people use. An agent seat's key is recorded as an agent without it. Off by default.
     bool agent = false;
-    // This client's own name, sent as X-OW-Client on every element write and on no read: keel stores it on the element
+    // This client's own name, sent as X-OW-Client on every element write and on no read: the server stores it on the element
     // (changed_client) and on a feed's delete row (deleted_client), so a reader can tell which tool made a change.
-    // Absent: OWClient::DefaultClientName. keel's rule, exact: lower case letters, digits and hyphens, 1 to 32
+    // Absent: OWClient::DefaultClientName. The server's rule, exact: lower case letters, digits and hyphens, 1 to 32
     // characters ([a-z0-9-]{1,32}), no version ("atlas", not "atlas-1.76"); anything else, "" included, is refused when
     // the client is built, nothing trimmed.
     std::optional<std::string> client;
@@ -119,7 +119,7 @@ struct OWClientConfig {
 // A create's options. Mirrors the TypeScript SDK's `create` options.
 struct OWCreateOptions {
     // Sent as Idempotency-Key when not empty; an element without an id then gets the id derived from it
-    // (OWId::Keyed, index 0), so a retry with the same key sends the same body and keel replays its first answer.
+    // (OWId::Keyed, index 0), so a retry with the same key sends the same body and the server replays its first answer.
     std::string idempotency_key;
 };
 
@@ -147,10 +147,10 @@ struct OWBulkItem {
 
 // A bulk write's options. Mirrors the TypeScript SDK's `bulk` options.
 struct OWBulkOptions {
-    // All or nothing: false by default, as keel's.
+    // All or nothing: false by default, as the server's.
     bool atomic = false;
     // Sent as Idempotency-Key when not empty; an element without an id then gets the id derived from the key and its
-    // position (OWId::Keyed), so a retry sends the same body and keel replays (OWBulkResult::was_replay).
+    // position (OWId::Keyed), so a retry sends the same body and the server replays (OWBulkResult::was_replay).
     std::string idempotency_key;
     // True (sent as create_only): every item with an id is created as Create creates it, never replaced. An id the world
     // already holds answers that item's slot 409 id_conflict (its error's IsIdConflict), and the element stays as it
@@ -165,7 +165,7 @@ struct OW_API OWBulkSlot {
     // The element's id as served; nullopt when the slot answers none (a failure before the item was identified), as
     // the API document types it (a string or null).
     std::optional<std::string> id;
-    // On a success: keel's timestamps, from which a sync baseline is set.
+    // On a success: the server's timestamps, from which a sync baseline is set.
     std::optional<std::string> created_at;
     std::optional<std::string> updated_at;
     // On a failure: the slot's error, kind Api, its status the slot's.
@@ -181,17 +181,17 @@ struct OW_API OWBulkSlot {
     // Mirrors the Unity SDK's `OWBulkSlot.IsProposed`.
     bool IsProposed() const { return status == 202; }
 
-    // The keys this reads from a slot of keel's answer (held to keel's document by the wire tests).
+    // The keys this reads from a slot of the server's answer (held to the API document by the wire tests).
     static const std::vector<std::string>& Keys();
 };
 
-// What Bulk answers. keel answers 200 even when slots failed: each slot's status is where the truth lives, so check
+// What Bulk answers. The server answers 200 even when slots failed: each slot's status is where the truth lives, so check
 // Failed (or AllSucceeded) before trusting the write. Slots come back in the order of the items sent. Mirrors the
 // TypeScript SDK's `OwBulkResponse`.
 struct OW_API OWBulkResult {
-    bool errors = false;  // keel's own flag: some slot failed
+    bool errors = false;  // the server's own flag: some slot failed
     std::vector<OWBulkSlot> items;
-    // keel replayed the first answer for this Idempotency-Key and wrote nothing (its Idempotent-Replay header, by any
+    // The server replayed the first answer for this Idempotency-Key and wrote nothing (its Idempotent-Replay header, by any
     // case). Never on the wire's body.
     bool was_replay = false;
 
@@ -199,7 +199,7 @@ struct OW_API OWBulkResult {
     std::vector<size_t> Failed() const;
     // The 2xx slots. Mirrors the Unity SDK's `OWBulkResult.SucceededCount`.
     size_t SucceededCount() const;
-    // True when no slot failed and keel said none did. The Unity SDK's `ThrowIfAnyFailed` test, without the throw.
+    // True when no slot failed and the server said none did. The Unity SDK's `ThrowIfAnyFailed` test, without the throw.
     bool AllSucceeded() const;
 
     static const std::vector<std::string>& Keys();
@@ -266,7 +266,7 @@ struct OW_API OWBacklinkRow {
     // x_room_of, x_charter_of) where it has them, and with OWBacklinksOptions::fields those keys of its body.
     OWJsonValue extra = OWJsonValue::Object();
 
-    // The keys this reads from a row of keel's answer (held to keel's document both ways by the wire tests).
+    // The keys this reads from a row of the server's answer (held to the API document both ways by the wire tests).
     static const std::vector<std::string>& Keys();
 };
 
@@ -303,18 +303,18 @@ struct OWChangesOptions {
     std::string after;
 };
 
-// One cursor page of a type: {data, has_more, next_cursor}. A page shorter than asked is no end: keel clamps the limit
+// One cursor page of a type: {data, has_more, next_cursor}. A page shorter than asked is no end: the server clamps the limit
 // at 1000 silently, so walk by has_more (as ListAll does).
 struct OW_API OWPage {
     std::vector<OWJsonValue> data;  // the rows, each the element's body as served
     bool has_more = false;
     std::string next_cursor;        // opaque; "" when there is none
 
-    // The keys this reads from keel's answer (held to keel's document by the wire tests).
+    // The keys this reads from the server's answer (held to the API document by the wire tests).
     static const std::vector<std::string>& Keys();
 };
 
-// One row of the change feed: an upsert carries the element whole, a delete its type and id. A text keel serves as
+// One row of the change feed: an upsert carries the element whole, a delete its type and id. A text the server serves as
 // null, or leaves out, is absent.
 struct OW_API OWChange {
     std::string op;    // upsert or delete
@@ -340,7 +340,7 @@ struct OW_API OWChange {
 // A page of the change feed, or its tip (ChangesHead). World-settings edits are not in the feed: poll GetWorld's
 // updated_at for them.
 struct OW_API OWChangesPage {
-    // Where the next page starts: pass it back as `since`. Opaque: never parse or build one. keel sends a bare number
+    // Where the next page starts: pass it back as `since`. Opaque: never parse or build one. The server sends a bare number
     // on a tip read; it is its text here ("17").
     std::string cursor;
     std::vector<OWChange> changes;
@@ -348,7 +348,7 @@ struct OW_API OWChangesPage {
     int64_t head = 0;                        // the world's current change_seq; a position past it means a rewind
     std::optional<int64_t> epoch;            // a guest's or a contributor's view epoch; absent for other keys
     std::optional<std::string> epoch_reason; // why the epoch last moved (role or view), or absent
-    // On a tip read: keel answered 304 to the tag this client held, so head, cursor and epoch are the last 200's. False
+    // On a tip read: the server answered 304 to the tag this client held, so head, cursor and epoch are the last 200's. False
     // on every 200. Never on the wire.
     bool unchanged = false;
 
@@ -371,7 +371,7 @@ struct OWAccountWorld {
     std::string role;  // "owner", or "collaborator" on a world shared with the account
     bool public_read = false;
     std::optional<std::string> member_role;  // on a shared world: co_builder, contributor or guest
-    // The keys the account may see on it, last four characters only. Absent, as keel leaves it out, for a token that
+    // The keys the account may see on it, last four characters only. Absent, as the server leaves it out, for a token that
     // reads worlds only (a game's sign-in): absent never means the world has none.
     std::optional<std::vector<OWAccountWorldKey>> keys;
 };
@@ -380,7 +380,7 @@ class OW_API OWClient {
 public:
     // Production's API root, the config's default.
     static const char* const DefaultBaseUrl;  // "https://www.onlyworlds.com/api/v2"
-    // keel's cap on one page of the change feed; past it keel answers 422, where the element lists clamp.
+    // The server's cap on one page of the change feed; past it the server answers 422, where the element lists clamp.
     static constexpr int64_t MaxChangesLimit = 1000;
 
     explicit OWClient(OWClientConfig config);
@@ -403,7 +403,7 @@ public:
     // else Unknown. Mirrors the TypeScript SDK's `detectKeyKind`.
     static OWKeyKind KindOf(std::string_view key);
 
-    // GET /health/: is the server up. keel's liveness answer, the body as served ({"status": "ok", ...}). Sent with no
+    // GET /health/: is the server up. The server's liveness answer, the body as served ({"status": "ok", ...}). Sent with no
     // credential at all on every client, and no world=. Mirrors the TypeScript SDK's `health`.
     void Health(OWHandler<OWJsonValue> done);
     // GET /world/: the world's settings, the body as served (its name, its time fields, counts as this reader may read
@@ -417,12 +417,12 @@ public:
     // never reads a PIN. A world key's call: an account token and a keyless client are refused, nothing sent. Mirrors
     // the TypeScript SDK's `me`.
     void Me(OWHandler<OWJsonValue> done);
-    // GET /members/: the world's roster, the rows of keel's {data} (no paging) as a JSON array, each row as served: id
+    // GET /members/: the world's roster, the rows of the server's {data} (no paging) as a JSON array, each row as served: id
     // (the membership id created_by holds, null for the owner), kind, role, character, status (removed rows stay),
     // lenses, lenses_from, and name where this key is served it; an answer without rows is an empty array. The list
     // OWMessage takes as `members`. A world key reads its own world's; an account token the one `world` names (refused
     // without it); a keyless client is refused: the roster has no public reader. A game's signed-in token (OWSignIn.h)
-    // reads worlds only, and keel refuses it here. Mirrors the TypeScript SDK's `members`.
+    // reads worlds only, and the server refuses it here. Mirrors the TypeScript SDK's `members`.
     void Members(OWHandler<OWJsonValue> done);
 
     // GET /{type}/: one cursor page of a type (OWListOptions says what is sent). On a client with a world set it reads
@@ -450,14 +450,14 @@ public:
 
     // GET /changes/: one page of the world's change feed: since, limit (the page size, at most 1000), after. A 409
     // resync_required (IsResyncRequired) drops the tip read's tag, so the next ChangesHead is a full one. A world key
-    // reads its own world's feed; an account token the feed of the one `world` names (world=<id>, keel's of
+    // reads its own world's feed; an account token the feed of the one `world` names (world=<id>, the server's of
     // 2026-12-01), as the person's own access there: a guest's or a contributor's slice as for their key, a world they
     // cannot read a 404; refused without a world; a keyless client is refused. Keep a cursor and a tag per world and
     // per signed-in person, never shared. Mirrors the TypeScript SDK's `changes` (4.229.0).
     void Changes(const OWChangesOptions& options, OWHandler<OWChangesPage> done);
     // GET /changes/?head=true: where the feed is now, with no page: head (the world's change_seq), cursor (a position to
     // pass as `since` that re-sends nothing at the head), epoch (a guest's or a contributor's view epoch). Conditional:
-    // the client keeps the last 200's ETag and sends it as If-None-Match, exactly as received; when nothing moved keel
+    // the client keeps the last 200's ETag and sends it as If-None-Match, exactly as received; when nothing moved the server
     // answers 304 (refunded against the request budget) and this answers the last 200's head, cursor and epoch with
     // unchanged true. Compare head and epoch with what you applied, never with the last poll's; the interval is yours,
     // the client never polls on its own. The tag is per client; a 409 resync_required from this or Changes drops it. A
@@ -470,7 +470,7 @@ public:
     // POST /account/join: accept a person's invite link as the account this client's token belongs to, 201 with the
     // new membership (OWJoinedMembership, in OWJoin.h). `code` is the link's ow_j_ code (OWJoin::ParseLink reads it
     // out of a pasted link), sent as given in {"code"} alone, with the Bearer and never a PIN: accepting needs none, for
-    // any role. keel's refusals leave the code unspent: every bad code (unknown, used, revoked or expired), and a code
+    // any role. The server's refusals leave the code unspent: every bad code (unknown, used, revoked or expired), and a code
     // made for an AI agent, is the one 404 not_found (OWApiError::IsNotFound); an account already in the world is 409
     // already_member (IsAlreadyMember). Refused, nothing sent: any key but an account token (ow_a_; a player's or an
     // agent's code is redeemed with no key, OWJoin::Redeem) and an empty code. Mirrors the TypeScript SDK's
@@ -479,13 +479,13 @@ public:
 
     // -- The account (an account token) -----------------------------------------------------------------------------
 
-    // GET /account/worlds: every world the account owns, then those it is a member of, each by name (keel's order), as
-    // the rows of keel's {data}. With the Bearer alone, never a PIN or world=; a game's signed-in token reads it too,
+    // GET /account/worlds: every world the account owns, then those it is a member of, each by name (the server's order), as
+    // the rows of the server's {data}. With the Bearer alone, never a PIN or world=; a game's signed-in token reads it too,
     // and its rows carry no keys. A row that is not an object is left out. Refused, nothing sent: any key but an account
     // token (ow_a_). Mirrors the Unity SDK's ListAccountWorldsAsync.
     void ListAccountWorlds(OWHandler<std::vector<OWAccountWorld>> done);
     // DELETE /account/tokens/{token_id}: end an account token, with the token itself as the Bearer, as a game signs out
-    // (a sign-in's OWSignInResult::token_id). Answers null on keel's 204; the token then reads nothing. Refused, nothing
+    // (a sign-in's OWSignInResult::token_id). Answers null on the server's 204; the token then reads nothing. Refused, nothing
     // sent: any key but an account token, an empty id, an id that is not one path segment. Mirrors the Unity SDK's
     // RevokeAccountTokenAsync.
     void RevokeAccountToken(const std::string& token_id, OWHandler<OWJsonValue> done);
@@ -498,9 +498,9 @@ public:
     // and X-OW-Agent on an agent client; an account token and a keyless client are refused, nothing sent. The type, the
     // id and a link field are each one path segment, checked and escaped as the reads' are.
 
-    // POST /{type}/: create one element, answering it as keel wrote it (the body as served). An element with no id
+    // POST /{type}/: create one element, answering it as the server wrote it (the body as served). An element with no id
     // (absent, null or "") gets one minted here: a UUIDv7, or with options.idempotency_key the id derived from the key
-    // (OWId::Keyed, index 0), so a retry with the same key sends the same body and keel replays its first answer (24
+    // (OWId::Keyed, index 0), so a retry with the same key sends the same body and the server replays its first answer (24
     // hours), writing nothing; the same key with another body is a 409 (IsIdempotencyConflict). The key goes as
     // Idempotency-Key only when given. An unkeyed retry of an element without an id creates a second one; one that
     // carries its id answers 409 id_conflict when it already landed (IsIdConflict). Never reuse a key for a new write:
@@ -508,24 +508,24 @@ public:
     void Create(const std::string& type, const OWJsonValue& element, const OWCreateOptions& options,
                 OWHandler<OWJsonValue> done);
     // PUT /{type}/{id}/: upsert by the caller's own id, creating the element under `id` or writing it whole: the
-    // local-first write. keel's document declares no Idempotency-Key or If-Match here, so none is sent. An agent seat's
+    // local-first write. The API document declares no Idempotency-Key or If-Match here, so none is sent. An agent seat's
     // PUT on an existing element, in a world that takes its writes as proposals, answers 202: an error with IsProposed,
     // and the element did not change. Mirrors the TypeScript SDK's `upsert`.
     void Upsert(const std::string& type, const std::string& id, const OWJsonValue& element,
                 OWHandler<OWJsonValue> done);
     // PATCH /{type}/{id}/: a partial update, answering the element whole. Destructive on the keys sent: whatever is in
-    // `partial` replaces what keel holds, so send only what changed; a key left out is left alone. Never PATCH a link
+    // `partial` replaces what the server holds, so send only what changed; a key left out is left alone. Never PATCH a link
     // array to add one id: it replaces the array whole, so a writer adding one erases what another added since; change
     // it with EditLinks. options.if_match as OWWriteOptions says. A 202 is a proposal, as on Upsert; a stale If-Match is
     // still a 412 first. Mirrors the TypeScript SDK's `patch`.
     void Patch(const std::string& type, const std::string& id, const OWJsonValue& partial,
                const OWWriteOptions& options, OWHandler<OWJsonValue> done);
-    // DELETE /{type}/{id}/: delete an element. keel writes a tombstone and takes the id out of every other element's
+    // DELETE /{type}/{id}/: delete an element. The server writes a tombstone and takes the id out of every other element's
     // links in the same write. Answers null (an element already gone is the same 204). options.if_match as on Patch: a
     // stale one is a 412 and nothing is deleted. Never a proposal. Mirrors the TypeScript SDK's `delete`.
     void Delete(const std::string& type, const std::string& id, const OWWriteOptions& options,
                 OWHandler<OWJsonValue> done);
-    // POST /{type}/{id}/links/{field} with {add, remove}: change one link array, merged by keel (ids already there or
+    // POST /{type}/{id}/links/{field} with {add, remove}: change one link array, merged by the server (ids already there or
     // already gone are fine), answering the element whole. The one correct way to change a link array. options.if_match
     // as on Patch: a link write moves the element too. A 202 is a proposal, as on Upsert. Mirrors the TypeScript SDK's
     // `editLinks`.
@@ -535,7 +535,7 @@ public:
     // create_only: true when options.create_only is (each item with an id created, never replaced). Each element
     // is cleaned as a single write's is, and one without an id gets one by its position: under
     // options.idempotency_key the id derived from the key and the position, so a retry sends the same body and replays
-    // (was_replay), else a fresh UUIDv7. keel answers 200 even when slots failed: read the slots. Refused, nothing
+    // (was_replay), else a fresh UUIDv7. The server answers 200 even when slots failed: read the slots. Refused, nothing
     // sent: no items, an item without a type, an element that is not an object, a known-of stub (each named by its
     // index). Mirrors the TypeScript SDK's `bulk`.
     void Bulk(const std::vector<OWBulkItem>& items, const OWBulkOptions& options, OWHandler<OWBulkResult> done);
@@ -545,8 +545,8 @@ public:
     // A proposal is a record kept beside an element, never in its body: the element does not change until the world's
     // owner or a co-builder accepts it. No proposal act writes to the change feed; an accept's write does, as one row by
     // the keeper: poll the queue (WorldProposals, conditional on its ETag), not the feed, to learn of new proposals.
-    // Propose, AcceptProposal and ReviewNewElement carry X-OW-Client (keel keeps it as the row's `client`); none carries
-    // X-OW-Agent, which keel's document declares on none of these routes. Each goes with the PIN as every write does
+    // Propose, AcceptProposal and ReviewNewElement carry X-OW-Client (the server keeps it as the row's `client`); none carries
+    // X-OW-Agent, which the API document declares on none of these routes. Each goes with the PIN as every write does
     // (the lists are reads: no PIN); an account token and a keyless client are refused, nothing sent. The type, the id
     // and the proposal's id are each one path segment, checked and escaped. Mirrors the TypeScript SDK's propose ...
     // reviewNewElement and the Unity SDK's ProposeAsync ... ReviewNewElementAsync.
@@ -557,7 +557,7 @@ public:
     // it names only fields this key's view of the element holds. `evidence` is what the change rests on, text or an
     // element id, 1 to 2,000 characters. options.expires and options.idempotency_key as OWProposeOptions says. Any
     // member who reads the element proposes: the owner with its write key and PIN; a co-builder, a contributor, a
-    // guest, an agent seat or a player seat, whose read key is enough. keel's refusals: 422 IsFieldNotVisible, 422
+    // guest, an agent seat or a player seat, whose read key is enough. The server's refusals: 422 IsFieldNotVisible, 422
     // IsTooManyOpen, 403 IsReviewByAnother, 400 invalid_link, 403 for a read key with no member, 404 for an element this
     // key cannot see, 422 invalid_request (param fields) for a proposal that changes nothing. Mirrors the TypeScript
     // SDK's `propose`.
@@ -572,7 +572,7 @@ public:
     // GET /world/proposals: the world's queue, newest first, both kinds of row in one order (OWProposal::IsNewElement):
     // every row for the owner's and a co-builder's keys (the owner's read key, or its write key with no PIN, included), a
     // member's own for any other; a demo key gets a 404. A marked new element is listed under open, lapsed and all,
-    // never accepted or declined; keel reads at most the 500 newest. Conditional with query.if_none_match. Mirrors the
+    // never accepted or declined; the server reads at most the 500 newest. Conditional with query.if_none_match. Mirrors the
     // TypeScript SDK's `worldProposals`.
     void WorldProposals(const OWProposalQuery& query, OWHandler<OWProposalPage> done);
     // POST /{type}/{id}/proposals/{pid}/accept, no body: write the proposal's fields to the element as one ordinary
@@ -598,16 +598,16 @@ public:
     // x_review_proposed (the queue's IsNewElement row). OWReviewed::Accept clears the mark (a write by this key) and
     // answers the element; OWReviewed::Decline deletes it (a tombstone, the links to it scrubbed, its open proposals
     // dropped) and answers `deleted`, its id. `reason` goes with a decline only (at most 2,000 characters, answered back
-    // and kept nowhere). The owner's key or a co-builder's, with its PIN. keel's refusals: 422 IsNotProposed, 403
+    // and kept nowhere). The owner's key or a co-builder's, with its PIN. The server's refusals: 422 IsNotProposed, 403
     // IsProposedOnly, 403 for any key but a keeper's. Refused, nothing sent: a decision other than the two, and a reason
-    // with an accept (keel answers it 422). A 200 without the key its decision settles is an error of kind Answer, never
+    // with an accept (the server answers it 422). A 200 without the key its decision settles is an error of kind Answer, never
     // read as settled. Mirrors the TypeScript SDK's `reviewNewElement`.
     void ReviewNewElement(const std::string& type, const std::string& id, const std::string& decision,
                           const std::optional<std::string>& reason, OWHandler<OWReviewed> done);
 
     // -- Images (OWMedia.h) ------------------------------------------------------------------------------------------
     //
-    // An image is two steps: a ticket from keel (a write: the key and its PIN, no X-OW-*), then the bytes straight to
+    // An image is two steps: a ticket from the server (a write: the key and its PIN, no X-OW-*), then the bytes straight to
     // the upload host the ticket names, as a POST with Authorization: Bearer <ticket> and nothing else of this
     // client's: no key, PIN, account token or X-OW-*. The host's refusals arrive as kind Api with its code (its
     // {"error": "<code>"} read as one); no answer from it is kind Transport naming its URL, never the ticket. An
@@ -616,7 +616,7 @@ public:
 
     // POST /media/ticket, no body: permission to upload one image into this world, short-lived (exp) and single-use,
     // counted toward the world's daily limit. UploadImage asks for one itself; ask here to send the bytes yourself.
-    // keel's refusals: 403 storage_full (the account's image storage is used up), 429 quota_exceeded
+    // The server's refusals: 403 storage_full (the account's image storage is used up), 429 quota_exceeded
     // (IsQuotaExceeded, with retry_after) or rate_limited (wrong PINs), 503 media_unavailable. Mirrors the TypeScript
     // SDK's `createMediaTicket`.
     void CreateMediaTicket(OWHandler<OWMediaTicket> done);
@@ -630,7 +630,7 @@ public:
     void UploadImage(const OWBytes& image, const OWUploadImageOptions& options, OWHandler<OWUploadedImage> done);
     // POST /media/remove-ticket with {key}: permission to remove one image. `key_or_url` is the object key, or the whole
     // image_url (OWMedia::ObjectKey takes its path). The image's uploader may remove it, and so may the world's owner
-    // key. keel's refusals: 403 permission_error, 404 not_found, 409 removal_in_flight and upload_pending (both with
+    // key. The server's refusals: 403 permission_error, 404 not_found, 409 removal_in_flight and upload_pending (both with
     // retry_after). Mirrors the TypeScript SDK's `createRemovalTicket`.
     void CreateRemovalTicket(const std::string& key_or_url, OWHandler<OWRemovalTicket> done);
     // Remove one uploaded image: a removal ticket (CreateRemovalTicket, unless `ticket` is given), then a POST with no
@@ -648,7 +648,7 @@ public:
     // with the key alone; the ticket and the removal with its PIN. The type, the id and the file's id are each one path
     // segment, checked and escaped. Mirrors the TypeScript SDK's listFiles ... removeFile.
 
-    // GET /{type}/{id}/files: the element's files, newest first, the rows of keel's {data} (no paging; none: empty).
+    // GET /{type}/{id}/files: the element's files, newest first, the rows of the server's {data} (no paging; none: empty).
     // An element this key cannot see is a 404 not_found. Mirrors the TypeScript SDK's `listFiles`.
     void ListFiles(const std::string& type, const std::string& id, OWHandler<std::vector<OWFileRow>> done);
     // GET /world/files: every file in the world this key may see, newest first, each with its element's type and id, and
@@ -656,9 +656,9 @@ public:
     void WorldFiles(OWHandler<OWWorldFiles> done);
     // POST /{type}/{id}/files with {name, kind, size, label?}: permission to upload one file onto this element, 10
     // minutes and single-use. The kind is read from the name when request.kind is absent; a name that is empty, or
-    // whose extension keel takes no file with, is refused, nothing sent, naming the extensions it takes. X-OW-Agent on
-    // an agent client (the one files route keel's document lists it on), no X-OW-Client, no Idempotency-Key (the
-    // single-use ticket is the idempotency). keel's refusals: 413 file_too_large (IsFileTooLarge), 403 files_full
+    // whose extension the server takes no file with, is refused, nothing sent, naming the extensions it takes. X-OW-Agent on
+    // an agent client (the one files route the API document lists it on), no X-OW-Client, no Idempotency-Key (the
+    // single-use ticket is the idempotency). The server's refusals: 413 file_too_large (IsFileTooLarge), 403 files_full
     // (IsFilesFull) or not_author (IsNotAuthor), 422 invalid_request (param kind, name, size or label), 429
     // quota_exceeded (IsQuotaExceeded) or rate_limited, 503 media_unavailable. Mirrors the TypeScript SDK's
     // `createFileTicket`.
@@ -691,7 +691,7 @@ public:
     // True when the config declared this client an AI agent (X-OW-Agent on every element write).
     bool Agent() const;
 
-    // The keys a write never sends: keel refuses them (a 422) or names them itself (world, from the key): world, type,
+    // The keys a write never sends: the server refuses them (a 422) or names them itself (world, from the key): world, type,
     // created_at, updated_at, change_seq, known_of. A blacklist that must never become a whitelist: extension keys
     // (x_*) pass through every write untouched. Mirrors the TypeScript SDK's `READ_ONLY_FIELDS`.
     static const std::vector<std::string>& ReadOnlyFields();
@@ -700,7 +700,7 @@ public:
     static bool IsKnownOf(const OWJsonValue& body);
     // A write's body: a copy of `payload` with ReadOnlyFields left out and each key `type`'s schema declares a scalar
     // string (the base name, description, supertype, subtype, image_url, and the type's own) sent as "" where it is
-    // null: "" is the wire's unset, and keel has no null to store (string-empty-is-unset). A single link's null, an
+    // null: "" is the wire's unset, and the server has no null to store (string-empty-is-unset). A single link's null, an
     // x_* value and an absent key are left as they are (on a PATCH an absent key means "leave it alone"). Anything but
     // an object is answered as given. Mirrors the TypeScript SDK's `sanitizePayload`, with the Unity SDK's null-string
     // rule (`Sanitize`), which the TypeScript SDK has not.

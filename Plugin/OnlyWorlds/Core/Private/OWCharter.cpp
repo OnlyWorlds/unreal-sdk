@@ -9,7 +9,7 @@
 
 // keel's reading aids (elements/charter.py: read, packet, first_line, _hubs; accounts/front_door.py: charter_skill)
 // over a world snapshot, read through the lens reader's own view (OWLensView::See): who sees what, and the body each
-// reader is served. Where a line mirrors one of the profile's rules or one of keel's readings, the comment says which.
+// reader is served. Where a line mirrors one of the profile's rules or one of the server's readings, the comment says which.
 // The Godot SDK's ow_charter.gd is the closest port in shape.
 
 namespace OnlyWorlds {
@@ -245,7 +245,7 @@ OWReadingAids CharterOf(const OWJsonValue& world, const OWJsonValue& reader) {
     // The Charter is the public's only on a world open to anyone (rule 5).
     const OWJsonValue* open = world.Find("open");
     if (s.seen_rung == "public" && !(open && open->IsBool() && open->AsBool())) return out;
-    // The Charter, read whole as stored: every member rung's to read whole (D152), as keel reads its row.
+    // The Charter, read whole as stored: every member rung's to read whole (D152), as the server reads its row.
     if (std::optional<size_t> law = Newest(s, Marked(s, "charter"))) {
         const OWJsonValue& el = *s.els[*law];
         OWCharterLaw c;

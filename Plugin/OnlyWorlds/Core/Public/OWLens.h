@@ -3,7 +3,7 @@
 // supertype Lens; its links are its anchors, and the extension field x_lens is the recipe (how far, which types, how
 // far back, how recently changed, how much). The pair and the template, the legal values of x_lens, where a seat's
 // choice lives, an element's date by the profile's table, and the one resolution every reader agrees on
-// (resolveLens), held to the profile's conformance fixture (profiles/lens.fixture.json). keel's reader
+// (resolveLens), held to the profile's conformance fixture (profiles/lens.fixture.json). The server's reader
 // (elements/lens.py, with the served bodies of elements/serialize.py) is the rule this follows; the graph section is
 // OWGraph's (OWGraph.h), which reads through this resolution.
 //
@@ -143,7 +143,7 @@ OW_API std::optional<std::string> CheckKeys(const OWJsonValue* x_lens);
 // The lenses a seat reads, by id: its membership's choice when it made one (a list; an empty list is a choice), else
 // its Character's x_lens_uses, else none. The membership wins whole. The strings of the list, each once in the order
 // given, "" dropped; nullptr, null or a value that is not a list is no choice. A null membership is no membership (a
-// folder world); a keel membership that never chose is not this reading's case: keel starts that seat with its Titles'
+// folder world); a server membership that never chose is not this reading's case: the server starts that seat with its Titles'
 // lenses and never reads x_lens_uses (the lens profile, serial 112).
 OW_API std::vector<std::string> LensesInUse(const OWJsonValue* membership, const OWJsonValue* x_lens_uses);
 

@@ -8,14 +8,14 @@ namespace OnlyWorlds {
 
 namespace {
 
-// A text keel serves: a string's, or a number's source. Absent for null, an absent member, or anything else.
+// A text the server serves: a string's, or a number's source. Absent for null, an absent member, or anything else.
 std::optional<std::string> TextOf(const OWJsonValue* v) {
     if (!v || !(v->IsString() || v->IsNumber())) return std::nullopt;
     return v->Text();
 }
 std::string Text(const OWJsonValue& body, const char* key) { return TextOf(body.Find(key)).value_or(""); }
 
-// A whole number keel serves, 0 for anything else (a byte count, a Unix time, a count).
+// A whole number the server serves, 0 for anything else (a byte count, a Unix time, a count).
 int64_t Int(const OWJsonValue& body, const char* key) {
     const OWJsonValue* v = body.Find(key);
     if (!v || !v->IsNumber()) return 0;

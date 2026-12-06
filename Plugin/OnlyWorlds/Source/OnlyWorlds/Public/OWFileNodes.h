@@ -295,7 +295,7 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "OnlyWorlds|Files")
 	FOWFileUploadAnswer OnFailure;
 
-	/** File's bytes onto the element. Name is the file's name with its extension (.pdf .txt .md .json .csv .yaml .toml .zip .png .jpg .webp .avif); one keel takes no file with is refused, nothing sent. Label: a field of the element's type the file belongs to, or your own words (at most 80); "" for none. The core's UploadFile. */
+	/** File's bytes onto the element. Name is the file's name with its extension (.pdf .txt .md .json .csv .yaml .toml .zip .png .jpg .webp .avif); one the server takes no file with is refused, nothing sent. Label: a field of the element's type the file belongs to, or your own words (at most 80); "" for none. The core's UploadFile. */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Files", meta = (BlueprintInternalUseOnly = "true"))
 	static UOWClientFileUpload* UploadElementFile(const FOWClientConfig& Config, const FString& Type, const FString& Id,
 		const TArray<uint8>& File, const FString& Name, const FString& Label);

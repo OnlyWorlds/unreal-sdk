@@ -5,7 +5,7 @@
 // elements it links). An element is one when its pair, trimmed and folded as the room profile folds, AND the mark
 // x_charter_of both hold, the mark read by presence (IsCharterElement); the pair without the mark is lore.
 //
-// CharterOf is the packet {charter, guide, domains} as one reader sees the world, DomainsOf the list alone: keel's
+// CharterOf is the packet {charter, guide, domains} as one reader sees the world, DomainsOf the list alone: the server's
 // elements/charter.py (reading_aids, served beside front_door on GET /me and the join reply; charter_skill in
 // accounts/front_door.py) is the reading this follows. The world and the reader are OWLens::Resolve's, read through the
 // lens reader's own view, so a reader means one thing in both. Held to the profile's conformance fixture
@@ -35,7 +35,7 @@ struct OWCharterLaw {
     OWJsonValue rules = OWJsonValue::Array();
     // The world skill's Objects: the ids its description names, by any ow:// form, a site address or a bare id,
     // lowercase, each once in the order written, kept when it is an Object of this world the reader sees, the first
-    // SkillMax of those kept (keel's charter_skill).
+    // SkillMax of those kept (the server's charter_skill).
     std::vector<std::string> skill;
 };
 
@@ -93,7 +93,7 @@ struct OW_API OWReadingAids {
 namespace OWCharter {
 
 // The mark every reading aid carries (the id of the world it was written for, read by presence), the Charter's field
-// for the rules a machine checks, and at most this many skill Objects (keel's SKILL_MAX, D152).
+// for the rules a machine checks, and at most this many skill Objects (the server's SKILL_MAX, D152).
 extern OW_API const char* const Mark;        // "x_charter_of"
 extern OW_API const char* const RulesField;  // "x_checks_rules"
 constexpr size_t SkillMax = 5;
@@ -129,7 +129,7 @@ OW_API std::string FirstLine(std::string_view text);
 //
 // The Charter is the newest marked Charter the reader sees (by created_at as an instant, none or an unreadable one the
 // oldest, then the higher id by code point), read whole as stored: the Charter is every member rung's to read whole
-// (D152), as keel reads its row, but the hidden mark wins over that (serial 135): a Charter the hidden mark keeps from
+// (D152), as the server reads its row, but the hidden mark wins over that (serial 135): a Charter the hidden mark keeps from
 // a reader is not that reader's, whole or as a stub; the mark keeps nothing from a keeper (the owner or a co-builder) or
 // from the one who made it, a contributor's own hidden Charter listed in its `whole` (serial 138). The Guide the same among marked Guides. The Domains are every marked Domain the reader
 // sees: first in the order of the Guide's `constructs` as the reader is served the Guide (an id named twice keeps its

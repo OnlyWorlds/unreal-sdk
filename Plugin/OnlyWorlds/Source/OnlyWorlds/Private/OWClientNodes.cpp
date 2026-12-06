@@ -260,7 +260,7 @@ OnlyWorlds::OWClientConfig OWClientShared::CoreConfig(const FOWClientConfig& Con
 	if (!Config.World.IsEmpty()) Core.world = Utf8(Config.World);
 	Core.base_url = Config.BaseUrl.IsEmpty() ? std::string(OnlyWorlds::OWClient::DefaultBaseUrl) : Utf8(Config.BaseUrl);
 	Core.page_size = Config.PageSize;
-	// "" is the core's own name; anything else goes to the core, which refuses a name that is not keel's shape.
+	// "" is the core's own name; anything else goes to the core, which refuses a name that is not the server's shape.
 	if (!Config.Client.IsEmpty()) Core.client = Utf8(Config.Client);
 	Core.agent = Config.bAgent;
 	Core.transport = Transport ? std::move(Transport) : FOWHttpTransport::Make();

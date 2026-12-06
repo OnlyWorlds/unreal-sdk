@@ -33,7 +33,7 @@ std::string BodyId(const OWJsonValue& body) {
     return id && id->IsString() ? id->Text() : std::string();
 }
 
-// delete, and remove as the Unity SDK reads it (keel sends only delete), in any case.
+// delete, and remove as the Unity SDK reads it (the server sends only delete), in any case.
 bool IsDelete(const std::string& op) {
     std::string o = op;
     std::transform(o.begin(), o.end(), o.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? char(c - 'A' + 'a') : c; });
@@ -262,7 +262,7 @@ private:
     }
 
     // The answer to a 409 resync_required: walk again from the start, then settle what the cache held that the new walk
-    // does not name by the server's reason (keel's changes page, "What a reset keeps").
+    // does not name by the server's reason (the server's changes page, "What a reset keeps").
     void Reset(std::optional<std::string> reason) {
         bool keep = reason != std::optional<std::string>("view");
         auto self = shared_from_this();

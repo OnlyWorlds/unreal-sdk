@@ -108,7 +108,7 @@ OWApiError OWApiError::FromResponse(const OWResponse& response, int64_t now) {
     const OWJsonValue& envelope = parsed.value;
     const OWJsonValue* inner = envelope.Find("error");
     const OWJsonValue& error = inner && inner->IsObject() ? *inner : envelope;
-    // The upload host refuses with {"error": "<code>"}, not keel's envelope: the string is the code.
+    // The upload host refuses with {"error": "<code>"}, not the server's envelope: the string is the code.
     if (const OWJsonValue* c = error.Find("code")) e.code = TextOf(c);
     else if (inner && inner->IsString()) e.code = inner->Text();
     e.type = TextOf(error.Find("type"));

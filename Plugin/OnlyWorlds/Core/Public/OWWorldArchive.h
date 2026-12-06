@@ -139,7 +139,7 @@ OW_API std::vector<std::string> StripAuthorFields(OWFileMap& files);
 // say which producers are private.
 //
 // include_hidden true (the default) packs a copy: every file under elements/ and spatial/ travels byte for byte, as
-// keel's own download keeps an owner's hidden elements, and a file is also how a person moves or backs up their own
+// the server's own download keeps an owner's hidden elements, and a file is also how a person moves or backs up their own
 // world. False packs a share, a file made to hand to someone else (folder spec section 4.8, ruled 2026-11-23): under
 // those two folders nothing travels but a file the folder reader (OWWorld::FromFiles) serves as one element with no
 // `hidden` mark (a mark is any value but absent, null and false). A served element with the mark is left out whole and

@@ -78,9 +78,9 @@ extern OW_API const char* const FormatVersion;  // "0.3.26"
 extern OW_API const char* const ProducerTool;  // "onlyworlds-unreal"
 // This plugin's version, as OnlyWorlds.uplugin's VersionName says (a test holds the two equal): the producer's version.
 extern OW_API const char* const ProducerVersion;
-// The keys every known-of stub keeps, written even when empty (folder spec section 4.4, keel's KNOWN_OF_BASE).
+// The keys every known-of stub keeps, written even when empty (folder spec section 4.4, the server's KNOWN_OF_BASE).
 extern OW_API const char* const KnownOfKeeps[10];
-// The member roles whose slice is the role's, with no Character (co_builder as keel serves it).
+// The member roles whose slice is the role's, with no Character (co_builder as the server serves it).
 extern OW_API const char* const MemberRoles[2];
 // The 22 element types in the standard's order, the order the export reads them in (the Python package's ELEMENT_TYPES).
 extern OW_API const char* const Types[22];
@@ -91,7 +91,7 @@ extern OW_API const char* const Types[22];
 OW_API OWJsonValue Producer();
 
 // A known-of stub (OWClient::IsKnownOf) as the folder format writes it (section 4.4), its keys in received order, then
-// known_of: true: every KnownOfKeeps key, and every other key the server sent with a value. The unset values keel
+// known_of: true: every KnownOfKeeps key, and every other key the server sent with a value. The unset values the server
 // serves on a stub ("", null, []) are left out: on disk they would read as a whole element with nothing filled in.
 // 0 and false are values.
 OW_API OWJsonValue KnownOfForDisk(const OWJsonValue& body);

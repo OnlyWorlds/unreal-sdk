@@ -19,7 +19,7 @@
 // Free functions beside OWClient rather than on it, as the Unity SDK's static OWJoin is: a client is built with a key,
 // and joining is how a program gets one. The TypeScript SDK puts the same two calls on its client (previewJoin,
 // redeemJoin) and sends them with no credential whatever key it holds; the wire is the same. Each answers an OWReply,
-// once, as OWClient's calls do: keel's refusals an OWApiError of kind Api, a caller's mistake one of kind Refused with
+// once, as OWClient's calls do: the server's refusals an OWApiError of kind Api, a caller's mistake one of kind Refused with
 // nothing sent.
 //
 // A link is <site>/join#<code>, or <site>/join/<world_id>#<code> when its owner turned the preview on: the code sits
@@ -46,7 +46,7 @@ struct OW_API OWJoinWorld {
     // Absent in a preview: the code is not spent, so the world's id is not handed out.
     std::optional<std::string> id;
     std::string name;
-    // Absent when keel sends none.
+    // Absent when the server sends none.
     std::optional<std::string> description;
 
     static const std::vector<std::string>& Keys();
@@ -66,7 +66,7 @@ struct OW_API OWJoinPick {
     std::string id;
     std::string name;
     std::optional<std::string> image_url;  // the Character's picture, or absent
-    // A live seat in the world plays it already, a person's included. keel's order puts these last.
+    // A live seat in the world plays it already, a person's included. The server's order puts these last.
     bool taken = false;
 
     static const std::vector<std::string>& Keys();
@@ -78,7 +78,7 @@ struct OW_API OWJoinSeat {
     std::string role;
     std::string agent_name;
     // A visit's seat (its link was a visit): when it ends, ISO 8601, UTC, as sent; the seat's key stops working then.
-    // Absent for a seat that stays until it is removed (keel sends null).
+    // Absent for a seat that stays until it is removed (the server sends null).
     std::optional<std::string> ends_at;
 
     static const std::vector<std::string>& Keys();
@@ -94,10 +94,10 @@ struct OW_API OWJoinGlimpseThing {
 
 // One link in a join preview's glimpse, between two of its things.
 struct OW_API OWJoinGlimpseLink {
-    // The place in OWJoinGlimpse::things, from 0, of the thing whose field holds the link; -1 when keel sent no whole
+    // The place in OWJoinGlimpse::things, from 0, of the thing whose field holds the link; -1 when the server sent no whole
     // number.
     int64_t from = -1;
-    // The place in OWJoinGlimpse::things, from 0, of the thing linked to; -1 when keel sent no whole number.
+    // The place in OWJoinGlimpse::things, from 0, of the thing linked to; -1 when the server sent no whole number.
     int64_t to = -1;
     std::string field;  // the name of the field that holds the link
     std::string label;  // the words to show for the link
@@ -117,20 +117,20 @@ struct OW_API OWJoinGlimpse {
 
     bool IsStrand() const { return picked_by == "strand"; }
     bool IsLinks() const { return picked_by == "links"; }
-    // The glimpse in keel's shape, key for key: {picked_by, things: [{name, type}], links: [{from, to, field, label}]}.
+    // The glimpse in the server's shape, key for key: {picked_by, things: [{name, type}], links: [{from, to, field, label}]}.
     OWJsonValue ToJson() const;
 
     static const std::vector<std::string>& Keys();
 };
 
-// POST /join/preview's answer: what a join code holds, without using it (keel's preview_join; the TypeScript SDK's
-// OwJoinPreview). A text keel serves as null, or leaves out, is absent (an optional) or "" (a plain string).
+// POST /join/preview's answer: what a join code holds, without using it (the server's preview_join; the TypeScript SDK's
+// OwJoinPreview). A text the server serves as null, or leaves out, is absent (an optional) or "" (a plain string).
 struct OW_API OWJoinPreview {
     // Who the code is for: "player" (a friend with no account; OWJoin::Redeem gives a read key), "agent" (an AI agent;
     // the same call gives a seat's write key and secret), or "person" (a signed-in account accepts it with
     // OWClient::AcceptJoin, not here).
     std::string reader;
-    // Its id is absent: the code is not spent. Absent when keel sends no world object.
+    // Its id is absent: the code is not spent. Absent when the server sends no world object.
     std::optional<OWJoinWorld> world;
     std::optional<std::string> invited_by;       // the name the inviter signed the link with, unchecked
     std::optional<std::string> owner_character;  // the owner's chosen Character's name, never a username
@@ -142,7 +142,7 @@ struct OW_API OWJoinPreview {
     std::optional<std::string> note;
     // A person's link only: the name of the Character the person would play once they join, when the link names one
     // and joining now would set it. Absent when the link names none, or when that Character has since been deleted,
-    // hidden or taken by someone else (keel sends null): joining then goes on as if the link named none. Read it again
+    // hidden or taken by someone else (the server sends null): joining then goes on as if the link named none. Read it again
     // at every preview; show it as text, never as markup. Absent on an agent's or a player's link (no such key).
     std::optional<std::string> character_name;
     // For a link whose role reads it (contributor or co_builder): up to five things by name and type and the links
@@ -157,7 +157,7 @@ struct OW_API OWJoinPreview {
     // The picks, in the owner's order; empty when name_required, absent on a link for one.
     std::optional<std::vector<OWJoinPick>> characters;
     // An AI's link that is a visit: how many days the seat lasts after joining, then its key stops working. Absent for
-    // a seat that stays until it is removed (keel sends null), and when keel sent no whole number.
+    // a seat that stays until it is removed (the server sends null), and when the server sent no whole number.
     std::optional<int64_t> visit_days;
 
     // A party link: more than one player joins by it, each as a picked or a fresh Character.
@@ -189,7 +189,7 @@ struct OW_API OWJoined {
     // object as served, as OWClient::Me serves it; absent for a player.
     std::optional<OWJsonValue> front_door;
     // An agent's: the world's reading aids as the new seat reads them (OWCharter::Served of the answer, the same packet
-    // as GET /me's); absent for a player or an older keel.
+    // as GET /me's); absent for a player or an older server.
     std::optional<OWReadingAids> reading_aids;
     // The answer as served, for what is not modelled here (an agent's next, members, with_character).
     OWJsonValue served;
@@ -219,15 +219,15 @@ struct OW_API OWJoinedMembership {
 struct OWJoinConfig {
     // What the request goes through. Required: the core has no HTTP of its own.
     std::shared_ptr<OWTransport> transport;
-    // keel's API root; trailing slashes are trimmed, and "" means production's (OWClient::DefaultBaseUrl).
+    // The server's API root; trailing slashes are trimmed, and "" means production's (OWClient::DefaultBaseUrl).
     std::string base_url = OWClient::DefaultBaseUrl;
 };
 
-// What OWJoin::Redeem sends beside the code: each when set ("" included), in keel's spelling, in this order.
+// What OWJoin::Redeem sends beside the code: each when set ("" included), in the server's spelling, in this order.
 struct OWRedeemOptions {
-    // A player's: the Character's name (keel names it "Player" when left out).
+    // A player's: the Character's name (the server names it "Player" when left out).
     std::optional<std::string> name;
-    // An agent's, required for an agent code: keel answers 422 on agent_name without it.
+    // An agent's, required for an agent code: the server answers 422 on agent_name without it.
     std::optional<std::string> agent_name;
     // A party link's pick, an id from the preview's characters; a table that lists none wants a name instead, and a
     // link for one ignores it.
@@ -252,7 +252,7 @@ OW_API std::string ParseLink(std::string_view utf8);
 OW_API void Preview(const std::string& code, const OWJoinConfig& where, OWHandler<OWJoinPreview> done);
 
 // POST /join: redeem a player's or an agent's code, 201 with an OWJoined whose kind tells the answers apart. Sent with
-// no credential, the body {code, name, agent_name, character}, each option only when set. keel's refusals: every bad
+// no credential, the body {code, name, agent_name, character}, each option only when set. The server's refusals: every bad
 // code, and a person's, is the one 404 (OWApiError::IsNotFound); a taken pick IsCharacterTaken, one off the list
 // IsCharacterInvalid, a world with its 50 players IsWorldFull, an agent code with no agent_name a 422 whose param is
 // agent_name. None spends the code. Refused, nothing sent: an empty code, no transport. Mirrors the TypeScript SDK's

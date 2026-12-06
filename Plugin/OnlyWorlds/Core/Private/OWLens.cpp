@@ -13,9 +13,9 @@
 #include <set>
 #include <unordered_map>
 
-// keel's lens reader (elements/lens.py) over a world snapshot, with the bodies keel serves each reader
+// keel's lens reader (elements/lens.py) over a world snapshot, with the bodies the server serves each reader
 // (elements/serialize.py, elements/visibility.py redact and known_of). Where a line mirrors one of the profile's rules
-// or one of keel's readings, the comment says which. The Godot SDK's ow_lens.gd is the closest port in shape.
+// or one of the server's readings, the comment says which. The Godot SDK's ow_lens.gd is the closest port in shape.
 
 namespace OnlyWorlds {
 namespace OWLens {
@@ -289,7 +289,7 @@ const OWJsonValue* Get(const OWJsonValue& body, std::string_view key) {
 
 std::string Str(const OWJsonValue* v) { return v && v->IsString() ? v->Text() : std::string(); }
 
-// Python's truthiness on a JSON value, as keel reads a body's fields.
+// Python's truthiness on a JSON value, as the server reads a body's fields.
 bool Truthy(const OWJsonValue* v) {
     if (!v) return false;
     switch (v->kind()) {
@@ -321,7 +321,7 @@ std::optional<int64_t> IntegerText(const OWJsonValue* v) {
 
 // A whole number, as a stored date and an x_lens key read one: an integer's text, or a number with no fraction inside
 // 64 bits (7.0 as 7). A whole float reads whole in x_lens too (the profile's owner, 2026-10-30, retiring serial 83's
-// refusal where a reader can see the text; keel refused it); past 64 bits is a platform limit.
+// refusal where a reader can see the text; the server refused it); past 64 bits is a platform limit.
 std::optional<int64_t> Integral(const OWJsonValue* v) {
     if (std::optional<int64_t> n = IntegerText(v)) return n;
     if (!v || !v->IsNumber()) return std::nullopt;
@@ -488,7 +488,7 @@ std::optional<Time> ChangedAt(const OWJsonValue& el) {
 
 // -- one reader's view of the world ------------------------------------------------------------------------------------
 
-// An element as keel keys it: its type and its id. An anchor the reader cannot see keeps its field's target type.
+// An element as the server keys it: its type and its id. An anchor the reader cannot see keeps its field's target type.
 using Key = std::pair<std::string, std::string>;
 
 struct View {
@@ -659,7 +659,7 @@ struct View {
     // Rule 5 past the anchors: the schema's type order, newest first by the element's clock (ChangedAt: the newest of
     // its readable updated_at, server_updated_at and local_updated_at, the clock changed_within reads), then by id. One
     // clock per lens. An element with no readable clock comes last of its type (the profile's owner, 2026-10-30, as
-    // the npm and Python packages read it; keel read it as now, the newest).
+    // the npm and Python packages read it; the server read it as now, the newest).
     std::vector<size_t> Ordered(std::vector<size_t> list) const {
         auto rank = [&](size_t i) { return size_t(std::find(Order.begin(), Order.end(), types[i]) - Order.begin()); };
         auto when = [&](size_t i) { return ChangedAt(*els[i]); };
@@ -723,7 +723,7 @@ std::set<std::string> AnchorIds(const OWJsonValue& body) {
 // the trimmed mark naming a Message's addressing or a lens's anchors that lost an id (never on the public rung), and a
 // known-of element as its stub. A stored x_served_trimmed is never served. For every reader, `hidden: true` on what the
 // hidden mark keeps (the world's list or the element's own key, one mark), and no `hidden` key on any other body, a
-// stored false included (as keel serves it): below a keeper only a contributor's or a guest's own creation carries it, a body
+// stored false included (as the server serves it): below a keeper only a contributor's or a guest's own creation carries it, a body
 // it sees whole.
 const OWJsonValue& View::Served(size_t i) {
     auto hit = served.find(i);
@@ -1210,7 +1210,7 @@ std::optional<std::string> CheckKeys(const OWJsonValue* x_lens) { return ReadRec
 std::vector<std::string> LensesInUse(const OWJsonValue* membership, const OWJsonValue* x_lens_uses) {
     const OWJsonValue* list = membership && membership->IsArray() ? membership : x_lens_uses;
     // Each string once, in the order given, "" dropped (the profile's owner, 2026-10-30, as the npm and Python packages
-    // read it; keel kept the list as written).
+    // read it; the server kept the list as written).
     std::vector<std::string> out;
     if (list && list->IsArray())
         for (const OWJsonValue& id : list->Items())

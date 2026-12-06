@@ -38,7 +38,7 @@ std::optional<std::string> Maybe(const OWJsonValue& v, std::string_view key) {
     return x->Text();
 }
 
-// A whole number keel serves: an integer literal read whole, or a number spelled otherwise when it is whole (1.0);
+// A whole number the server serves: an integer literal read whole, or a number spelled otherwise when it is whole (1.0);
 // absent for anything else.
 std::optional<int64_t> Whole(const OWJsonValue* v) {
     if (!v || !v->IsNumber()) return std::nullopt;

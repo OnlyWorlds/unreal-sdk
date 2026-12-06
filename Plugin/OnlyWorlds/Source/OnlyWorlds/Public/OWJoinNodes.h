@@ -11,7 +11,7 @@
 // nothing, and an error from RedeemJoin or AcceptJoin carries no body (RawBody is "", its message says the body was
 // withheld), since a body may hold the key. The core keeps the rest of the answer for C++ (OWJoined's env and served).
 //
-// A text a graph cannot leave absent is "" for none, both ways. keel's refusals are told apart by Error.Status and
+// A text a graph cannot leave absent is "" for none, both ways. The server's refusals are told apart by Error.Status and
 // Error.Code, as each factory's comment lists them; none spends the code.
 
 #include "CoreMinimal.h"
@@ -69,7 +69,7 @@ struct ONLYWORLDS_API FOWJoinPick
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Join")
 	FString ImageUrl;
 
-	/** A live seat in the world plays it already. keel's order puts these last. */
+	/** A live seat in the world plays it already. The server's order puts these last. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Join")
 	bool bTaken = false;
 };
@@ -113,11 +113,11 @@ struct ONLYWORLDS_API FOWJoinGlimpseLink
 {
 	GENERATED_BODY()
 
-	/** The index in Things of the thing whose field holds the link; -1 when keel sent no place. */
+	/** The index in Things of the thing whose field holds the link; -1 when the server sent no place. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Join")
 	int32 From = -1;
 
-	/** The index in Things of the thing linked to; -1 when keel sent no place. */
+	/** The index in Things of the thing linked to; -1 when the server sent no place. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Join")
 	int32 To = -1;
 
@@ -198,11 +198,11 @@ struct ONLYWORLDS_API FOWJoinPreview
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Join")
 	bool bIsTable = false;
 
-	/** How many players the link seats; 0 when keel sent none (a link for one). */
+	/** How many players the link seats; 0 when the server sent none (a link for one). */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Join")
 	int64 MaxUses = 0;
 
-	/** How many places are left at the table; 0 when keel sent none. */
+	/** How many places are left at the table; 0 when the server sent none. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Join")
 	int64 UsesLeft = 0;
 
@@ -356,7 +356,7 @@ public:
 
 	/**
 	 * POST /join/preview. Code is the link's code (ParseJoinLink reads it out of a pasted link; the whole link sent
-	 * as the code is a bad code). BaseUrl is keel's API root, "" for onlyworlds.com's. Every bad code (unknown, used,
+	 * as the code is a bad code). BaseUrl is the server's API root, "" for onlyworlds.com's. Every bad code (unknown, used,
 	 * revoked, expired) is Error.Status 404, Error.Code not_found. A code with no text is refused, nothing sent.
 	 * The core's OWJoin::Preview.
 	 */
@@ -390,13 +390,13 @@ public:
 	FOWJoinedAnswer OnFailure;
 
 	/**
-	 * POST /join. Name: a player's Character's name (keel names it Player when ""). AgentName: an agent's name, required
+	 * POST /join. Name: a player's Character's name (the server names it Player when ""). AgentName: an agent's name, required
 	 * for an agent code. Character: a party link's pick, a Characters entry's Id (a table that lists none wants a Name
-	 * instead). Each "" is not sent. BaseUrl as on PreviewJoin. keel's refusals, none of which spends the code: 404
+	 * instead). Each "" is not sent. BaseUrl as on PreviewJoin. The server's refusals, none of which spends the code: 404
 	 * not_found (every bad code, and a person's); 422 character_taken (the pick is played already); 422 invalid_request
 	 * with Error.Param character (the pick is off the list: preview again); 422 world_full (the world has its 50
 	 * players); 422 with Error.Param agent_name (an agent code wants AgentName). An Error.Kind Transport whose message
-	 * says the answer was lost while it was read came after keel answered: the code may be spent, so preview it again
+	 * says the answer was lost while it was read came after the server answered: the code may be spent, so preview it again
 	 * (a 404 says it was). A code with no text is refused, nothing sent. The core's OWJoin::Redeem.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Join", meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "BaseUrl"))
@@ -430,7 +430,7 @@ public:
 
 	/**
 	 * POST /account/join with the code alone, on Config's account token (ApiKey ow_a_) as its Bearer, never a PIN.
-	 * keel's refusals leave the code unspent: 404 not_found (every bad code, and an agent's); 409 already_member.
+	 * The server's refusals leave the code unspent: 404 not_found (every bad code, and an agent's); 409 already_member.
 	 * Refused, nothing sent: any key but an account token (a player's or an agent's code is RedeemJoin's, with no key),
 	 * a code with no text. The core's OWClient::AcceptJoin.
 	 */
