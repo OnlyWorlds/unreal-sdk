@@ -10,9 +10,9 @@
 // apply to these calls, as the Godot SDK's test_client_wire.gd ports them.
 //
 // The fixture is keel's published document as the Unity SDK's tools/refresh_wire.py reduces it, vendored byte for byte
-// from unity-sdk (Packages/com.onlyworlds.sdk/Tests/Editor/Fixtures/wire/keel-wire.json at 06e2dfd; fetched
-// 2026-12-05T09:48+01:00 from https://www.onlyworlds.com/api/v2/openapi.json): tests/data/keel-wire.json,
-// sha256 8ac1a01e62d8556f8035fdd3aa14f04ae46c3a8c91783b24488256b18518aa04, checked below. A trailing slash is ignored
+// from unity-sdk (Packages/com.onlyworlds.sdk/Tests/Editor/Fixtures/wire/keel-wire.json at 7eafa25; fetched
+// 2026-12-06T02:10+01:00 from https://www.onlyworlds.com/api/v2/openapi.json): tests/data/keel-wire.json,
+// sha256 1b8fbea199d5cceb32e2ea2a6825518dc872f1b43071cecdc309024dd5fdff03, checked below. A trailing slash is ignored
 // when matching (keel serves both spellings). Answer keys go one level down there: data[].name, world.id.
 
 #include "ow_test.h"
@@ -40,7 +40,7 @@ using owtest::P;
 
 namespace {
 
-const char* const WireSha256 = "8ac1a01e62d8556f8035fdd3aa14f04ae46c3a8c91783b24488256b18518aa04";
+const char* const WireSha256 = "1b8fbea199d5cceb32e2ea2a6825518dc872f1b43071cecdc309024dd5fdff03";
 const std::string Base = "https://example.test/api/v2";
 
 std::string WirePath() { return P().root + "/tests/data/keel-wire.json"; }
@@ -182,6 +182,29 @@ std::vector<std::string> Below(const std::vector<std::string>& keys, const std::
     return out;
 }
 std::vector<std::string> Top(const std::vector<std::string>& keys) { return Below(keys, ""); }
+
+// Every option of the backlinks at once (as npm's wire check drives it), so each query parameter is judged.
+OWBacklinksOptions BacklinksEveryOption() {
+    OWBacklinksOptions o;
+    o.source_type = "character";
+    o.field = "location";
+    o.fields = {"name"};
+    o.limit = 1;
+    o.cursor = "c";
+    o.view_as = "public";
+    return o;
+}
+
+// Each type's backlinks route in keel's document.
+std::vector<std::string> BacklinksRoutes() {
+    std::vector<std::string> out;
+    if (const OWJsonValue* paths = Wire().Find("paths"))
+        for (const std::string& k : paths->Keys()) {
+            const std::string end = "/{id}/backlinks";
+            if (k.size() > end.size() && k.compare(k.size() - end.size(), end.size(), end) == 0) out.push_back(k);
+        }
+    return out;
+}
 
 template <typename T>
 OWHandler<T> Ignore() {
@@ -368,6 +391,10 @@ const std::vector<OWRequest>& RecordAll() {
             fake->body = "{}";
             c->Get("character", "c1", {}, Ignore<OWJsonValue>());
             c->Get("character", "c1", get, Ignore<OWJsonValue>());
+            // What links to an element, bare and with every option, so each query parameter is checked.
+            fake->body = "{\"data\":[],\"has_more\":false}";
+            c->Backlinks("location", "l1", {}, Ignore<OWBacklinks>());
+            c->Backlinks("location", "l1", BacklinksEveryOption(), Ignore<OWBacklinks>());
             fake->body = "{\"changes\":[],\"has_more\":false,\"head\":0,\"cursor\":\"0\"}";
             c->Changes(feed, Ignore<OWChangesPage>());
             fake->headers = {{"etag", "W/\"0:-\""}};
@@ -393,6 +420,7 @@ const std::vector<OWRequest>& RecordAll() {
             OWListOptions parent;
             parent.filter = {{"parent_location", "p1"}};
             c->List("location", parent, Ignore<OWPage>());
+            c->Backlinks("location", "l1", BacklinksEveryOption(), Ignore<OWBacklinks>());
             Writes(*c, *fake);     // refused, nothing sent: neither writes
             Proposals(*c, *fake);  // refused, nothing sent: neither proposes nor reads the queue
             Files(*c, *fake);      // refused, nothing sent: neither asks for a ticket nor reads a file
@@ -420,9 +448,9 @@ const std::vector<OWRequest>& RecordAll() {
 OW_TEST(client_wire_the_fixture_is_the_vendored_bytes) {
     OWBytes bytes;
     t.Ok(OWFiles::Read(WirePath(), bytes), "tests/data/keel-wire.json is there");
-    t.Eq(owtest::Sha256Hex(bytes.data(), bytes.size()), WireSha256, "unity-sdk 06e2dfd's copy, byte for byte");
+    t.Eq(owtest::Sha256Hex(bytes.data(), bytes.size()), WireSha256, "unity-sdk 7eafa25's copy, byte for byte");
     const OWJsonValue* fetched = Wire().Find("fetched");
-    t.Eq(fetched ? fetched->Text() : "", "2026-12-05T09:48+01:00", "");
+    t.Eq(fetched ? fetched->Text() : "", "2026-12-06T02:10+01:00", "");
     const OWJsonValue* paths = Wire().Find("paths");
     t.Ok(paths && paths->Size() > 300, "the document read whole");
 }
@@ -555,10 +583,10 @@ OW_TEST(client_wire_every_body_key_is_one_keel_declares) {
 OW_TEST(client_wire_the_recording_covers_every_read_and_write) {
     // An empty recording would pass the checks above with nothing checked.
     const std::vector<OWRequest>& calls = Record();
-    t.Eq(calls.size(), size_t(4 * (12 + 7 + 9 + 10) + 8 + 5 + 3),
-         "12 reads, 7 writes, 9 proposal calls and 10 image and file calls on each world key (ListAll one page), 8 "
-         "reads on an account token, 5 on no key (its roster and feed refused); neither writes, proposes nor asks for "
-         "a ticket; the keyless preview and redeem, and a person's join on an account token");
+    t.Eq(calls.size(), size_t(4 * (14 + 7 + 9 + 10) + 9 + 6 + 3),
+         "14 reads (two backlinks), 7 writes, 9 proposal calls and 10 image and file calls on each world key (ListAll "
+         "one page), 9 reads on an account token, 6 on no key (its roster and feed refused); neither writes, proposes "
+         "nor asks for a ticket; the keyless preview and redeem, and a person's join on an account token");
     std::set<std::string> paths;
     size_t world = 0, agent_pin_reads = 0;
     bool tag = false, pin = false, bearer = false, head = false, after = false;
@@ -585,13 +613,14 @@ OW_TEST(client_wire_the_recording_covers_every_read_and_write) {
                           "POST /api/v2/media/ticket", "POST /api/v2/media/remove-ticket",
                           "GET /api/v2/character/c1/files", "GET /api/v2/world/files",
                           "POST /api/v2/character/c1/files",
-                          "GET /api/v2/character/c1/files/f1/download", "DELETE /api/v2/character/c1/files/f1"})
+                          "GET /api/v2/character/c1/files/f1/download", "DELETE /api/v2/character/c1/files/f1",
+                          "GET /api/v2/location/l1/backlinks"})
         t.Ok(paths.count(p) == 1, std::string(p) + " is recorded");
     for (const char* h : {"If-Match", "Idempotency-Key", "X-OW-Client", "X-OW-Agent", "Content-Type"})
         t.Ok(std::any_of(calls.begin(), calls.end(), [&](const OWRequest& c) { return c.Header(h) != nullptr; }),
              std::string(h) + " is recorded");
     t.Eq(agent_pin_reads, size_t(1), "the agent seat reads too (its /me alone with the PIN)");
-    t.Eq(world, size_t(11), "the world reads of an account token (its roster and feed among them) and of no key");
+    t.Eq(world, size_t(13), "the world reads of an account token (its roster and feed among them) and of no key");
     t.Ok(tag, "a tip read with a tag is recorded");
     t.Ok(pin, "a PIN is recorded");
     t.Ok(bearer, "a Bearer is recorded");
@@ -640,6 +669,77 @@ OW_TEST(client_wire_every_field_an_element_reader_reads_is_one_keel_serves) {
         for (const std::string& k : OWPage::Keys())
             t.Ok(Has(page, k), "OWPage reads " + k + ", which GET /" + type + "/ serves");
     }
+}
+
+OW_TEST(client_wire_the_backlinks_options_send_every_query_parameter_keel_declares_world_from_an_account_token_or_no_key) {
+    // The six options are every key keel's document declares on the backlinks of each of the 22 types, but world: an
+    // account token's or a keyless reader's world, sent beside them from those clients with a world, as the TypeScript
+    // SDK's backlinks() sends it (4.235.0); a world key reads its own world and sends none. A key keel adds there fails
+    // here: add it to OWBacklinksOptions.
+    std::vector<std::string> routes = BacklinksRoutes();
+    t.Eq(routes.size(), size_t(22), "keel serves the backlinks of each of the 22 types");
+    const OWJsonValue* op = Op("/api/v2/location/{id}/backlinks", "GET");
+    std::vector<std::string> declared = Strings(op ? op->Find("query") : nullptr);
+    std::sort(declared.begin(), declared.end());
+    for (const std::string& r : routes) {
+        const OWJsonValue* o = Op(r, "GET");
+        std::vector<std::string> q = Strings(o ? o->Find("query") : nullptr);
+        std::sort(q.begin(), q.end());
+        t.Eq(Joined(q), Joined(declared), r);
+    }
+    t.Ok(Has(declared, "world"), "keel declares world= on the backlinks");
+    auto fake = std::make_shared<FakeTransport>();
+    fake->body = "{\"data\":[],\"has_more\":false}";
+    for (auto [key, world] : std::vector<std::pair<std::string, std::optional<std::string>>>{
+             {"ow_w_test", std::nullopt}, {"ow_a_test", "w1"}, {"", "w1"}}) {
+        OWClientConfig config;
+        config.api_key = key;
+        config.world = world;
+        config.base_url = Base;
+        config.transport = fake;
+        OWClient(std::move(config)).Backlinks("location", "l1", BacklinksEveryOption(), Ignore<OWBacklinks>());
+    }
+    std::vector<std::vector<std::string>> sent;
+    for (const OWRequest& r : fake->calls) {
+        std::vector<std::string> names;
+        std::string q = r.url.substr(r.url.find('?') + 1);
+        size_t at = 0;
+        while (true) {
+            size_t amp = q.find('&', at);
+            std::string pair = q.substr(at, amp == std::string::npos ? std::string::npos : amp - at);
+            names.push_back(pair.substr(0, pair.find('=')));
+            if (amp == std::string::npos) break;
+            at = amp + 1;
+        }
+        sent.push_back(names);
+    }
+    t.Eq(sent.size(), size_t(3), "three requests");
+    if (sent.size() != 3) return;
+    t.Eq(Joined(sent[0]), std::string("source_type, field, fields, limit, cursor, as"),
+         "a world key, in the TypeScript SDK's order");
+    for (size_t i : {size_t(1), size_t(2)}) {
+        std::sort(sent[i].begin(), sent[i].end());
+        t.Eq(Joined(sent[i]), Joined(declared), "with a world (" + std::to_string(i) + ")");
+    }
+}
+
+OW_TEST(client_wire_the_backlinks_page_reads_every_key_keel_serves_and_no_other) {
+    // A page's keys and a row's, held to each type's route both ways, as npm's wire check holds OwBacklinks and
+    // OwBacklinkRow (4.235.0): a key keel adds, or one the client renames, fails here.
+    std::vector<std::string> page = OWBacklinks::Keys();
+    std::vector<std::string> row = OWBacklinkRow::Keys();
+    std::sort(page.begin(), page.end());
+    std::sort(row.begin(), row.end());
+    for (const std::string& r : BacklinksRoutes()) {
+        std::vector<std::string> served = Response(r, "GET");
+        std::vector<std::string> top = Top(served);
+        std::vector<std::string> rows = Below(served, "data[].");
+        std::sort(top.begin(), top.end());
+        std::sort(rows.begin(), rows.end());
+        t.Eq(Joined(page), Joined(top), r + ": OWBacklinks reads every key of the page, and only those");
+        t.Eq(Joined(row), Joined(rows), r + ": OWBacklinkRow reads every key of a row, and only those");
+    }
+    t.Eq(Joined(OWBacklinkCount::Keys()), std::string("elements, fields"), "a count, as npm's OwBacklinkCount types it");
 }
 
 OW_TEST(client_wire_the_changes_page_reads_what_keel_serves_and_every_key_of_a_row) {

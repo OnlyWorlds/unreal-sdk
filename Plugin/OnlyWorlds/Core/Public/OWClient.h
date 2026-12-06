@@ -94,7 +94,7 @@ struct OWClientConfig {
     // The PIN (or an agent seat's ow_s_ secret): sent only where keel checks it, GET /me among the reads, and on every
     // request of a legacy key. An account token never sends it. Empty for none.
     std::string api_pin;
-    // A world's id, for an account token or no key: List, ListAll, Get and GetWorld then read that world, sending
+    // A world's id, for an account token or no key: List, ListAll, Get, GetWorld and Backlinks then read that world, sending
     // world=<id>, and an account token's Members, Changes and ChangesHead its roster and its feed. Given with a world
     // key, or empty or white space, it is refused when the client is built. Absent by default.
     std::optional<std::string> world;
@@ -233,6 +233,64 @@ struct OWGetOptions {
     std::vector<std::string> expand;
     std::vector<std::string> fields;
     std::string view_as;
+};
+
+// The backlinks' options, each sent only when given, in this order: source_type, field, fields (joined by commas),
+// limit, cursor, as. Mirrors the TypeScript SDK's `OwBacklinksQuery` (4.235.0).
+struct OWBacklinksOptions {
+    // Only the elements of this type; a type that holds no link to the element's type is a 422 (param source_type).
+    std::string source_type;
+    // With source_type only: one of that type's link fields (a Pin's `element` included).
+    std::string field;
+    // With source_type only: keys of that type's body to add to each row (into OWBacklinkRow::extra).
+    std::vector<std::string> fields;
+    std::optional<int64_t> limit;  // the page size by default; the server clamps it to 1 to 1000
+    std::string cursor;            // the previous page's next_cursor, passed back as is
+    std::string view_as;           // view as, sent as `as`, as OWListOptions::view_as
+};
+
+// One element that links to the element asked about: a short head, never a whole body. Mirrors the TypeScript SDK's
+// `OwBacklinkRow` (4.235.0).
+struct OW_API OWBacklinkRow {
+    std::string id;
+    std::string type;  // the linking element's type slug
+    std::string name;
+    std::string supertype;
+    std::string subtype;
+    // The fields of this element, as this reader is served it, that carry the id: a link field's name, or `element`
+    // for a Pin's.
+    std::vector<std::string> via;
+    std::optional<bool> known_of;  // true for a known-of stub; absent where the row does not say
+    std::optional<bool> hidden;    // true when it carries the hidden mark; absent where the row does not say
+    // Every other key of the row, as served, an object: the marks that say what it is (x_review_proposed, x_record,
+    // x_room_of, x_charter_of) where it has them, and with OWBacklinksOptions::fields those keys of its body.
+    OWJsonValue extra = OWJsonValue::Object();
+
+    // The keys this reads from a row of keel's answer (held to keel's document both ways by the wire tests).
+    static const std::vector<std::string>& Keys();
+};
+
+// How many elements of one type link here, and how many through each of its link fields.
+struct OW_API OWBacklinkCount {
+    int64_t elements = 0;  // an element linking through two fields counts once here and once under each field
+    std::map<std::string, int64_t> fields;  // by link field name (a Pin's `element` included)
+
+    static const std::vector<std::string>& Keys();
+};
+
+// One page of what links to an element (OWClient::Backlinks): the elements this reader can read, of every type, that
+// name it in a link field or as a Pin's `element`. Types come in the registry's order, each type's elements by
+// change_seq, then id. Mirrors the TypeScript SDK's `OwBacklinks` (4.235.0).
+struct OW_API OWBacklinks {
+    std::vector<OWBacklinkRow> data;
+    bool has_more = false;
+    // Pass it back as OWBacklinksOptions::cursor, with the same source_type and field, for the next page; "" on the last.
+    std::string next_cursor;
+    // First page only, else absent: every type that can link here (or the one source_type names), zeros included.
+    std::optional<std::map<std::string, OWBacklinkCount>> counts;
+    std::optional<int64_t> total;  // first page only, else absent: how many elements link here, all pages
+
+    static const std::vector<std::string>& Keys();
 };
 
 // A change feed page's options. Mirrors the TypeScript SDK's `changes` options.
@@ -381,6 +439,14 @@ public:
     // GET /{type}/{id}/: one element's body as served (OWGetOptions says what is sent). On a client with a world set it
     // reads that world. Mirrors the TypeScript SDK's `get`.
     void Get(const std::string& type, const std::string& id, const OWGetOptions& options, OWHandler<OWJsonValue> done);
+    // GET /{type}/{id}/backlinks: one page of what links to an element (OWBacklinksOptions says what is sent): the
+    // elements this reader can read, of every type, that name it in a link field or as a Pin's `element`, each a short
+    // row with `via`, the fields that carry the id; the first page adds counts and total. The type and the id are each
+    // one path segment, else refused, nothing sent. On a client with a world set it reads that world, world=<id> after
+    // the options, as List does. An id kept in an extension key or in text is not found. Mirrors the TypeScript SDK's
+    // `backlinks` (4.235.0).
+    void Backlinks(const std::string& type, const std::string& id, const OWBacklinksOptions& options,
+                   OWHandler<OWBacklinks> done);
 
     // GET /changes/: one page of the world's change feed: since, limit (the page size, at most 1000), after. A 409
     // resync_required (IsResyncRequired) drops the tip read's tag, so the next ChangesHead is a full one. A world key

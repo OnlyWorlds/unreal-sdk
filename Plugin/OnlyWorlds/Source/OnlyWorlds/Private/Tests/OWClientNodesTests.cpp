@@ -170,6 +170,12 @@ namespace
 		return N;
 	}
 	UOWClientNode* MakeHead(const FOWClientConfig& C, UOWClientNodesProbe* P) { UOWClientChanges* N = UOWClientChanges::ReadChangesHead(C); P->Watch(N); return N; }
+	UOWClientNode* MakeBacklinks(const FOWClientConfig& C, UOWClientNodesProbe* P)
+	{
+		UOWClientBacklinks* N = UOWClientBacklinks::ReadBacklinks(C, TEXT("location"), TEXT("l1"), FOWBacklinksOptions());
+		P->Watch(N);
+		return N;
+	}
 
 	// -- the hand-made world, for the members text ------------------------------------------------------------------------
 
@@ -264,6 +270,12 @@ bool FOWClientNodesRequestsTest::RunTest(const FString& Parameters)
 			{ TEXT("/changes/?head=true|API-Key=ow_w_test"), TEXT("/changes/?head=true|API-Key=ow_r_test"),
 			  TEXT("/changes/?head=true|API-Key=0000000001; API-Pin=1234"),
 			  TEXT("/changes/?head=true&world=w1|Authorization=Bearer ow_a_test"), nullptr, nullptr, nullptr } },
+		// A world read, as the list is (the TypeScript SDK 4.235.0's world-reads vector).
+		{ TEXT("ReadBacklinks"), &MakeBacklinks, R"({"data": [], "has_more": false})",
+			{ TEXT("/location/l1/backlinks?limit=100|API-Key=ow_w_test"), TEXT("/location/l1/backlinks?limit=100|API-Key=ow_r_test"),
+			  TEXT("/location/l1/backlinks?limit=100|API-Key=0000000001; API-Pin=1234"),
+			  TEXT("/location/l1/backlinks?limit=100&world=w1|Authorization=Bearer ow_a_test"), nullptr,
+			  TEXT("/location/l1/backlinks?limit=100&world=w1|"), nullptr } },
 	};
 
 	int32 Sent = 0, Refused = 0;
@@ -302,8 +314,101 @@ bool FOWClientNodesRequestsTest::RunTest(const FString& Parameters)
 		}
 	}
 	AddInfo(FString::Printf(TEXT("REQUESTS %d node calls: %d sent as the core sends them, %d refused before sending"), Sent + Refused, Sent, Refused));
-	TestEqual(TEXT("the matrix: sent"), Sent, 42);
-	TestEqual(TEXT("the matrix: refused"), Refused, 21);
+	TestEqual(TEXT("the matrix: sent"), Sent, 47);
+	TestEqual(TEXT("the matrix: refused"), Refused, 23);
+	return true;
+}
+
+// -- what links to an element: its options and its page ---------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FOWClientNodesBacklinksTest, "OnlyWorlds.Client.Nodes.Backlinks", OWTestFlags)
+bool FOWClientNodesBacklinksTest::RunTest(const FString& Parameters)
+{
+	// Every option, sent in the TypeScript SDK's order (4.235.0), Fields joined by commas.
+	{
+		FOWBacklinksOptions O;
+		O.ViewAs = TEXT("public");
+		O.Cursor = TEXT("c 2");
+		O.Limit = 7;
+		O.Fields = { TEXT("name"), TEXT("birthplace") };
+		O.Field = TEXT("location");
+		O.SourceType = TEXT("character");
+		auto Run = std::make_shared<FRun>();
+		Run->Fake->Fallback = Ok(R"({"data": [], "has_more": false})");
+		UOWClientBacklinks* Node = UOWClientBacklinks::ReadBacklinks(ReadKey(), TEXT("location"), TEXT("l1"), O);
+		Run->Probe->Watch(Node);
+		Run->Node = Node;
+		Node->SetTransport(Run->Fake);
+		Node->Activate();
+		if (TestEqual(TEXT("every option: one request"), static_cast<int32>(Run->Fake->Sent.size()), 1))
+		{
+			TestEqual(TEXT("every option, in order"), Shown(Run->Fake->Sent[0]),
+				FString(TEXT("/location/l1/backlinks?source_type=character&field=location&fields=name%2Cbirthplace&limit=7&cursor=c%202&as=public|API-Key=ow_r_test")));
+		}
+	}
+
+	// The first page: its rows, their marks, the counts (by type word) and the total.
+	{
+		auto Run = std::make_shared<FRun>();
+		Run->Fake->Fallback = Ok(R"({"data": [{"id": "c1", "type": "character", "name": "Mira", "supertype": "ferrywoman",
+			"subtype": "", "via": ["location", "birthplace"], "known_of": true, "x_record": "ledger", "birthplace": "l1"},
+			{"id": "p1", "type": "pin", "name": "Ostvik", "supertype": "", "subtype": "", "via": ["element"], "hidden": true}],
+			"has_more": true, "next_cursor": "n1", "counts": {"pin": {"elements": 1, "fields": {"element": 1}},
+			"character": {"elements": 1, "fields": {"location": 1, "birthplace": 1}}, "event": {"elements": 0, "fields": {}}},
+			"total": 2})");
+		Start(&MakeBacklinks, ReadKey(), Run);
+		const FOWBacklinks& L = Run->Probe->Links;
+		TestEqual(TEXT("ReadBacklinks: OnSuccess once"), Run->Probe->Successes, 1);
+		if (TestEqual(TEXT("two rows"), L.Rows.Num(), 2))
+		{
+			TestEqual(TEXT("a row's id"), L.Rows[0].Id, FString(TEXT("c1")));
+			TestEqual(TEXT("a row's type"), L.Rows[0].Type, FString(TEXT("character")));
+			TestEqual(TEXT("a row's supertype"), L.Rows[0].Supertype, FString(TEXT("ferrywoman")));
+			TestEqual(TEXT("its via"), FString::Join(L.Rows[0].Via, TEXT(",")), FString(TEXT("location,birthplace")));
+			TestTrue(TEXT("a known-of stub"), L.Rows[0].bKnownOf);
+			TestFalse(TEXT("not hidden where the row does not say"), L.Rows[0].bHidden);
+			TestTrue(TEXT("a mark and a key asked for, kept, got ") + L.Rows[0].ExtraJson,
+				SameJson(L.Rows[0].ExtraJson, R"({"x_record": "ledger", "birthplace": "l1"})"));
+			TestTrue(TEXT("a Pin's row, hidden"), L.Rows[1].bHidden);
+			TestTrue(TEXT("a row with no other key: {}"), SameJson(L.Rows[1].ExtraJson, "{}"));
+		}
+		TestTrue(TEXT("more follow"), L.bHasMore);
+		TestEqual(TEXT("the cursor"), L.NextCursor, FString(TEXT("n1")));
+		TestTrue(TEXT("counts on the first page"), L.bHasCounts);
+		if (TestEqual(TEXT("every type, zeros included"), L.Counts.Num(), 3))
+		{
+			TestEqual(TEXT("by type word"), L.Counts[0].Type + TEXT(",") + L.Counts[1].Type + TEXT(",") + L.Counts[2].Type,
+				FString(TEXT("character,event,pin")));
+			TestEqual(TEXT("a type's elements"), L.Counts[0].Elements, int64(1));
+			const int64* Birthplace = L.Counts[0].Fields.Find(TEXT("birthplace"));
+			TestTrue(TEXT("a field's count"), Birthplace && *Birthplace == 1);
+			TestEqual(TEXT("zeros included"), L.Counts[1].Elements, int64(0));
+		}
+		TestTrue(TEXT("a total"), L.bHasTotal && L.Total == 2);
+	}
+
+	// A later page: no counts, no total.
+	{
+		auto Run = std::make_shared<FRun>();
+		Run->Fake->Fallback = Ok(R"({"data": [], "has_more": false, "next_cursor": null})");
+		Start(&MakeBacklinks, ReadKey(), Run);
+		TestFalse(TEXT("a later page: no counts"), Run->Probe->Links.bHasCounts);
+		TestFalse(TEXT("a later page: no total"), Run->Probe->Links.bHasTotal);
+		TestEqual(TEXT("a later page: no cursor"), Run->Probe->Links.NextCursor, FString());
+	}
+
+	// An id that is not one path segment: refused by the core, OnFailure, nothing sent.
+	{
+		auto Run = std::make_shared<FRun>();
+		UOWClientBacklinks* Node = UOWClientBacklinks::ReadBacklinks(ReadKey(), TEXT("location"), TEXT("a/b"), FOWBacklinksOptions());
+		Run->Probe->Watch(Node);
+		Run->Node = Node;
+		Node->SetTransport(Run->Fake);
+		Node->Activate();
+		TestEqual(TEXT("a slash in the id: nothing sent"), static_cast<int32>(Run->Fake->Sent.size()), 0);
+		TestEqual(TEXT("a slash in the id: OnFailure once"), Run->Probe->Failures, 1);
+		TestTrue(TEXT("a slash in the id: a refusal"), Run->Probe->Error.Kind == EOWApiErrorKind::Refused);
+	}
 	return true;
 }
 

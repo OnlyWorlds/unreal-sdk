@@ -1,6 +1,6 @@
 #pragma once
 // The API client on Blueprints: one async node per call of the core's OWClient, each with OnSuccess and OnFailure.
-// The reads (Health, GetWorld, Me, Members, Get, List, ListAll, Changes, ChangesHead), the element writes (Create,
+// The reads (Health, GetWorld, Me, Members, Get, List, ListAll, Backlinks, Changes, ChangesHead), the element writes (Create,
 // Upsert, Patch, Delete, EditLinks, Bulk) and the proposed change (Propose, the two lists, AcceptProposal,
 // DeclineProposal, WithdrawProposal, and ReviewNewElement as two nodes, AcceptNewElement and DeclineNewElement). The core does the work: the credential rules, what a key may send at all
 // (refused here, nothing sent), the cursor walk, a write's body cleaned and its id minted, keel's error envelope.
@@ -324,6 +324,126 @@ struct ONLYWORLDS_API FOWChangesPage
 	bool bUnchanged = false;
 };
 
+/** What ReadBacklinks sends, each only when given, in this order: source_type, field, fields, limit, cursor, as. The core's OWBacklinksOptions. */
+USTRUCT(BlueprintType)
+struct ONLYWORLDS_API FOWBacklinksOptions
+{
+	GENERATED_BODY()
+
+	/** Only the elements of this type ("character"); a type that holds no link to the element's type is a 422. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	FString SourceType;
+
+	/** With SourceType only: one of that type's link fields (a Pin's element included). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	FString Field;
+
+	/** With SourceType only: keys of that type's body to add to each row (into its ExtraJson). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	TArray<FString> Fields;
+
+	/** The page's size; 0 or less: the config's PageSize. The server clamps it to 1 to 1000. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	int64 Limit = 0;
+
+	/** The previous page's NextCursor, passed back as is with the same SourceType and Field; "" for the first page. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	FString Cursor;
+
+	/** View as, sent as `as`, as FOWListOptions' ViewAs. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	FString ViewAs;
+};
+
+/** One element that links to the element asked about: a short head, never a whole body. The core's OWBacklinkRow. */
+USTRUCT(BlueprintType)
+struct ONLYWORLDS_API FOWBacklinkRow
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	FString Id;
+
+	/** The linking element's type word. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	FString Type;
+
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	FString Name;
+
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	FString Supertype;
+
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	FString Subtype;
+
+	/** The fields of this element, as this reader is served it, that carry the id: a link field's name, or element for a Pin's. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	TArray<FString> Via;
+
+	/** True when this reader is served the element as a known-of stub; false when the row says false or nothing. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	bool bKnownOf = false;
+
+	/** True when the element carries the hidden mark; false when the row says false or nothing. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	bool bHidden = false;
+
+	/** Every other key of the row as JSON text, an object ("{}" for none): the marks that say what it is (x_record, x_room_of, ...) and, with Fields, those keys of its body. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	FString ExtraJson;
+};
+
+/** How many elements of one type link here, and how many through each of its link fields. The core's OWBacklinkCount. */
+USTRUCT(BlueprintType)
+struct ONLYWORLDS_API FOWBacklinkCount
+{
+	GENERATED_BODY()
+
+	/** The type word ("character"). */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	FString Type;
+
+	/** An element linking through two fields counts once here and once under each field. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	int64 Elements = 0;
+
+	/** By link field name (a Pin's element included). */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	TMap<FString, int64> Fields;
+};
+
+/** One page of what links to an element. The core's OWBacklinks. */
+USTRUCT(BlueprintType)
+struct ONLYWORLDS_API FOWBacklinks
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	TArray<FOWBacklinkRow> Rows;
+
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	bool bHasMore = false;
+
+	/** Pass it back as the options' Cursor, with the same SourceType and Field, for the next page; "" on the last. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	FString NextCursor;
+
+	/** First page only (bHasCounts): every type that can link here (or the one SourceType names), zeros included, by type word in byte order. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	TArray<FOWBacklinkCount> Counts;
+
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	bool bHasCounts = false;
+
+	/** First page only (bHasTotal): how many elements link here, all pages. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	int64 Total = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	bool bHasTotal = false;
+};
+
 /** One element of a bulk write: its type's word and the element as JSON text. The core's OWBulkItem. */
 USTRUCT(BlueprintType)
 struct ONLYWORLDS_API FOWBulkItem
@@ -555,6 +675,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOWProposalPageAnswer, const FOWPro
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FOWPageAnswer, const TArray<FString>&, Elements, bool, bHasMore, const FString&, NextCursor, const FOWApiError&, Error);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOWElementsAnswer, const TArray<FString>&, Elements, const FOWApiError&, Error);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOWChangesAnswer, const FOWChangesPage&, Page, const FOWApiError&, Error);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOWBacklinksAnswer, const FOWBacklinks&, Page, const FOWApiError&, Error);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOWBulkAnswer, const FOWBulkResult&, Outcome, const FOWApiError&, Error);
 
 /**
@@ -727,6 +848,32 @@ private:
 	bool bHead = false;
 	FString SinceCursor;
 	FString AfterTime;
+};
+
+/** What links to an element, one page. A world read: on a config with World (an account token or no key) it reads that world, as ListElements does. */
+UCLASS()
+class ONLYWORLDS_API UOWClientBacklinks : public UOWClientNode
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(BlueprintAssignable, Category = "OnlyWorlds|Client")
+	FOWBacklinksAnswer OnSuccess;
+
+	UPROPERTY(BlueprintAssignable, Category = "OnlyWorlds|Client")
+	FOWBacklinksAnswer OnFailure;
+
+	/** GET /{type}/{id}/backlinks: the elements this reader can read, of every type, that name the element in a link field or as a Pin's element, each a short row with Via; the first page adds Counts and Total. Type a type word, Id one path segment, else refused. The core's Backlinks. */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client", meta = (BlueprintInternalUseOnly = "true", AutoCreateRefTerm = "Options"))
+	static UOWClientBacklinks* ReadBacklinks(const FOWClientConfig& Config, const FString& Type, const FString& Id,
+		const FOWBacklinksOptions& Options);
+
+	virtual void Activate() override;
+
+private:
+	FString ElementType;
+	FString ElementId;
+	FOWBacklinksOptions LinkOptions;
 };
 
 /**

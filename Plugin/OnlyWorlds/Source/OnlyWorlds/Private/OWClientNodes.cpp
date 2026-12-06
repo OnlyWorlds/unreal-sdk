@@ -111,6 +111,52 @@ namespace
 		return Out;
 	}
 
+	OnlyWorlds::OWBacklinksOptions BacklinksOptionsOf(const FOWBacklinksOptions& O)
+	{
+		OnlyWorlds::OWBacklinksOptions Out;
+		Out.source_type = Utf8(O.SourceType);
+		Out.field = Utf8(O.Field);
+		Out.fields = Utf8s(O.Fields);
+		if (O.Limit > 0) Out.limit = O.Limit;
+		Out.cursor = Utf8(O.Cursor);
+		Out.view_as = Utf8(O.ViewAs);
+		return Out;
+	}
+
+	FOWBacklinks BacklinksOf(const OnlyWorlds::OWBacklinks& P)
+	{
+		FOWBacklinks Out;
+		for (const OnlyWorlds::OWBacklinkRow& R : P.data)
+		{
+			FOWBacklinkRow& Row = Out.Rows.AddDefaulted_GetRef();
+			Row.Id = Str(R.id);
+			Row.Type = Str(R.type);
+			Row.Name = Str(R.name);
+			Row.Supertype = Str(R.supertype);
+			Row.Subtype = Str(R.subtype);
+			for (const std::string& V : R.via) Row.Via.Add(Str(V));
+			Row.bKnownOf = R.known_of.value_or(false);
+			Row.bHidden = R.hidden.value_or(false);
+			Row.ExtraJson = JsonText(R.extra);
+		}
+		Out.bHasMore = P.has_more;
+		Out.NextCursor = Str(P.next_cursor);
+		Out.bHasCounts = P.counts.has_value();
+		if (P.counts)
+		{
+			for (const auto& [Type, C] : *P.counts)
+			{
+				FOWBacklinkCount& Count = Out.Counts.AddDefaulted_GetRef();
+				Count.Type = Str(Type);
+				Count.Elements = C.elements;
+				for (const auto& [Field, N] : C.fields) Count.Fields.Add(Str(Field), N);
+			}
+		}
+		Out.bHasTotal = P.total.has_value();
+		Out.Total = P.total.value_or(0);
+		return Out;
+	}
+
 	// A JSON value as text, or "" for none (a null fields or base).
 	FString JsonOrEmpty(const OWJsonValue& Value)
 	{
@@ -466,6 +512,35 @@ void UOWClientChanges::Answer(OnlyWorlds::OWReply<OnlyWorlds::OWChangesPage> Rep
 	if (Reply.Ok()) OnSuccess.Broadcast(PageOf(Reply.value), FOWApiError());
 	else OnFailure.Broadcast(FOWChangesPage(), ErrorOf(*Reply.error));
 	Release();
+}
+
+// -- UOWClientBacklinks -----------------------------------------------------------------------------------------------
+
+UOWClientBacklinks* UOWClientBacklinks::ReadBacklinks(const FOWClientConfig& Config, const FString& Type, const FString& Id,
+	const FOWBacklinksOptions& Options)
+{
+	UOWClientBacklinks* Node = NewObject<UOWClientBacklinks>();
+	Node->Settings = Config;
+	Node->ElementType = Type;
+	Node->ElementId = Id;
+	Node->LinkOptions = Options;
+	return Node;
+}
+
+void UOWClientBacklinks::Activate()
+{
+	OnlyWorlds::OWClient* C = Begin();
+	if (!C) return;
+	TWeakObjectPtr<UOWClientBacklinks> Self(this);
+	C->Backlinks(Utf8(ElementType), Utf8(ElementId), BacklinksOptionsOf(LinkOptions),
+		[Self](OnlyWorlds::OWReply<OnlyWorlds::OWBacklinks> Reply)
+		{
+			UOWClientBacklinks* Node = Self.Get();
+			if (!Node || !Node->Answering()) return;
+			if (Reply.Ok()) Node->OnSuccess.Broadcast(BacklinksOf(Reply.value), FOWApiError());
+			else Node->OnFailure.Broadcast(FOWBacklinks(), ErrorOf(*Reply.error));
+			Node->Release();
+		});
 }
 
 // -- UOWClientWrite ---------------------------------------------------------------------------------------------------
