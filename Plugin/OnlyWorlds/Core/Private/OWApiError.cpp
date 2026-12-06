@@ -200,10 +200,10 @@ std::optional<OWLinkTarget> OWApiError::LinkTarget() const {
     if (status != 400 || code != "invalid_link" || raw_body.empty()) return std::nullopt;
     OWJsonParseResult parsed = OWJson::Parse(raw_body);
     const OWJsonValue* inner = parsed.ok ? parsed.value.Find("error") : nullptr;
-    const OWJsonValue* type = inner && inner->IsObject() ? inner->Find("target_type") : nullptr;
-    const OWJsonValue* id = inner && inner->IsObject() ? inner->Find("target_id") : nullptr;
-    if (!type || !type->IsString() || !id || !id->IsString()) return std::nullopt;
-    return OWLinkTarget{type->Text(), id->Text()};
+    const OWJsonValue* targetType = inner && inner->IsObject() ? inner->Find("target_type") : nullptr;
+    const OWJsonValue* targetId = inner && inner->IsObject() ? inner->Find("target_id") : nullptr;
+    if (!targetType || !targetType->IsString() || !targetId || !targetId->IsString()) return std::nullopt;
+    return OWLinkTarget{targetType->Text(), targetId->Text()};
 }
 bool OWApiError::IsElementTooLarge() const { return Limit().value_or("") == "element_bytes"; }
 bool OWApiError::IsElementTooManyLinks() const { return Limit().value_or("") == "element_link_ids"; }
