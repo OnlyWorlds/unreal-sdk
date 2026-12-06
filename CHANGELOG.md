@@ -4,19 +4,27 @@ Notable changes to the OnlyWorlds SDK for Unreal. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Where it stands.** 0.19.0 is the latest release. `onlyworlds-unreal-0.19.0.zip`, on the repository's Releases page,
+**Where it stands.** 0.20.0 is the latest release. `onlyworlds-unreal-0.20.0.zip`, on the repository's Releases page,
 holds the plugin folder to drop into a project's `Plugins/`, as source the project compiles; the [README](README.md)
 has the install and a first run. What a game can do with it: open a world on disk (a world folder, an `.owworld`
 file, or the one-file export onlyworlds.com hands a world's owner) and read its elements of all 22 types as Blueprint structs; read and write a world over the onlyworlds.com API
 from Blueprint nodes, which answer JSON text, and from C++; let a player sign in with their OnlyWorlds account and
 read their own worlds; hold a world from the API and keep it current by the change feed; open an `ow://` link clicked
-outside the game inside it while it runs; let a player join a world by an invite link, on Blueprints too; propose changes the world's owner accepts or declines in the game; set an element's image and attach files to it; and read a world it holds without a
+outside the game inside it while it runs; let a player join a world by an invite link, on Blueprints too; propose changes the world's owner accepts or declines in the game; set an element's image and attach files to it; ask what links to an element; tell a world's own fields from the keys the server adds; and read a world it holds without a
 server (as a graph, as
 map geometry, by its own calendar, as one reader may see it), each reader giving the same answers as the other
 OnlyWorlds SDKs on a shared set of test cases. Built and tested on Unreal Engine 5.8, Win64. The entries below are in
 the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
+
+## [0.20.0] - 2026-12-06
+
+A minor release because it adds public API (below). A game can ask what links to an element (`OWClient::Backlinks`
+and its Blueprint node), and whether a key in an element body is one of the world's own fields
+(`OWFields::IsOwnField`, with the server's keys and the extension prefixes as data, in the C++ core). The plugin
+follows serial 153 of the standard, and folder exports stamp format 0.3.27. `OWMessage::ThreadOf` lists messages
+only, and public text names the server as a reader meets it. Parity with the TypeScript SDK 4.236.0.
 
 ### Added
 
