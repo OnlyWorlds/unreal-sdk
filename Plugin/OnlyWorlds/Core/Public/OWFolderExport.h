@@ -70,10 +70,11 @@ struct OW_API OWFolderExportOptions {
 
 namespace OWFolderExport {
 
-// The folder format version an export declares in world.json: the dist's folder check's FORMAT_VERSION. 0.3.26
-// (schema-dist serial 150) is the writers' naming rules: an id checked as <id>.json whatever its name, the tail in code
-// points.
-extern OW_API const char* const FormatVersion;  // "0.3.26"
+// The folder format version an export declares in world.json: the dist's folder check's FORMAT_VERSION, held to it by
+// a test. 0.3.26 (schema-dist serial 150) is the writers' naming rules: an id checked as <id>.json whatever its name,
+// the tail in code points. 0.3.27 (serial 153) says which keys of a body are the world's own fields, a reading rule
+// (OWFields::IsOwnField); it changes no writer's bytes.
+extern OW_API const char* const FormatVersion;  // "0.3.27"
 // The name this plugin's releases publish under (onlyworlds-unreal-X.Y.Z.zip): the producer line's tool.
 extern OW_API const char* const ProducerTool;  // "onlyworlds-unreal"
 // This plugin's version, as OnlyWorlds.uplugin's VersionName says (a test holds the two equal): the producer's version.

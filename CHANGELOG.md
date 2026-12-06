@@ -67,8 +67,8 @@ the detail a maintainer needs; the history before this file is in the git log.
 - Schema pin to `v0.34.1-dist.153` (`dd42da2`); canonical 00.34.01 unchanged. No field or type moved, so the
   generated files change only in their header lines. The serial publishes `server_fields.json`, the keys the server
   adds to an element it serves, and the cases for which keys of an element's body are the world's own fields (folder
-  format 0.3.27, a reading rule). Folder exports still stamp `format_version` 0.3.26, as the Python and TypeScript
-  writers do.
+  format 0.3.27, a reading rule). Folder exports now stamp `format_version` 0.3.27, as the Python package does from
+  0.164.0; nothing else a writer writes changed, and a test holds the stamp to the pinned folder check's.
 
 ## [0.19.0] - 2026-12-03
 
