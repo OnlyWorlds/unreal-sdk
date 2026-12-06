@@ -5,7 +5,7 @@
     "X-Session-Token",
     "Authorization"
   ],
-  "document_sha256": "2ca328008e75d73035285b3c14f7ca93b4924b06e87ee8a7b2e57f25d8b31bb4",
+  "document_sha256": "6c819f2e4bbd10d93e96e7e7946d22b55858aa29025a343e2321947dd7ba5c35",
   "error_codes": {
     "already_member": 409,
     "already_reported": 409,
@@ -97,7 +97,7 @@
     "write_not_granted": 403,
     "wrong_audience": 401
   },
-  "fetched": "2026-12-05T09:48+01:00",
+  "fetched": "2026-12-06T02:10+01:00",
   "openapi_version": "2.0",
   "paths": {
     "/api/v2/ability": {
@@ -473,6 +473,35 @@
           "tradition",
           "type",
           "updated_at"
+        ]
+      }
+    },
+    "/api/v2/ability/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
         ]
       }
     },
@@ -2501,6 +2530,35 @@
         ]
       }
     },
+    "/api/v2/character/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
+        ]
+      }
+    },
     "/api/v2/character/{id}/context": {
       "GET": {
         "header": [],
@@ -3294,6 +3352,35 @@
         ]
       }
     },
+    "/api/v2/collective/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
+        ]
+      }
+    },
     "/api/v2/collective/{id}/files": {
       "GET": {
         "header": [],
@@ -4071,6 +4158,35 @@
         ]
       }
     },
+    "/api/v2/construct/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
+        ]
+      }
+    },
     "/api/v2/construct/{id}/files": {
       "GET": {
         "header": [],
@@ -4779,6 +4895,35 @@
           "updated_at",
           "weight",
           "zone"
+        ]
+      }
+    },
+    "/api/v2/creature/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
         ]
       }
     },
@@ -5519,6 +5664,35 @@
         ]
       }
     },
+    "/api/v2/event/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
+        ]
+      }
+    },
     "/api/v2/event/{id}/files": {
       "GET": {
         "header": [],
@@ -6166,6 +6340,35 @@
           "traits",
           "type",
           "updated_at"
+        ]
+      }
+    },
+    "/api/v2/family/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
         ]
       }
     },
@@ -6833,6 +7036,35 @@
           "type",
           "updated_at",
           "zones"
+        ]
+      }
+    },
+    "/api/v2/institution/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
         ]
       }
     },
@@ -7536,6 +7768,35 @@
         ]
       }
     },
+    "/api/v2/language/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
+        ]
+      }
+    },
     "/api/v2/language/{id}/files": {
       "GET": {
         "header": [],
@@ -8162,6 +8423,35 @@
           "type",
           "updated_at",
           "zones"
+        ]
+      }
+    },
+    "/api/v2/law/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
         ]
       }
     },
@@ -9072,6 +9362,35 @@
         ]
       }
     },
+    "/api/v2/location/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
+        ]
+      }
+    },
     "/api/v2/location/{id}/files": {
       "GET": {
         "header": [],
@@ -9689,6 +10008,35 @@
         ]
       }
     },
+    "/api/v2/map/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
+        ]
+      }
+    },
     "/api/v2/map/{id}/files": {
       "GET": {
         "header": [],
@@ -10269,6 +10617,35 @@
           "y",
           "z",
           "zone"
+        ]
+      }
+    },
+    "/api/v2/marker/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
         ]
       }
     },
@@ -11236,6 +11613,35 @@
         ]
       }
     },
+    "/api/v2/narrative/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
+        ]
+      }
+    },
     "/api/v2/narrative/{id}/files": {
       "GET": {
         "header": [],
@@ -11914,6 +12320,35 @@
         ]
       }
     },
+    "/api/v2/object/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
+        ]
+      }
+    },
     "/api/v2/object/{id}/files": {
       "GET": {
         "header": [],
@@ -12539,6 +12974,35 @@
         ]
       }
     },
+    "/api/v2/phenomenon/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
+        ]
+      }
+    },
     "/api/v2/phenomenon/{id}/files": {
       "GET": {
         "header": [],
@@ -13122,6 +13586,35 @@
           "x",
           "y",
           "z"
+        ]
+      }
+    },
+    "/api/v2/pin/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
         ]
       }
     },
@@ -13868,6 +14361,35 @@
         ]
       }
     },
+    "/api/v2/relation/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
+        ]
+      }
+    },
     "/api/v2/relation/{id}/files": {
       "GET": {
         "header": [],
@@ -14587,6 +15109,35 @@
           "updated_at",
           "weight",
           "zones"
+        ]
+      }
+    },
+    "/api/v2/species/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
         ]
       }
     },
@@ -15347,6 +15898,35 @@
         ]
       }
     },
+    "/api/v2/title/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
+        ]
+      }
+    },
     "/api/v2/title/{id}/files": {
       "GET": {
         "header": [],
@@ -16015,6 +16595,35 @@
           "supertype",
           "type",
           "updated_at"
+        ]
+      }
+    },
+    "/api/v2/trait/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
         ]
       }
     },
@@ -16845,6 +17454,35 @@
           "titles",
           "type",
           "updated_at"
+        ]
+      }
+    },
+    "/api/v2/zone/{id}/backlinks": {
+      "GET": {
+        "header": [],
+        "query": [
+          "as",
+          "cursor",
+          "field",
+          "fields",
+          "limit",
+          "source_type",
+          "world"
+        ],
+        "response": [
+          "counts",
+          "data",
+          "data[].hidden",
+          "data[].id",
+          "data[].known_of",
+          "data[].name",
+          "data[].subtype",
+          "data[].supertype",
+          "data[].type",
+          "data[].via",
+          "has_more",
+          "next_cursor",
+          "total"
         ]
       }
     },
