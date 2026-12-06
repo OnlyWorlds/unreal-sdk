@@ -36,6 +36,7 @@ jobs:
           python codegen/generate_tools.py --check
           python codegen/generate_presentation.py --check
           python codegen/generate_views.py --check
+          python codegen/generate_fields.py --check
           python codegen/generate_frame_bits.py --check
           python codegen/generate_layout.py --check
           python codegen/generate_layout_3d.py --check

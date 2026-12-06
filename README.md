@@ -295,6 +295,7 @@ python codegen/generate_models.py --check           # the generated structs matc
 python codegen/generate_tools.py --check            # the tools list's pin holds, OWTools.generated.cpp is current
 python codegen/generate_presentation.py --check     # the generated sidecar matches presentation.json
 python codegen/generate_views.py --check            # views.json checked, OWViews.generated.cpp current
+python codegen/generate_fields.py --check           # OWFields.generated.cpp matches server_fields.json and schema.json
 python codegen/generate_frame_bits.py --check       # tests/data's frame bits match the map-space fixture
 python tools/release_zip.py v0.15.0                 # the release zip, from a tag or a commit, into dist/
 python tools/check_exports.py                       # every core declaration a game module links against carries OW_API
