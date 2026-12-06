@@ -168,6 +168,8 @@ const std::vector<ReadCall>& Calls() {
          [](OWClient& c) { Got<std::vector<OWJsonValue>> g; c.ListAll("location", {}, g.H()); return OutOf(g); }},
         {"get", false, true, true,
          [](OWClient& c) { Got<OWJsonValue> g; c.Get("location", "l1", {}, g.H()); return OutOf(g); }},
+        {"backlinks", false, true, true,
+         [](OWClient& c) { Got<OWBacklinks> g; c.Backlinks("location", "l1", {}, g.H()); return OutOf(g); }},
         {"changes", false, true, false,
          [](OWClient& c) { Got<OWChangesPage> g; c.Changes({}, g.H()); return OutOf(g); }},
         {"changes head", false, true, false,
@@ -224,7 +226,7 @@ bool SentWithNone(owtest::T& t, const Sent& s) {
 
 OW_TEST(client_pin_world_key_with_a_pin_only_on_me) {
     std::vector<Sent> all = Sweep(t, "ow_w_test", "1234");
-    t.Eq(all.size(), size_t(10), "every read call sent");
+    t.Eq(all.size(), size_t(11), "every read call sent");
     for (const Sent& s : all) {
         if (SentWithNone(t, s)) continue;
         t.Eq(HeaderOr(s.request, "API-Key"), "ow_w_test", s.name);
@@ -264,7 +266,7 @@ OW_TEST(client_account_token_bearer_never_a_pin_world_on_its_reads) {
     std::vector<Sent> all = Sweep(t, "ow_a_acct", "1234", "w1");
     std::string names;
     for (const Sent& s : all) names += (names.empty() ? "" : ",") + s.name;
-    t.Eq(names, "health,world,members,list,list (typed options),list all,get,changes,changes head",
+    t.Eq(names, "health,world,members,list,list (typed options),list all,get,backlinks,changes,changes head",
          "the health pulse, the world reads, the roster and the feed sent; /me refused");
     for (const Sent& s : all) {
         if (SentWithNone(t, s)) continue;
@@ -278,7 +280,7 @@ OW_TEST(client_keyless_reader_sends_no_credential_and_world) {
     std::vector<Sent> all = Sweep(t, "", "1234", "w1");
     std::string names;
     for (const Sent& s : all) names += (names.empty() ? "" : ",") + s.name;
-    t.Eq(names, "health,world,list,list (typed options),list all,get",
+    t.Eq(names, "health,world,list,list (typed options),list all,get,backlinks",
          "the health pulse and the world reads; the roster has no public reader");
     for (const Sent& s : all) {
         t.Eq(HeaderNames(s.request), "", s.name + ": no credential");

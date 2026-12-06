@@ -41,7 +41,7 @@ using StatePtr = std::shared_ptr<OWClient::State>;
 using Query = std::vector<std::pair<std::string, std::string>>;
 
 // The reads that send world=<id>, as the refusals name them.
-const char* const WorldReads = "List, ListAll, Get and GetWorld";
+const char* const WorldReads = "List, ListAll, Get, GetWorld and Backlinks";
 const char* const NothingSent = " Nothing was sent.";
 
 // RFC 3986's percent-encoding, as the Unity SDK's Uri.EscapeDataString: ASCII letters, digits and - _ . ~ kept, every
@@ -712,6 +712,18 @@ const std::vector<std::string>& OWChange::Keys() {
                                                   "deleted_client", "reason"};
     return keys;
 }
+const std::vector<std::string>& OWBacklinks::Keys() {
+    static const std::vector<std::string> keys = {"data", "has_more", "next_cursor", "counts", "total"};
+    return keys;
+}
+const std::vector<std::string>& OWBacklinkRow::Keys() {
+    static const std::vector<std::string> keys = {"id", "type", "name", "supertype", "subtype", "via", "known_of", "hidden"};
+    return keys;
+}
+const std::vector<std::string>& OWBacklinkCount::Keys() {
+    static const std::vector<std::string> keys = {"elements", "fields"};
+    return keys;
+}
 const std::vector<std::string>& OWChangesPage::Keys() {
     static const std::vector<std::string> keys = {"cursor", "changes", "has_more", "head", "epoch", "epoch_reason"};
     return keys;
@@ -826,6 +838,76 @@ void OWClient::Get(const std::string& type, const std::string& id, const OWGetOp
     how.world_read = true;
     Request(state_, "GET", path, std::move(query), how,
             [route, done](OWReply<OWJsonValue> r) { done(Object(std::move(r), route)); });
+}
+
+void OWClient::Backlinks(const std::string& type, const std::string& id, const OWBacklinksOptions& options,
+                         OWHandler<OWBacklinks> done) {
+    if (!state_->error.empty()) return Refuse(done, "OWClient was not built: " + state_->error + NothingSent);
+    // Each option as (name, value), in the TypeScript SDK's order; an empty value is not sent.
+    const Query typed = {
+        {"source_type", options.source_type},
+        {"field", options.field},
+        {"fields", Joined(options.fields)},
+        {"limit", std::to_string(options.limit.value_or(state_->page_size))},
+        {"cursor", options.cursor},
+        {"as", options.view_as},
+    };
+    Query query;
+    for (const auto& p : typed)
+        if (!p.second.empty()) query.push_back(p);
+    // The type and the id each one path segment (keel's {type} and {id}), checked and escaped: never a route or a
+    // query.
+    std::string why;
+    std::string path = "/" + Seg("type", type, why) + "/" + Seg("id", id, why) + "/backlinks";
+    if (!why.empty()) return Refuse(done, why);
+    std::string route = "GET " + path;
+    How how;
+    how.world_read = true;
+    Request(state_, "GET", path, std::move(query), how, [route, done](OWReply<OWJsonValue> raw) {
+        done(Then<OWBacklinks>(Object(std::move(raw), route), [&](OWJsonValue& body, OWReply<OWBacklinks>& r) {
+            OWBacklinks& page = r.value;
+            if (const OWJsonValue* rows = body.Find("data"); rows && !rows->IsNull()) {
+                if (!rows->IsArray()) return Bad(r, route + " answered data that is not a list");
+                for (const OWJsonValue& row : rows->Items()) {
+                    if (!row.IsObject()) return Bad(r, route + " answered a row that is not an object");
+                    OWBacklinkRow b;
+                    b.id = TextOf(row.Find("id")).value_or("");
+                    b.type = TextOf(row.Find("type")).value_or("");
+                    b.name = TextOf(row.Find("name")).value_or("");
+                    b.supertype = TextOf(row.Find("supertype")).value_or("");
+                    b.subtype = TextOf(row.Find("subtype")).value_or("");
+                    if (const OWJsonValue* via = row.Find("via"); via && via->IsArray())
+                        for (const OWJsonValue& v : via->Items())
+                            if (v.IsString()) b.via.push_back(v.Text());
+                    if (const OWJsonValue* k = row.Find("known_of"); k && k->IsBool()) b.known_of = k->AsBool();
+                    if (const OWJsonValue* h = row.Find("hidden"); h && h->IsBool()) b.hidden = h->AsBool();
+                    const std::vector<std::string>& read = OWBacklinkRow::Keys();
+                    for (size_t i = 0; i < row.Keys().size(); ++i)
+                        if (std::find(read.begin(), read.end(), row.Keys()[i]) == read.end())
+                            b.extra.Set(row.Keys()[i], row.Items()[i]);
+                    page.data.push_back(std::move(b));
+                }
+            }
+            const OWJsonValue* more = body.Find("has_more");
+            page.has_more = more && more->IsBool() && more->AsBool();
+            page.next_cursor = TextOf(body.Find("next_cursor")).value_or("");
+            if (const OWJsonValue* counts = body.Find("counts"); counts && counts->IsObject()) {
+                page.counts.emplace();
+                for (size_t i = 0; i < counts->Keys().size(); ++i) {
+                    OWBacklinkCount c;
+                    const OWJsonValue& one = counts->Items()[i];
+                    if (one.IsObject()) {
+                        c.elements = IntOf(one.Find("elements")).value_or(0);
+                        if (const OWJsonValue* fields = one.Find("fields"); fields && fields->IsObject())
+                            for (size_t j = 0; j < fields->Keys().size(); ++j)
+                                if (auto n = IntOf(&fields->Items()[j])) c.fields[fields->Keys()[j]] = *n;
+                    }
+                    (*page.counts)[counts->Keys()[i]] = std::move(c);
+                }
+            }
+            page.total = IntOf(body.Find("total"));
+        }));
+    });
 }
 
 void OWClient::Changes(const OWChangesOptions& options, OWHandler<OWChangesPage> done) {

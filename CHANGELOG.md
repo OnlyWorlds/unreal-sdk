@@ -20,6 +20,14 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ### Added
 
+- **`OWClient::Backlinks(type, id, options)`: what links to an element**, one page of keel's
+  `GET /{type}/{id}/backlinks`, an `OWBacklinks`, and its Blueprint node `UOWClientBacklinks::ReadBacklinks`
+  (an `FOWBacklinks`). Its rows (`OWBacklinkRow`) are the elements you can read, of every type, that name the
+  element in a link field or as a Pin's `element`: a short head with `via`, the fields that carry the id, and any
+  other key the row carries in `extra`. The first page adds `counts` (every type that can link here, zeros
+  included, each an `OWBacklinkCount`) and `total`. `OWBacklinksOptions` takes `source_type` (one type), `field`
+  and `fields` (with it), `limit`, `cursor` and `view_as`. It reads as `List` does: a world key, or with `world` set
+  an account token or no key on an open world. Parity with the TypeScript SDK 4.235.0, its test vectors ported.
 - `AGENTS.md` at the repository's root: for an AI working in a project that uses the plugin, what it is, how to try it with no account, where to read next and what not to invent. The README links the docs' games page, and its docs links point at docs.onlyworlds.com.
 
 ### Changed

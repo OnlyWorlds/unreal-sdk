@@ -26,6 +26,7 @@ public:
 	bool bMore = false;
 	FString Cursor;
 	FOWChangesPage Page;
+	FOWBacklinks Links;
 	FOWApiError Error;
 
 	int32 Answers() const { return Successes + Failures; }
@@ -52,6 +53,28 @@ public:
 	{
 		Node->OnSuccess.AddDynamic(this, &UOWClientNodesProbe::ChangesSucceeded);
 		Node->OnFailure.AddDynamic(this, &UOWClientNodesProbe::ChangesFailed);
+	}
+
+	void Watch(UOWClientBacklinks* Node)
+	{
+		Node->OnSuccess.AddDynamic(this, &UOWClientNodesProbe::BacklinksSucceeded);
+		Node->OnFailure.AddDynamic(this, &UOWClientNodesProbe::BacklinksFailed);
+	}
+
+	UFUNCTION()
+	void BacklinksSucceeded(const FOWBacklinks& InLinks, const FOWApiError& InError)
+	{
+		++Successes;
+		Links = InLinks;
+		Error = InError;
+	}
+
+	UFUNCTION()
+	void BacklinksFailed(const FOWBacklinks& InLinks, const FOWApiError& InError)
+	{
+		++Failures;
+		Links = InLinks;
+		Error = InError;
 	}
 
 	UFUNCTION()
