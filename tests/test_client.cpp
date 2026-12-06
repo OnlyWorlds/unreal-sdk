@@ -327,6 +327,52 @@ OW_TEST(client_account_token_without_world_refuses_the_world_reads) {
     }
 }
 
+// The refusals name every world read (the TypeScript SDK 4.235.1's test/world-reads.test.mjs matchers): every refusal
+// that lists the reads a client with no key, or an account token, makes with a world set lists them whole, Backlinks
+// included. Written out here, not read from the client, so a read left out of the list fails.
+OW_TEST(client_the_refusals_name_every_world_read) {
+    const std::string reads = "List, ListAll, Get, GetWorld and Backlinks";
+    auto names = [&](const std::string& m) { return m.find(reads) != std::string::npos; };
+    auto fake = Fake(Answer);
+    // No key, a world set, a write: refused, naming the reads it may make.
+    {
+        Got<OWJsonValue> g;
+        Make(fake, "", "", "w1").Create("character", Parse("{\"name\":\"Ana\"}"), {}, g.H());
+        t.Ok(g.reply.error && g.reply.error->message.find("needs a key") != std::string::npos &&
+                 names(g.reply.error->message),
+             "no key: " + (g.reply.error ? g.reply.error->message : std::string("answered")));
+    }
+    // An account token with a world, a write: the same reads named.
+    {
+        Got<OWJsonValue> g;
+        Make(fake, "ow_a_acct", "", "w1").Create("character", Parse("{\"name\":\"Ana\"}"), {}, g.H());
+        t.Ok(g.reply.error && g.reply.error->message.find("needs a world key") != std::string::npos &&
+                 names(g.reply.error->message),
+             "an account token's write: " + (g.reply.error ? g.reply.error->message : std::string("answered")));
+    }
+    // An account token without a world, each world read: refused, naming them.
+    for (const ReadCall& call : Calls()) {
+        std::string n = call.name;
+        if (n != "world" && n != "list" && n != "list (typed options)" && n != "list all" && n != "get" &&
+            n != "backlinks")
+            continue;
+        OWClient c = Make(fake, "ow_a_acct", "");
+        Outcome o = call.run(c);
+        t.Ok(o.error && names(o.error->message),
+             "an account token without a world, " + n + ": " + (o.error ? o.error->message : std::string("answered")));
+    }
+    t.Eq(fake->calls.size(), size_t(0), "nothing sent");
+    // The config: an empty world, and a world beside a world key.
+    {
+        OWClient empty = Make(fake, "", "", std::string("  "));
+        t.Ok(empty.Error().find("world is a world's id") != std::string::npos && names(empty.Error()),
+             "an empty world: " + empty.Error());
+        OWClient keyed = Make(fake, "ow_w_test", "", std::string("w1"));
+        t.Ok(keyed.Error().find("A world key reads its own world") != std::string::npos && names(keyed.Error()),
+             "a world key with a world: " + keyed.Error());
+    }
+}
+
 OW_TEST(client_world_reads_paths_and_world_placement) {
     auto fake = Fake(Answer);
     OWClient c = Make(fake, "ow_a_acct", "", "w 1");
