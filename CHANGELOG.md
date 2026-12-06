@@ -55,6 +55,11 @@ the detail a maintainer needs; the history before this file is in the git log.
   generated files change only in their header lines. The serial adds the Markdown profile (a world folder as a vault
   of notes for Obsidian), which this plugin does not read, and moves the report page's docs link to
   docs.onlyworlds.com; no fixture the tests read changed.
+- Schema pin to `v0.34.1-dist.153` (`dd42da2`); canonical 00.34.01 unchanged. No field or type moved, so the
+  generated files change only in their header lines. The serial publishes `server_fields.json`, the keys the server
+  adds to an element it serves, and the cases for which keys of an element's body are the world's own fields (folder
+  format 0.3.27, a reading rule). Folder exports still stamp `format_version` 0.3.26, as the Python and TypeScript
+  writers do.
 
 ## [0.19.0] - 2026-12-03
 
