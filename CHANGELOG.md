@@ -20,6 +20,12 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ### Added
 
+- **`OWApiError::LinkTarget()`: the element a refused link names.** A 400 `invalid_link` carries `target_type` (the
+  element's type slug) and `target_id`, and `LinkTarget()` reads them as an `OWLinkTarget` (`type`, `id`), on a bulk
+  slot's error too; absent for any other error, or when either key is missing. The server answers alike for an
+  element the world does not hold and one the caller may not link to, so it names the element and never says which.
+  In the C++ core; the Blueprint error struct carries no new pin. Parity with the TypeScript SDK 4.237.0, its test
+  vector ported.
 - **`OWFields::IsOwnField(type, key)`: whether a key in an element body is one of the world's own fields**, the rule
   schema-dist states from serial 153: the fields the schema lists for the type, each under the key it has in a body,
   and any key with an extension prefix, matched as written; never `world`, a key the server adds, or a mark

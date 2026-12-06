@@ -45,6 +45,13 @@ struct OW_API OWFieldsRefusal {
     OWJsonValue ToJson() const;
 };
 
+// The element a refused link names (OWApiError::LinkTarget): its type slug and its id. The world may not hold it, or
+// the caller may not link to it; the server does not say which. Mirrors the TypeScript SDK's `linkTarget` (4.237.0).
+struct OW_API OWLinkTarget {
+    std::string type;  // the element's type slug, as a body's `type` ("character")
+    std::string id;
+};
+
 // One proposed field that moved since the proposal was made, on a 409 stale_proposal (OWApiError::Conflicts): its value
 // then and now, each the JSON value as served. Mirrors the Unity SDK's `OWProposalConflict` and the TypeScript SDK's
 // `OwProposalConflict`.
@@ -121,6 +128,12 @@ struct OW_API OWApiError {
     // keep their own codes. An open string: more values may come. Absent for any other error, when the server sends none, or
     // when it is not a string. A bulk slot's error reads it too. Mirrors the TypeScript SDK's `limit`.
     std::optional<std::string> Limit() const;
+    // The element a refused link names, from the envelope's `target_type` (its type slug) and `target_id`: set on a 400
+    // invalid_link only, and only when the server sends both as strings. The server answers alike for an element the
+    // world does not hold and one the caller may not link to (hidden from it, or a Collective a guest is not in), so this
+    // names the element and never says which. Absent for any other error. A bulk slot's error reads it too. Mirrors the
+    // TypeScript SDK's `linkTarget` (4.237.0).
+    std::optional<OWLinkTarget> LinkTarget() const;
     // A write would make the element larger than an element may be (422, Limit `element_bytes`). Nothing is saved.
     // Mirrors the TypeScript SDK's `isElementTooLarge`.
     bool IsElementTooLarge() const;
