@@ -1,7 +1,7 @@
 #pragma once
 // The one-file world export onlyworlds.com hands an owner from their world's page ("Export world"): one JSON document,
 // {format: "onlyworlds-world-export", schema_version, exported_at, world: {...}, elements: {<type>: [<body>, ...]}}
-// (keel's API spec, section 8c; schema-dist's example/world-export.json is the emitter's own output). Read into an
+// (the server's API spec, section 8c; schema-dist's example/world-export.json is the emitter's own output). Read into an
 // OWWorld, the folder reader's own world, so a game opens the download as it opens a world folder.
 //
 //   OnlyWorlds::OWExportRead r = OnlyWorlds::OWWorldExport::ReadFile("Downloads/my-world.json");

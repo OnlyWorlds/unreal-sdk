@@ -3,7 +3,7 @@
 // (OWWorldCacheObject.h), which holds the world, where its last sync stopped, and the one client whose tip read keeps
 // its ETag between polls. SyncWorld applies what changed (the first call walks the whole world), BaselineWorld walks it
 // again from the start, HasWorldChanges asks from one tip read whether a sync would do anything: while nothing moved,
-// keel answers that read 304, given back to the request budget.
+// the server answers that read 304, given back to the request budget.
 //
 //   BeginPlay: OpenWorldCache(Config, Path) -> SyncWorld -> OnSuccess: WriteFile; read GetHeldWorld with any node
 //   A timer:   HasWorldChanges -> OnSuccess(bHasChanges) -> Branch -> SyncWorld

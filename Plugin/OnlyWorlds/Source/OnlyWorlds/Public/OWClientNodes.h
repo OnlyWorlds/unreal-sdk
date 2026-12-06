@@ -3,11 +3,11 @@
 // The reads (Health, GetWorld, Me, Members, Get, List, ListAll, Backlinks, Changes, ChangesHead), the element writes (Create,
 // Upsert, Patch, Delete, EditLinks, Bulk) and the proposed change (Propose, the two lists, AcceptProposal,
 // DeclineProposal, WithdrawProposal, and ReviewNewElement as two nodes, AcceptNewElement and DeclineNewElement). The core does the work: the credential rules, what a key may send at all
-// (refused here, nothing sent), the cursor walk, a write's body cleaned and its id minted, keel's error envelope.
+// (refused here, nothing sent), the cursor walk, a write's body cleaned and its id minted, the server's error envelope.
 // Each node builds its own client from an FOWClientConfig and sends through FOWHttpTransport (Unreal's HTTP), so it
 // answers later, on the game thread; a refusal answers at once, inside the node's activation.
 //
-// A write takes its element as JSON text and answers the element keel wrote as JSON text. A write that became a
+// A write takes its element as JSON text and answers the element the server wrote as JSON text. A write that became a
 // proposal (a 202: an agent seat's upsert, patch or link edit in a world that takes its writes as proposals) is
 // OnFailure with Error.bIsProposed and the row in Error.Proposal, as the core reports it: the element did not change.
 //
@@ -38,7 +38,7 @@ enum class EOWApiErrorKind : uint8
 {
 	/** No error: what OnSuccess carries. */
 	None,
-	/** keel answered and said no: branch on Code, point a person at DocUrl. */
+	/** The server answered and said no: branch on Code, point a person at DocUrl. */
 	Api,
 	/** No answer came (offline, the timeout, a redirect refused), or a list walk that would never end. */
 	Transport,
@@ -66,19 +66,19 @@ struct ONLYWORLDS_API FOWClientConfig
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
 	FString World;
 
-	/** keel's API root; trailing slashes are trimmed, "" is this default. Never an address that redirects: the transport refuses a redirected answer. */
+	/** The server's API root; trailing slashes are trimmed, "" is this default. Never an address that redirects: the transport refuses a redirected answer. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
 	FString BaseUrl = TEXT("https://www.onlyworlds.com/api/v2");
 
-	/** Elements a page (keel clamps a list at 1000 silently; the change feed takes at most 1000). 0 or less: 100. */
+	/** Elements a page (the server clamps a list at 1000 silently; the change feed takes at most 1000). 0 or less: 100. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
 	int64 PageSize = 100;
 
-	/** This tool's name, sent as X-OW-Client on every element write and on no read; keel stores it on what the write changed. Lower case letters, digits and hyphens, 1 to 32 ("my-game", no version), else every call refuses. "" for the core's own, unreal-sdk. */
+	/** This tool's name, sent as X-OW-Client on every element write and on no read; the server stores it on what the write changed. Lower case letters, digits and hyphens, 1 to 32 ("my-game", no version), else every call refuses. "" for the core's own, unreal-sdk. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
 	FString Client;
 
-	/** Declare this client an AI agent: every element write carries X-OW-Agent, and keel records the change as agent-made. Only the caller knows: off in a tool people use. */
+	/** Declare this client an AI agent: every element write carries X-OW-Agent, and the server records the change as agent-made. Only the caller knows: off in a tool people use. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
 	bool bAgent = false;
 };
@@ -101,7 +101,7 @@ struct ONLYWORLDS_API FOWProposalConflict
 	FString CurrentJson;
 };
 
-/** Why a call has no value: the core's OWApiError, keel's envelope or the client's own word. Empty (Kind None) on OnSuccess. */
+/** Why a call has no value: the core's OWApiError, the server's envelope or the client's own word. Empty (Kind None) on OnSuccess. */
 USTRUCT(BlueprintType)
 struct ONLYWORLDS_API FOWApiError
 {
@@ -118,11 +118,11 @@ struct ONLYWORLDS_API FOWApiError
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	FString Type;
 
-	/** keel's machine-readable code (not_found, rate_limited, resync_required); "" when the answer carried none. */
+	/** The server's machine-readable code (not_found, rate_limited, resync_required); "" when the answer carried none. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	FString Code;
 
-	/** keel's message, the body's start when it was not the envelope, or the client's words. */
+	/** The server's message, the body's start when it was not the envelope, or the client's words. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	FString Message;
 
@@ -138,7 +138,7 @@ struct ONLYWORLDS_API FOWApiError
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	FString RawBody;
 
-	/** Retry-After was sent and readable (keel sends it on 503, 429 and some 409s). The client never retries on its own. */
+	/** Retry-After was sent and readable (the server sends it on 503, 429 and some 409s). The client never retries on its own. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	bool bHasRetryAfter = false;
 
@@ -166,11 +166,11 @@ struct ONLYWORLDS_API FOWApiError
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	bool bIsProposed = false;
 
-	/** With bIsProposed, the proposal row keel answered, as JSON text; "" otherwise. */
+	/** With bIsProposed, the proposal row the server answered, as JSON text; "" otherwise. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	FString Proposal;
 
-	/** On a 412 (a stale If-Match: Code precondition_failed) or a 409 stale_proposal, the element as keel holds it now, as JSON text: decide from it, then write again with its change_seq. "" otherwise. */
+	/** On a 412 (a stale If-Match: Code precondition_failed) or a 409 stale_proposal, the element as the server holds it now, as JSON text: decide from it, then write again with its change_seq. "" otherwise. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	FString Current;
 
@@ -232,7 +232,7 @@ struct ONLYWORLDS_API FOWListOptions
 	FString ViewAs;
 };
 
-/** One row of the change feed: an upsert carries the element whole, a delete its type and id. A text keel serves as null, or leaves out, is "". */
+/** One row of the change feed: an upsert carries the element whole, a delete its type and id. A text the server serves as null, or leaves out, is "". */
 USTRUCT(BlueprintType)
 struct ONLYWORLDS_API FOWChange
 {
@@ -294,7 +294,7 @@ struct ONLYWORLDS_API FOWChangesPage
 {
 	GENERATED_BODY()
 
-	/** Where the next page starts: pass it back as Since. Opaque: never parse or build one (a number keel sends is its text, "17"). */
+	/** Where the next page starts: pass it back as Since. Opaque: never parse or build one (a number the server sends is its text, "17"). */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	FString Cursor;
 
@@ -319,7 +319,7 @@ struct ONLYWORLDS_API FOWChangesPage
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	FString EpochReason;
 
-	/** On a tip read: keel answered 304 to the tag the client held. A node is its own client and holds no tag, so it is always false here. */
+	/** On a tip read: the server answered 304 to the tag the client held. A node is its own client and holds no tag, so it is always false here. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	bool bUnchanged = false;
 };
@@ -472,7 +472,7 @@ struct ONLYWORLDS_API FOWBulkSlot
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	FString Id;
 
-	/** On a success: keel's timestamps; "" otherwise. */
+	/** On a success: the server's timestamps; "" otherwise. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	FString CreatedAt;
 
@@ -496,13 +496,13 @@ struct ONLYWORLDS_API FOWBulkSlot
 	FString Proposal;
 };
 
-/** What a bulk write answers. keel answers 200 even when slots failed: read bAllSucceeded, or Failed, before trusting the write. The core's OWBulkResult. */
+/** What a bulk write answers. The server answers 200 even when slots failed: read bAllSucceeded, or Failed, before trusting the write. The core's OWBulkResult. */
 USTRUCT(BlueprintType)
 struct ONLYWORLDS_API FOWBulkResult
 {
 	GENERATED_BODY()
 
-	/** keel's own flag: some slot failed. */
+	/** The server's own flag: some slot failed. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	bool bErrors = false;
 
@@ -510,7 +510,7 @@ struct ONLYWORLDS_API FOWBulkResult
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	TArray<FOWBulkSlot> Items;
 
-	/** keel replayed its first answer for this IdempotencyKey and wrote nothing. */
+	/** The server replayed its first answer for this IdempotencyKey and wrote nothing. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	bool bWasReplay = false;
 
@@ -522,12 +522,12 @@ struct ONLYWORLDS_API FOWBulkResult
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	int32 SucceededCount = 0;
 
-	/** No slot failed, and keel said none did. */
+	/** No slot failed, and the server said none did. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	bool bAllSucceeded = false;
 };
 
-/** One row of a proposal list or the world's queue: a proposed change to an element, or a new element written as proposed (bIsNewElement). A text keel serves as null, or leaves out, is "". The core's OWProposal. */
+/** One row of a proposal list or the world's queue: a proposed change to an element, or a new element written as proposed (bIsNewElement). A text the server serves as null, or leaves out, is "". The core's OWProposal. */
 USTRUCT(BlueprintType)
 struct ONLYWORLDS_API FOWProposal
 {
@@ -629,7 +629,7 @@ struct ONLYWORLDS_API FOWProposalPage
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	FString NextCursor;
 
-	/** The tag this answer carried, exactly as received: keep it and send it as the next poll's IfNoneMatch. "" when keel sent none; on an unchanged answer, the 304's own tag, else the one sent. */
+	/** The tag this answer carried, exactly as received: keep it and send it as the next poll's IfNoneMatch. "" when the server sent none; on an unchanged answer, the 304's own tag, else the one sent. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	FString ETag;
 
@@ -644,7 +644,7 @@ struct ONLYWORLDS_API FOWProposalQuery
 {
 	GENERATED_BODY()
 
-	/** open (keel's default), lapsed, accepted, declined or all; "" for the default. */
+	/** open (the server's default), lapsed, accepted, declined or all; "" for the default. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
 	FString State;
 
@@ -732,7 +732,7 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "OnlyWorlds|Client")
 	FOWJsonAnswer OnFailure;
 
-	/** GET /health/: is the server up. keel's answer as served ({"status": "ok", ...}), sent with no credential at all. The core's Health. */
+	/** GET /health/: is the server up. The server's answer as served ({"status": "ok", ...}), sent with no credential at all. The core's Health. */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client", meta = (BlueprintInternalUseOnly = "true"))
 	static UOWClientRead* ReadHealth(const FOWClientConfig& Config);
 
@@ -744,7 +744,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client", meta = (BlueprintInternalUseOnly = "true"))
 	static UOWClientRead* ReadMe(const FOWClientConfig& Config);
 
-	/** GET /members/: the world's roster as a JSON array of keel's rows (id, null for the owner; kind, role, character, status, ...), "[]" for none: the MembersJson UOWMessages takes. A world key reads its own world's, an account token the one World names; no key is refused. The core's Members. */
+	/** GET /members/: the world's roster as a JSON array of the server's rows (id, null for the owner; kind, role, character, status, ...), "[]" for none: the MembersJson UOWMessages takes. A world key reads its own world's, an account token the one World names; no key is refused. The core's Members. */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client", meta = (BlueprintInternalUseOnly = "true"))
 	static UOWClientRead* ReadMembers(const FOWClientConfig& Config);
 
@@ -889,14 +889,14 @@ class ONLYWORLDS_API UOWClientWrite : public UOWClientNode
 	GENERATED_BODY()
 
 public:
-	/** The element as keel wrote it, as JSON text ("" after a delete), or "" and why (Error; a proposal is Error.bIsProposed). */
+	/** The element as the server wrote it, as JSON text ("" after a delete), or "" and why (Error; a proposal is Error.bIsProposed). */
 	UPROPERTY(BlueprintAssignable, Category = "OnlyWorlds|Client")
 	FOWJsonAnswer OnSuccess;
 
 	UPROPERTY(BlueprintAssignable, Category = "OnlyWorlds|Client")
 	FOWJsonAnswer OnFailure;
 
-	/** POST /{type}/: create one element. One with no id gets one: a new UUIDv7, or under IdempotencyKey the id derived from the key, so a retry with the same key sends the same body and keel replays its first answer. IdempotencyKey "" for none; never reuse a key for a new write. The core's Create. */
+	/** POST /{type}/: create one element. One with no id gets one: a new UUIDv7, or under IdempotencyKey the id derived from the key, so a retry with the same key sends the same body and the server replays its first answer. IdempotencyKey "" for none; never reuse a key for a new write. The core's Create. */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client", meta = (BlueprintInternalUseOnly = "true"))
 	static UOWClientWrite* CreateElement(const FOWClientConfig& Config, const FString& Type, const FString& ElementJson,
 		const FString& IdempotencyKey);
@@ -910,11 +910,11 @@ public:
 	static UOWClientWrite* PatchElement(const FOWClientConfig& Config, const FString& Type, const FString& Id, const FString& PartialJson,
 		bool bHasIfMatch, int64 IfMatch);
 
-	/** DELETE /{type}/{id}/: keel writes a tombstone and takes the id out of every other element's links. Json is "". If-Match as on PatchElement. Never a proposal. The core's Delete. */
+	/** DELETE /{type}/{id}/: the server writes a tombstone and takes the id out of every other element's links. Json is "". If-Match as on PatchElement. Never a proposal. The core's Delete. */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client", meta = (BlueprintInternalUseOnly = "true"))
 	static UOWClientWrite* DeleteElement(const FOWClientConfig& Config, const FString& Type, const FString& Id, bool bHasIfMatch, int64 IfMatch);
 
-	/** POST /{type}/{id}/links/{field}: add and remove ids in one link array, merged by keel: the one correct way to change a link array. An empty list is not sent. If-Match as on PatchElement. May become a proposal. The core's EditLinks. */
+	/** POST /{type}/{id}/links/{field}: add and remove ids in one link array, merged by the server: the one correct way to change a link array. An empty list is not sent. If-Match as on PatchElement. May become a proposal. The core's EditLinks. */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client", meta = (BlueprintInternalUseOnly = "true", AutoCreateRefTerm = "Add,Remove"))
 	static UOWClientWrite* EditElementLinks(const FOWClientConfig& Config, const FString& Type, const FString& Id, const FString& Field,
 		const TArray<FString>& Add, const TArray<FString>& Remove, bool bHasIfMatch, int64 IfMatch);
@@ -955,7 +955,7 @@ class ONLYWORLDS_API UOWClientBulk : public UOWClientNode
 	GENERATED_BODY()
 
 public:
-	/** The slots (keel answers 200 even when slots failed: read Outcome.bAllSucceeded), or an empty outcome and why. */
+	/** The slots (the server answers 200 even when slots failed: read Outcome.bAllSucceeded), or an empty outcome and why. */
 	UPROPERTY(BlueprintAssignable, Category = "OnlyWorlds|Client")
 	FOWBulkAnswer OnSuccess;
 

@@ -3,7 +3,7 @@
 // and edges. The elements a reader sees are the nodes, the links between them the edges, and what is left out is
 // counted by reason. It adds nothing to the world and stores nothing. Who sees what is OWLens's own reading of the
 // reader, never a second copy; with a lens, the nodes are exactly what OWLens::Resolve keeps and its cut rides along.
-// keel's graph reader for the profile (the fixture replay, tests/test_lens_profile.py's world_graph) is the rule this
+// The server's graph reader for the profile (the fixture replay, tests/test_lens_profile.py's world_graph) is the rule this
 // follows, with the profile itself where they differ; held to the fixture's graph kind (profiles/lens.fixture.json).
 // A node's family and icon are OWPresentation's (the vendored presentation.json); colour stays the tool's.
 
@@ -33,7 +33,7 @@ struct OWGraphNode {
 };
 
 // One link: one element, one field, one target. `index` is the target's place in the field's list as the reader is
-// served it (0 for a single link): the owner's as stored, any other reader's as keel serves it (a proposed id kept
+// served it (0 for a single link): the owner's as stored, any other reader's as the server serves it (a proposed id kept
 // below the public rung).
 struct OWGraphEdge {
     std::string source;

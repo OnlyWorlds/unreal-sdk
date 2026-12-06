@@ -6,9 +6,9 @@
 // the Event in `events` and names a Character as `protagonist` or `narrator` is that Character's story of it. A
 // Character's experience is the list RecordsOf reads, never a field on the Character.
 //
-// keel's elements/record.py (record_mark, records_of) is the reading this follows, the npm SDK's recordMarkOf and
+// The server's elements/record.py (record_mark, records_of) is the reading this follows, the npm SDK's recordMarkOf and
 // recordsOf and the Python package's record_mark_of and records_of the same; where serial 103 moved the page (what is
-// proposed), the page and both packages, ahead of keel. Held to the profile's conformance fixture
+// proposed), the page and both packages, ahead of the server. Held to the profile's conformance fixture
 // (profiles/record.fixture.json).
 
 #include "OWApi.h"

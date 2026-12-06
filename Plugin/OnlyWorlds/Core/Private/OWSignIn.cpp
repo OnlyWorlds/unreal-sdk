@@ -214,7 +214,7 @@ const char* PathProblem(std::string_view path) {
     }
 }
 
-// Why a return address is not one keel can match, or nullptr: the Unity SDK's RedirectProblem, its words.
+// Why a return address is not one the server can match, or nullptr: the Unity SDK's RedirectProblem, its words.
 const char* RedirectProblem(std::string_view uri) {
     if (uri.empty()) return "is empty";
     for (char c : uri)
@@ -552,7 +552,7 @@ void Complete(OWSignInBegun& pending, const std::string& url, const OWJoinConfig
         *answered = true;
         OWSignInReply r = ReadExchange(res, code, verifier);
         if (r.Ok() && games && !r.value.scope) {
-            // Not what the games' entry mints: the token is not handed out. Its own revoke is sent when keel named its
+            // Not what the games' entry mints: the token is not handed out. Its own revoke is sent when the server named its
             // id, and nobody waits for it: the outcome is the same whatever it answers.
             const bool sent = r.value.token_id && Abandon(transport, root, r.value.token, *r.value.token_id);
             OWSignInReply refused;

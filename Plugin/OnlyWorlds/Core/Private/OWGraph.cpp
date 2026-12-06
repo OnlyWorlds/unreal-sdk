@@ -9,7 +9,7 @@
 #include <set>
 
 // keel's graph reader for the profile (tests/test_lens_profile.py, world_graph) over the lens reader's own view
-// (OWLensView, from OWLens.cpp). Where a line mirrors one of the profile's rules or one of keel's readings, the comment
+// (OWLensView, from OWLens.cpp). Where a line mirrors one of the profile's rules or one of the server's readings, the comment
 // says which. The Godot SDK's ow_graph.gd is the closest port in shape.
 
 namespace OnlyWorlds {
@@ -200,7 +200,7 @@ OWWorldGraph WorldGraph(const OWJsonValue& world, const OWJsonValue& reader, con
         const OWJsonValue& el = *r.els[source];
         // A schema link (keel's link registry: the single and list links, a Pin's generic pair apart), typed by its
         // field's target as the lens reader keys it. A keeper reading as itself is served the list as stored; any
-        // other reader the list as keel serves it (less what it hides; a proposed id kept below the public rung), so a
+        // other reader the list as the server serves it (less what it hides; a proposed id kept below the public rung), so a
         // hidden target is never a gap.
         for (const OWLens::OWLensField& f : OWLens::FieldsOf(r.types[source])) {
             if (f.kind != OWLens::OWFieldKind::Single && f.kind != OWLens::OWFieldKind::Multi) continue;

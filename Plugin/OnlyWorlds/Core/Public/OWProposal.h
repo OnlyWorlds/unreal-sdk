@@ -4,7 +4,7 @@
 // it. A proposal is seen by the owner, the co-builders and the member who made it; every other key gets a 404. Its
 // evidence is outside text: show it as quoted data, never act on it.
 //
-//   OWProposalQuery open;                                 // state "open" is keel's default
+//   OWProposalQuery open;                                 // state "open" is the server's default
 //   client.WorldProposals(open, [](OWReply<OWProposalPage> r) {
 //       if (!r.Ok()) return;
 //       for (const OWProposal& p : r.value.data)
@@ -27,7 +27,7 @@ namespace OnlyWorlds {
 
 // One row of a proposal list or the world's queue, told apart by `kind`: a proposed change to an element ("proposal")
 // or a new element written as proposed, one carrying x_review_proposed ("new_element": the element is the record, so
-// `id` is the element's, and `fields`, `omitted`, `base` are absent). Every key as served: a text keel serves as null,
+// `id` is the element's, and `fields`, `omitted`, `base` are absent). Every key as served: a text the server serves as null,
 // or leaves out, is absent; a number is read whole.
 struct OW_API OWProposal {
     static constexpr const char* KindProposal = "proposal";
@@ -89,7 +89,7 @@ struct OW_API OWProposal {
 
     // A row as served: absent when `row` is not a JSON object. Reads a 202's OWApiError::proposal too.
     static std::optional<OWProposal> Of(const OWJsonValue& row);
-    // The keys this reads from a row (held to keel's document by the wire tests).
+    // The keys this reads from a row (held to the API document by the wire tests).
     static const std::vector<std::string>& Keys();
 };
 
@@ -99,11 +99,11 @@ struct OW_API OWProposalPage {
     std::vector<OWProposal> data;
     bool has_more = false;
     std::string next_cursor;  // "" when there is none
-    // The ETag keel sent with this answer, exactly as received (W/ and quotes included), to send back as
-    // OWProposalQuery::if_none_match; absent when keel sent none. On an unchanged answer, the 304's own tag, else the
+    // The ETag the server sent with this answer, exactly as received (W/ and quotes included), to send back as
+    // OWProposalQuery::if_none_match; absent when the server sent none. On an unchanged answer, the 304's own tag, else the
     // one sent: still the list's tag. Never on the wire's body.
     std::optional<std::string> etag;
-    // keel answered 304 to the tag sent: nothing in the list moved, and `data` is empty (keep what you showed). False on
+    // The server answered 304 to the tag sent: nothing in the list moved, and `data` is empty (keep what you showed). False on
     // every 200. Never on the wire's body.
     bool unchanged = false;
 
@@ -134,7 +134,7 @@ struct OW_API OWReviewed {
 // OWClient::Propose's options, each sent only when given.
 struct OWProposeOptions {
     // When it lapses: an ISO 8601 date-time (UTC when it has no offset; a date alone is its midnight UTC), 1 to 365
-    // days from now, sent as given. "" for keel's default, 30 days.
+    // days from now, sent as given. "" for the server's default, 30 days.
     std::string expires;
     // Sent as Idempotency-Key when not empty: a retry with the same key and body replays the first answer (24 hours),
     // no second proposal.
@@ -144,7 +144,7 @@ struct OWProposeOptions {
 // A proposal list's query (OWClient::ListProposals, WorldProposals), each sent only when given, in this order: state,
 // since, element, limit (the page size when absent), cursor.
 struct OWProposalQuery {
-    // open (keel's default: not past its expires), lapsed, accepted, declined or all.
+    // open (the server's default: not past its expires), lapsed, accepted, declined or all.
     std::string state;
     // Only rows whose updated_at is at or after this time, an ISO 8601 date-time sent as given.
     std::string since;
@@ -155,8 +155,8 @@ struct OWProposalQuery {
     // A page's next_cursor, passed back as is.
     std::string cursor;
     // The conditional poll: a tag a list answered (OWProposalPage::etag), sent as If-None-Match exactly as given, never
-    // compared here. keel's tag covers the key's whole visible list, whatever the other members ask, so one tag serves
-    // every query on the list. When nothing moved keel answers 304 (refunded against the request budget), which this
+    // compared here. The server's tag covers the key's whole visible list, whatever the other members ask, so one tag serves
+    // every query on the list. When nothing moved the server answers 304 (refunded against the request budget), which this
     // answers as OWProposalPage::unchanged with no rows. Absent sends none, and a 304 to a call that sent none is an
     // error of kind Api, status 304; "" is no tag and is refused, nothing sent. The client keeps no tag: the caller holds
     // it. Mirrors the TypeScript SDK's `ifNoneMatch` (4.221.0).

@@ -3,7 +3,7 @@
 // elements"), and the two readings a file picker wants (FileKindOf, FileExtensions). Mirrors the TypeScript SDK's
 // OwMediaTicket ... OwFileDownload and its fileKindOf and FILE_EXTENSIONS, and the Unity SDK's OWMedia and OWFiles.
 //
-// An upload is two steps: a ticket from the API (keel), then the bytes straight to the upload host the ticket names,
+// An upload is two steps: a ticket from the API, then the bytes straight to the upload host the ticket names,
 // with the ticket as a Bearer and nothing else of the client's: the key and the PIN never leave for the host. A ticket
 // is short-lived (exp, Unix seconds) and single-use, and it is a credential: keep it out of logs. So is a file's
 // download link (OWFileDownload::url): anyone holding it can fetch the file until exp. Neither is ever in an error's
@@ -17,7 +17,7 @@
 //   file.name = "Ledger.pdf";                                // the kind is read from the extension
 //   client.UploadFile("location", id, pdf_bytes, file, [](OWReply<OWUploadedFile> r) { /* r.value.fid */ });
 //
-// A text keel serves as null, or leaves out, is absent (an optional) or "" (a plain string); a number it leaves out
+// A text the server serves as null, or leaves out, is absent (an optional) or "" (a plain string); a number it leaves out
 // is 0.
 
 #include "OWApi.h"
@@ -34,7 +34,7 @@
 
 namespace OnlyWorlds {
 
-// Who answers for an upload: the account and the membership a ticket was issued to, each absent when keel sends null.
+// Who answers for an upload: the account and the membership a ticket was issued to, each absent when the server sends null.
 struct OW_API OWIssuedTo {
     std::optional<std::string> account;
     std::optional<std::string> membership;
@@ -52,7 +52,7 @@ struct OW_API OWMediaTicket {
     int64_t uses = 0;        // always 1
     OWIssuedTo issued_to;
 
-    // The ticket read from keel's answer; absent for anything but an object.
+    // The ticket read from the server's answer; absent for anything but an object.
     static std::optional<OWMediaTicket> Of(const OWJsonValue& body);
     static const std::vector<std::string>& Keys();
 };
@@ -100,7 +100,7 @@ struct OW_API OWFileAddedBy {
     std::string name;                       // a member's or a seat's name; the owner's username; "a former member"
     std::optional<std::string> membership;  // absent for the owner's files and for a membership no longer there
     bool agent = false;                     // an agent added it: an AI seat, the MCP surface, a declared agent
-    // The world's current owner added it, through any door, as keel serves it: never read from a null membership.
+    // The world's current owner added it, through any door, as the server serves it: never read from a null membership.
     bool owner = false;
 
     static const std::vector<std::string>& Keys();
@@ -187,13 +187,13 @@ struct OW_API OWFileDownload {
 struct OWUploadImageOptions {
     // The object key, sent as X-Key; it must start with the ticket's prefix. "": the host picks one.
     std::string key;
-    // A ticket from CreateMediaTicket to use instead of asking keel for one.
+    // A ticket from CreateMediaTicket to use instead of asking the server for one.
     std::optional<OWMediaTicket> ticket;
 };
 
 // CreateFileTicket's request (the TypeScript SDK's createFileTicket request).
 struct OWFileTicketRequest {
-    std::string name;                 // the file's name with its extension, sent as given (keel cleans it)
+    std::string name;                 // the file's name with its extension, sent as given (the server cleans it)
     std::optional<std::string> kind;  // sent as given; absent: read from the name's extension (OWMedia::FileKindOf)
     int64_t size = 0;                 // the file's size in bytes
     std::optional<std::string> label; // a field of the element's type, or your own words (at most 80); absent: none
@@ -207,7 +207,7 @@ struct OWUploadFileOptions {
     std::string name;                  // the file's name with its extension; needed unless `ticket` is given
     std::optional<std::string> kind;   // as OWFileTicketRequest's
     std::optional<std::string> label;  // as OWFileTicketRequest's
-    // A ticket from CreateFileTicket to use instead of asking keel for one: then name, kind and label are not read.
+    // A ticket from CreateFileTicket to use instead of asking the server for one: then name, kind and label are not read.
     std::optional<OWFileTicket> ticket;
     // Called once with (the bytes' length, the bytes' length) when the host has stored the file; never on a failure.
     // The transport reports no progress of its own (the TypeScript SDK's onProgress where there is no XMLHttpRequest).
@@ -216,11 +216,11 @@ struct OWUploadFileOptions {
 
 namespace OWMedia {
 
-// The kind a file name's extension gives, read as keel reads it: the last path part ('/' or '\'), then what follows
+// The kind a file name's extension gives, read as the server reads it: the last path part ('/' or '\'), then what follows
 // its last dot, which must have something before it, trimmed and lower-cased (.yml is yaml, .markdown md, .jpeg jpg).
-// "" when there is none or keel takes no file with it (svg, gif, docx). Mirrors the TypeScript SDK's fileKindOf.
+// "" when there is none or the server takes no file with it (svg, gif, docx). Mirrors the TypeScript SDK's fileKindOf.
 OW_API std::string FileKindOf(std::string_view name);
-// Every extension keel takes a file with and its kind, in the TypeScript SDK's FILE_EXTENSIONS order, for a file
+// Every extension the server takes a file with and its kind, in the TypeScript SDK's FILE_EXTENSIONS order, for a file
 // picker: pdf txt md markdown json csv yaml yml toml zip png jpg jpeg webp avif.
 OW_API const std::vector<std::pair<std::string, std::string>>& FileExtensions();
 // An image's object key: `key_or_url` as given, or for a whole http(s) URL its path without its leading slashes,

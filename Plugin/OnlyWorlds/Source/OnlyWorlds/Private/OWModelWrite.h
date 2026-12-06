@@ -1,6 +1,6 @@
 #pragma once
 // What the generated OWModels.cpp writes fields with (OWToJson): one helper per field kind, on the core's OWJsonValue,
-// each unset written as keel serves it (elements/serialize.py's serialize): a string "", an integer and a single link
+// each unset written as the server serves it (elements/serialize.py's serialize): a string "", an integer and a single link
 // null, a link list []. The reading side is OWModelRead.h.
 
 #include "CoreMinimal.h"
@@ -11,7 +11,7 @@ namespace OWModelWrite
 {
 	/** A string field: its text, "" the unset (string-empty-is-unset: no third state). */
 	OnlyWorlds::OWJsonValue Str(const FString& Value);
-	/** A single link, or a generic pair's id: the id, null for "" (keel refuses "" as a UUID and stores null). */
+	/** A single link, or a generic pair's id: the id, null for "" (the server refuses "" as a UUID and stores null). */
 	OnlyWorlds::OWJsonValue Link(const FString& Value);
 	/** A generated struct's integer from its two members: its digits when bHas, else null (nullable-by-default). */
 	OnlyWorlds::OWJsonValue Int(bool bHas, int64 Value);

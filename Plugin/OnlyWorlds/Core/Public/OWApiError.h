@@ -1,11 +1,11 @@
 #pragma once
-// Why an OWClient call has no value: keel's error envelope, typed, or the client's own word when no answer came or
+// Why an OWClient call has no value: the server's error envelope, typed, or the client's own word when no answer came or
 // nothing was sent. The core throws nothing, so a call answers an OWReply whose `error` is one of these, or absent.
 //
-// `kind` says which of four it is, since each has another remedy: Api (keel answered and said no: branch on `code`,
+// `kind` says which of four it is, since each has another remedy: Api (the server answered and said no: branch on `code`,
 // point a person at `doc_url`), Transport (no answer came: offline, a timeout; or a list walk that would never end),
 // Refused (the client refused the call before sending anything: a caller's mistake, the message names it) and Answer
-// (a 2xx whose body is not the answer the route documents). keel's envelope is {"error": {type, code, message, param,
+// (a 2xx whose body is not the answer the route documents). The server's envelope is {"error": {type, code, message, param,
 // doc_url}}; a body without the wrapper is read as the envelope itself, and the upload host's {"error": "<code>"} as
 // its code, as the Unity SDK's BuildError reads them.
 //
@@ -27,12 +27,12 @@
 namespace OnlyWorlds {
 
 // What a 422 with `param` `fields` carries beside its message, when a read's `fields` list (a List or a Get) names
-// fields its type does not have: keel refuses the whole list once, with every unknown name, so a caller corrects it in
+// fields its type does not have: the server refuses the whole list once, with every unknown name, so a caller corrects it in
 // one try. Read from OWApiError::FieldsRefusal(). Mirrors the TypeScript SDK's `OwFieldsRefusal` (4.179.0).
 struct OW_API OWFieldsRefusal {
     // Every name in the list that the type does not have, in the order sent.
     std::vector<std::string> unknown_fields;
-    // For each unknown name another element type has, those types, in the order keel served the names. A name no type
+    // For each unknown name another element type has, those types, in the order the server served the names. A name no type
     // has is not here.
     std::vector<std::pair<std::string, std::vector<std::string>>> types_with_field;
     // The names this type's `fields` takes. An extension field name (`x_`, `atlas_`, `shadow_`) passes too and is not
@@ -60,19 +60,19 @@ struct OW_API OWApiError {
     Kind kind = Kind::Api;
     int status = 0;        // the HTTP status; 0 when no answer came or nothing was sent
     std::string type;      // the broad class (invalid_request); "" when the answer carried none
-    std::string code;      // keel's machine-readable code (not_found); "" when the answer carried none
-    std::string message;   // keel's message, the body's start when it was not the envelope, or the client's words
+    std::string code;      // the server's machine-readable code (not_found); "" when the answer carried none
+    std::string message;   // the server's message, the body's start when it was not the envelope, or the client's words
     std::string param;     // the field the error is about, or ""
     std::string doc_url;   // the documentation link for `code`, or ""
     std::string raw_body;  // the body as received, for what the envelope does not model
     // Seconds to wait before a retry, from Retry-After (whole seconds, or an HTTP date read against the clock); absent
-    // when it was absent or unreadable. keel sends it on 503 server_busy, 429 rate_limited and quota_exceeded, and 409
+    // when it was absent or unreadable. The server sends it on 503 server_busy, 429 rate_limited and quota_exceeded, and 409
     // idempotency_in_flight. The client never retries on its own.
     std::optional<int32_t> retry_after;
-    // On a write that became a proposal (IsProposed): the proposal row keel answered, as served; absent otherwise.
+    // On a write that became a proposal (IsProposed): the proposal row the server answered, as served; absent otherwise.
     std::optional<OWJsonValue> proposal;
 
-    // keel's answer as an error: the envelope read defensively (a gateway's HTML page is a message, never a parse
+    // The server's answer as an error: the envelope read defensively (a gateway's HTML page is a message, never a parse
     // error), Retry-After read from the headers by any case against `now` (Unix seconds). Mirrors the TypeScript SDK's
     // `errorFromResponse`, read as the Unity SDK's BuildError reads it (the wrapper's keys before the top level's; a
     // body that is not a JSON object its first 200 characters as the message).
@@ -97,7 +97,7 @@ struct OW_API OWApiError {
     // with a valid key. Mirrors the TypeScript SDK's `isAuthError`.
     bool IsAuthError() const;
     // A signed-in token is over (401 key_revoked or invalid_credentials): it ended, was revoked, or its account is gone,
-    // and keel tells these apart to nobody. Offer the sign-in again; never open a browser on this alone. Narrower than
+    // and the server tells these apart to nobody. Offer the sign-in again; never open a browser on this alone. Narrower than
     // IsAuthError: a world gone is not mended by signing in.
     bool NeedsSignIn() const;
     // 404 not_found: no such element or route. A 404 without the code (a proxy's) is not this. Mirrors the TypeScript
@@ -116,9 +116,9 @@ struct OW_API OWApiError {
     // otherwise, and for any other word. Never empty a copy on your own. Mirrors the TypeScript SDK's `resyncReason`.
     std::optional<std::string> ResyncReason() const;
     // Which size limit a write passed, from the envelope's `limit`: a key of the API document's `info.x-ow-limits`,
-    // where its number and unit are. Set on a 422 invalid_request only, and only for the limits keel names this way
+    // where its number and unit are. Set on a 422 invalid_request only, and only for the limits the server names this way
     // (an element's size, its links, its extension fields); a full world, a file too large or a request body too large
-    // keep their own codes. An open string: more values may come. Absent for any other error, when keel sends none, or
+    // keep their own codes. An open string: more values may come. Absent for any other error, when the server sends none, or
     // when it is not a string. A bulk slot's error reads it too. Mirrors the TypeScript SDK's `limit`.
     std::optional<std::string> Limit() const;
     // A write would make the element larger than an element may be (422, Limit `element_bytes`). Nothing is saved.
@@ -137,14 +137,14 @@ struct OW_API OWApiError {
     // changed since the change_seq sent, and nothing was written. Current() is the element as it is now; decide from
     // it, then send again with its change_seq. Mirrors the TypeScript SDK's `isPreconditionFailed`.
     bool IsPreconditionFailed() const;
-    // The `current` object keel sends beside the envelope on a 412 (IsPreconditionFailed) or a 409 stale_proposal: the
-    // element as keel holds it now. Absent on any other answer, when keel sent none, or when the body is not JSON.
+    // The `current` object the server sends beside the envelope on a 412 (IsPreconditionFailed) or a 409 stale_proposal: the
+    // element as the server holds it now. Absent on any other answer, when the server sent none, or when the body is not JSON.
     // Mirrors the TypeScript SDK's `OwPreconditionFailedError.current`.
     std::optional<OWJsonValue> Current() const;
     // On a 422 whose `param` is `fields` (a List's or a Get's `fields` list named fields its type does not have): the
-    // three keys keel sends inside the envelope's `error` object, typed. Absent for any other error, when keel sends no
+    // three keys the server sends inside the envelope's `error` object, typed. Absent for any other error, when the server sends no
     // `unknown_fields` list, or when the body is not JSON. An entry that is not a string is left out, a
-    // `types_with_field` entry that is not a list is left out, and a key keel left out reads empty. Mirrors the
+    // `types_with_field` entry that is not a list is left out, and a key the server left out reads empty. Mirrors the
     // TypeScript SDK's `fieldsRefusal` (4.179.0), which reads the keys inside `error` only.
     std::optional<OWFieldsRefusal> FieldsRefusal() const;
     // The id is taken (409 id_conflict): a create whose element carried its id and already landed (the element is
@@ -153,8 +153,8 @@ struct OW_API OWApiError {
     // The same Idempotency-Key came with another body (409 idempotency_error): a key is for one write and its retries
     // only. Mirrors the TypeScript SDK's `isIdempotencyConflict`.
     bool IsIdempotencyConflict() const;
-    // keel refused a known-of stub's key on a write (422 known_of_not_writable). The client refuses a stub before
-    // sending and leaves the key out of every other body, so keel should never answer it this. Mirrors the TypeScript
+    // The server refused a known-of stub's key on a write (422 known_of_not_writable). The client refuses a stub before
+    // sending and leaves the key out of every other body, so the server should never answer it this. Mirrors the TypeScript
     // SDK's `isKnownOfNotWritable`.
     bool IsKnownOfNotWritable() const;
     // OWJoin::Redeem on a table: the picked Character is one a live seat in the world already plays (422
@@ -213,7 +213,7 @@ struct OW_API OWApiError {
     // Mirrors the TypeScript SDK's `isNotAuthor`.
     bool IsNotAuthor() const;
     // On a 409 stale_proposal (IsStaleProposal): each proposed field that moved, from the `conflicts` list beside the
-    // envelope, in keel's order. Empty on any other error, when keel sent none, or when the body is not JSON; an item
+    // envelope, in the server's order. Empty on any other error, when the server sent none, or when the body is not JSON; an item
     // that is not an object or whose `field` is not a string is left out. Mirrors the Unity SDK's `Conflicts` and the
     // TypeScript SDK's `OwStaleProposalError.conflicts`.
     std::vector<OWProposalConflict> Conflicts() const;

@@ -3,7 +3,7 @@
 // the standard already has. The World's mark x_strand names the story (a Narrative), one of its events and one of that
 // Event's locations; the hero is the story's protagonist and where the hero is now is the hero's location.
 //
-// StrandOf answers the six slots as one reader sees the world: keel's elements/strand.py (strand_of) is the reading this
+// StrandOf answers the six slots as one reader sees the world: the server's elements/strand.py (strand_of) is the reading this
 // follows, the npm SDK's strandOf and the Python package's strand_of the same. The world and the reader are
 // OWLens::Resolve's, read through the lens reader's own view, so a reader means one thing in both. Held to the
 // profile's conformance fixture (profiles/strand.fixture.json).

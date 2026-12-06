@@ -15,7 +15,7 @@
 //     thread-safe.
 //   - It sends the request as given: the method, the URL, every header, the body when there is one, nothing added
 //     that changes what the server reads (a credential, a query), and it follows no redirect (a credential would
-//     follow). The server is keel, or the upload host a ticket names (an image or a file's bytes, OWMedia.h).
+//     follow). The server is the OnlyWorlds API, or the upload host a ticket names (an image or a file's bytes, OWMedia.h).
 //
 //   struct MyTransport : OnlyWorlds::OWTransport {
 //       void Send(OnlyWorlds::OWRequest request, OnlyWorlds::OWResponseHandler done) override {
@@ -41,7 +41,7 @@ namespace OnlyWorlds {
 // Header name and value pairs, in the order set or received.
 using OWHeaders = std::vector<std::pair<std::string, std::string>>;
 
-// A header's value by name, ignoring ASCII case (HTTP names are case-insensitive, and keel sends them lowercase), or
+// A header's value by name, ignoring ASCII case (HTTP names are case-insensitive, and the server sends them lowercase), or
 // nullptr when it is absent. The first of two with one name.
 OW_API const std::string* OWHeader(const OWHeaders& headers, std::string_view name);
 
@@ -61,7 +61,7 @@ struct OWRequest {
 struct OWResponse {
     int status = 0;        // the HTTP status, or 0 when no answer came (`failure` says why)
     OWHeaders headers;     // as received
-    std::string body;      // the body's bytes (UTF-8 from keel), "" for none
+    std::string body;      // the body's bytes (UTF-8 from the server), "" for none
     std::string failure;   // why no answer came, "" when one did
 
     bool IsSuccess() const { return status >= 200 && status < 300; }

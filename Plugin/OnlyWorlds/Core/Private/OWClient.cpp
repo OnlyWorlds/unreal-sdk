@@ -66,7 +66,7 @@ std::string Escape(std::string_view s) {
 }
 
 // One caller value as one path segment, escaped; else `why` names it (the first refusal kept) and the caller refuses
-// before sending. keel decodes an escaped slash before it routes (/character/<id>%2Fhidden/ reaches another route), so
+// before sending. The server decodes an escaped slash before it routes (/character/<id>%2Fhidden/ reaches another route), so
 // the escape alone cannot keep a value in its segment: the TypeScript SDK's seg() since 4.123.3. A type is a lower-case
 // word (^[a-z][a-z0-9_]*$); any other value letters, digits and _ . -, not starting with a dot or a dash
 // (^[A-Za-z0-9][A-Za-z0-9_.-]*$). Read byte by byte, so a final newline is refused as any other byte is.
@@ -104,7 +104,7 @@ bool IsAccountRoute(const std::string& path) {
     return path == "/account" || path.rfind("/account/", 0) == 0 || path.rfind("/account?", 0) == 0;
 }
 
-// A whole number keel serves (head, epoch, change_seq): an integer literal read whole, past 2^53 too; a number spelled
+// A whole number the server serves (head, epoch, change_seq): an integer literal read whole, past 2^53 too; a number spelled
 // otherwise read when it is whole. Absent for anything else.
 std::optional<int64_t> IntOf(const OWJsonValue* v) {
     if (!v || !v->IsNumber()) return std::nullopt;
@@ -117,7 +117,7 @@ std::optional<int64_t> IntOf(const OWJsonValue* v) {
     return std::nullopt;
 }
 
-// A text keel serves: a string's, or a number's source (a cursor keel sends as a number reads "17", never "17.0").
+// A text the server serves: a string's, or a number's source (a cursor the server sends as a number reads "17", never "17.0").
 // Absent for null, an absent member, or anything else.
 std::optional<std::string> TextOf(const OWJsonValue* v) {
     if (!v || !(v->IsString() || v->IsNumber())) return std::nullopt;
@@ -151,12 +151,12 @@ void Bad(OWReply<T>& r, const std::string& why) {
 
 // What a request asks of the client's rules beside its method and path.
 struct How {
-    // False for a route keel serves with no credential (the health pulse): no key, PIN or Bearer, no world=, and no
+    // False for a route the server serves with no credential (the health pulse): no key, PIN or Bearer, no world=, and no
     // client refused for the key it holds.
     bool auth = true;
-    // A GET keel serves an account token, or no key, with world=<id> (an element list and get, the world GET).
+    // A GET the server serves an account token, or no key, with world=<id> (an element list and get, the world GET).
     bool world_read = false;
-    // A route keel declares the account token on beside the world key, naming the world with world=<id> (the roster,
+    // A route the server declares the account token on beside the world key, naming the world with world=<id> (the roster,
     // the change feed and its tip read).
     bool token_world = false;
     // A tag sent as If-None-Match exactly as given (the tip read).
@@ -169,15 +169,15 @@ struct How {
     std::string idempotency_key;
     // A change_seq sent as If-Match, quoted (a patch, a delete, a link edit).
     std::optional<int64_t> if_match;
-    // An element write: X-OW-Client, and X-OW-Agent on an agent client, the operations keel's document declares both on.
+    // An element write: X-OW-Client, and X-OW-Agent on an agent client, the operations the API document declares both on.
     bool write = false;
-    // X-OW-Client alone, never X-OW-Agent: the proposal routes keel's document declares it on (a propose, an accept, a
+    // X-OW-Client alone, never X-OW-Agent: the proposal routes the API document declares it on (a propose, an accept, a
     // review).
     bool named = false;
-    // X-OW-Agent alone on an agent client, never X-OW-Client: the file ticket, the one files route keel's document
+    // X-OW-Agent alone on an agent client, never X-OW-Client: the file ticket, the one files route the API document
     // declares it on (its upload's added_by.agent then reads true).
     bool agent = false;
-    // A write keel may answer 202 with {proposal} (an upsert, a patch, a link edit): a 202 is then a proposal, never
+    // A write the server may answer 202 with {proposal} (an upsert, a patch, a link edit): a 202 is then a proposal, never
     // the element.
     bool proposable = false;
     // An empty 2xx body (or white space) answers null rather than an error (a delete's 204).
@@ -208,9 +208,9 @@ OWApiError Proposed(const OWResponse& response, const std::string& route) {
     return e;
 }
 
-// Every call's request: the credential rules, then the send, then keel's envelope on a non-2xx, else the body parsed.
+// Every call's request: the credential rules, then the send, then the server's envelope on a non-2xx, else the body parsed.
 // The rule is the Unity SDK's RequestWithResponseAsync and the TypeScript SDK's request(): what an account token or no
-// key may send is read from the request itself, and anything else, which keel answers such a client with a 401, is
+// key may send is read from the request itself, and anything else, which the server answers such a client with a 401, is
 // refused here with nothing sent.
 void Request(const StatePtr& s, const std::string& method, const std::string& path, Query query, const How& how,
              OWHandler<OWJsonValue> done) {
@@ -251,7 +251,7 @@ void Request(const StatePtr& s, const std::string& method, const std::string& pa
         request.headers.emplace_back("Authorization", "Bearer " + s->api_key);
     } else {
         request.headers.emplace_back("API-Key", s->api_key);
-        // The PIN only where keel checks it: keel verifies a PIN wherever it is sent (argon2, 64 MiB each), and reads
+        // The PIN only where the server checks it: the server verifies a PIN wherever it is sent (argon2, 64 MiB each), and reads
         // sent with one exhausted a server's memory on a cold cache. On every write, on GET /me (the connection test),
         // and on every request of a 10-digit legacy key, which needs it on reads of a world with a PIN.
         bool me = path == "/me/" || path == "/me";
@@ -260,8 +260,8 @@ void Request(const StatePtr& s, const std::string& method, const std::string& pa
     }
     if (how.body) request.headers.emplace_back("Content-Type", "application/json");
     if (!how.idempotency_key.empty()) request.headers.emplace_back("Idempotency-Key", how.idempotency_key);
-    // Presence is the declaration, the value is never stored: opt-in, and on the element writes alone, where keel's
-    // document declares it. The client's name goes on the same writes, and on the three proposal routes keel declares it
+    // Presence is the declaration, the value is never stored: opt-in, and on the element writes alone, where the API
+    // document declares it. The client's name goes on the same writes, and on the three proposal routes the server declares it
     // on, and never on a read.
     if (s->agent && (how.write || how.agent)) request.headers.emplace_back("X-OW-Agent", "1");
     if (how.write || how.named) request.headers.emplace_back("X-OW-Client", s->client_name);
@@ -342,7 +342,7 @@ void ListOn(const StatePtr& s, const std::string& type, const OWListOptions& o, 
     for (const auto& [field, value] : o.filter) {  // in field order (std::map's, byte order)
         if (!IsFieldName(field))
             return Refuse(done, "List: '" + field + "' is not a field name to filter on." + NothingSent);
-        // A key a typed member sends here would go out twice, and keel reads one of the two.
+        // A key a typed member sends here would go out twice, and the server reads one of the two.
         bool twice = (field == "as" && !o.view_as.empty()) ||
                      std::any_of(query.begin(), query.end(), [&](const auto& p) { return p.first == field; });
         if (twice) {
@@ -352,7 +352,7 @@ void ListOn(const StatePtr& s, const std::string& type, const OWListOptions& o, 
         query.emplace_back(field, value);
     }
     if (!o.view_as.empty()) query.emplace_back("as", o.view_as);
-    // The type one path segment (keel's {type}), checked and escaped, never a route or a query.
+    // The type one path segment (the server's {type}), checked and escaped, never a route or a query.
     std::string why;
     std::string path = "/" + Seg("type", type, why) + "/";
     if (!why.empty()) return Refuse(done, why);
@@ -474,7 +474,7 @@ void DropOnResync(const StatePtr& s, const OWReply<OWJsonValue>& r) {
 
 // -- The writes' helpers ---------------------------------------------------------------------------------------------------
 
-// keel's rule for X-OW-Client, exact: lower case letters, digits and hyphens, 1 to 32 characters. Read byte by byte, as
+// The server's rule for X-OW-Client, exact: lower case letters, digits and hyphens, 1 to 32 characters. Read byte by byte, as
 // the Unity SDK reads it, so nothing past the name (a final newline) gets through.
 bool IsClientName(const std::string& s) {
     if (s.empty() || s.size() > 32) return false;
@@ -516,13 +516,13 @@ std::string Compact(const OWJsonValue& v) {
     return out;
 }
 
-// The deepest request body keel's reader takes, its top counted as 1 (it answers 422 past it).
+// The deepest request body the server's reader takes, its top counted as 1 (it answers 422 past it).
 constexpr int BodyMaxDepth = 256;
 
 // A request body as the compact text sent, or "" with `why` set, in the TypeScript SDK's words (4.219.2 and 4.219.3),
-// for the two bodies keel cannot read as written: one nested more than BodyMaxDepth deep, an object or array at the top
-// at 1, the envelope of a bulk included (what keel stores is held to the standard's 200 counted from the element a value
-// sits in, and keel refuses past that by name, so no value keel would store is refused here); and one holding a NaN or an
+// for the two bodies the server cannot read as written: one nested more than BodyMaxDepth deep, an object or array at the top
+// at 1, the envelope of a bulk included (what the server stores is held to the standard's 200 counted from the element a value
+// sits in, and the server refuses past that by name, so no value the server would store is refused here); and one holding a NaN or an
 // infinity (OWJsonValue::NonFinite), named with its place (items[1].element.x_weight), which would be written null and
 // clear the field without a word. A body with both is refused for its depth. Walked with a stack of its own, in the
 // order Compact writes it, so Compact's own recursion is held to the line.
@@ -593,7 +593,7 @@ std::string ShownValue(const OWJsonValue& v) {
 }
 
 // "" when every standard field of `element` holds its kind, else the refusal, in the TypeScript SDK's words (4.220.0's
-// checkKinds, the Python package's check_kinds): keel takes a value of another kind with a 200 and changes it (2.5, "7"
+// checkKinds, the Python package's check_kinds): the server takes a value of another kind with a 200 and changes it (2.5, "7"
 // or true in an integer field stored as 2, 7 or 1, a list or a number in a text field as its text). An integer field
 // (OWLens::FieldsOf, kind Int) takes a whole number, never a boolean; a text field (the base strings, kind Text, and the
 // generic link's type key, kind GenericType, which the wire carries as text) a string; each or null. A null that was a
@@ -666,7 +666,7 @@ void ElementWrite(const StatePtr& s, const std::string& method, const std::strin
     Request(s, method, path, {}, how, [route, done](OWReply<OWJsonValue> r) { done(Object(std::move(r), route)); });
 }
 
-// keel's answer to POST /bulk/, read into its slots.
+// The server's answer to POST /bulk/, read into its slots.
 void BulkOf(const OWJsonValue& body, OWReply<OWBulkResult>& r) {
     const char* const route = "POST /bulk/";
     OWBulkResult& out = r.value;
@@ -828,7 +828,7 @@ void OWClient::Get(const std::string& type, const std::string& id, const OWGetOp
     if (!options.expand.empty()) query.emplace_back("expand", Joined(options.expand));
     if (!options.fields.empty()) query.emplace_back("fields", Joined(options.fields));
     if (!options.view_as.empty()) query.emplace_back("as", options.view_as);
-    // The type and the id each one path segment (keel's {type} and {id}), checked and escaped: never a route or a
+    // The type and the id each one path segment (the server's {type} and {id}), checked and escaped: never a route or a
     // query.
     std::string why;
     std::string path = "/" + Seg("type", type, why) + "/" + Seg("id", id, why) + "/";
@@ -855,7 +855,7 @@ void OWClient::Backlinks(const std::string& type, const std::string& id, const O
     Query query;
     for (const auto& p : typed)
         if (!p.second.empty()) query.push_back(p);
-    // The type and the id each one path segment (keel's {type} and {id}), checked and escaped: never a route or a
+    // The type and the id each one path segment (the server's {type} and {id}), checked and escaped: never a route or a
     // query.
     std::string why;
     std::string path = "/" + Seg("type", type, why) + "/" + Seg("id", id, why) + "/backlinks";
@@ -1084,7 +1084,7 @@ void OWClient::RevokeAccountToken(const std::string& token_id, OWHandler<OWJsonV
 
 // OWJoin's two keyless calls are made here, through Request, so the core keeps one request builder and one path scan
 // (tests/test_path_segments.cpp). Each goes on a bare state of its own: no key, no world, the config's transport and
-// API root; `auth` off, so no API-Key, API-Pin or Bearer and no client refused for its key (keel declares no security
+// API root; `auth` off, so no API-Key, API-Pin or Bearer and no client refused for its key (the server declares no security
 // on either route), and no element write, so no X-OW-*.
 namespace {
 
@@ -1190,7 +1190,7 @@ OWJsonValue OWClient::Sanitize(const OWJsonValue& payload, std::string_view type
     OWJsonValue body = payload;
     for (const std::string& f : ReadOnlyFields()) body.Erase(f);
     for (size_t i = 0; i < body.Size(); ++i) {
-        // string-empty-is-unset: "" is the wire's unset, and keel has no null to store. A null that was a NaN or an
+        // string-empty-is-unset: "" is the wire's unset, and the server has no null to store. A null that was a NaN or an
         // infinity is kept, for the body's own refusal (BodyText) to name.
         if (body.Items()[i].IsNull() && !body.Items()[i].NonFinite() && std::find(strings.begin(), strings.end(), body.Keys()[i]) != strings.end())
             body.Items()[i] = OWJsonValue::String("");
@@ -1347,7 +1347,7 @@ void OWClient::Bulk(const std::vector<OWBulkItem>& items, const OWBulkOptions& o
 
 namespace {
 
-// A JSON value keel serves, as itself; absent for null or no key.
+// A JSON value the server serves, as itself; absent for null or no key.
 std::optional<OWJsonValue> ValueOf(const OWJsonValue* v) {
     if (!v || v->IsNull()) return std::nullopt;
     return *v;
@@ -1634,7 +1634,7 @@ void OWClient::ReviewNewElement(const std::string& type, const std::string& id, 
         return Refuse(done, "ReviewNewElement: decision must be 'accept' or 'decline', got " + OWJson::Quote(decision) +
                                 "." + NothingSent);
     }
-    // keel takes {decision: accept} or {decision: decline, reason?}: a reason with an accept is its 422.
+    // The server takes {decision: accept} or {decision: decline, reason?}: a reason with an accept is its 422.
     if (reason && accept)
         return Refuse(done, std::string("ReviewNewElement: a reason goes with a decline only.") + NothingSent);
     std::string why;
@@ -1652,7 +1652,7 @@ void OWClient::ReviewNewElement(const std::string& type, const std::string& id, 
         done(Then<OWReviewed>(Object(std::move(raw), route), [&](OWJsonValue& answer, OWReply<OWReviewed>& r) {
             if (const OWJsonValue* e = answer.Find("element"); e && e->IsObject()) r.value.element = *e;
             if (const OWJsonValue* d = answer.Find("deleted"); d && d->IsString()) r.value.deleted = d->Text();
-            // keel answers exactly one of the two; a 200 without the one this decision settles is never read as settled.
+            // The server answers exactly one of the two; a 200 without the one this decision settles is never read as settled.
             if (accept ? !r.value.element : !r.value.deleted) {
                 int status = r.response ? r.response->status : 0;
                 Bad(r, route + " answered " + std::to_string(status) + " without its " + (accept ? "element" : "deleted") +
@@ -1664,7 +1664,7 @@ void OWClient::ReviewNewElement(const std::string& type, const std::string& id, 
 
 // -- Images and files -------------------------------------------------------------------------------------------------
 //
-// Each upload and removal is two steps: a ticket from keel through Request (its credential rules, the PIN as on every
+// Each upload and removal is two steps: a ticket from the server through Request (its credential rules, the PIN as on every
 // write), then HostSend to the URL the ticket names, with the ticket alone. Mirrors the TypeScript SDK's
 // createMediaTicket ... removeFile.
 
@@ -1679,7 +1679,7 @@ OWReply<T> Carried(OWReply<U> r) {
     return out;
 }
 
-// An answer read by T::Of: keel's or the host's object; anything else is kind Answer.
+// An answer read by T::Of: the server's or the host's object; anything else is kind Answer.
 template <typename T>
 OWHandler<OWJsonValue> TypedAnswer(std::string route, OWHandler<T> done) {
     return [route, done](OWReply<OWJsonValue> raw) {
@@ -1706,7 +1706,7 @@ OWApiError TooLarge(const char* what, size_t size, int64_t max) {
 
 // The second step of a ticketed call: one POST to the upload host's URL the ticket names, whole, with the ticket as its
 // Bearer and X-Key when given, the bytes when there are any, and nothing of this client's (no key, PIN, account token
-// or X-OW-*). Not a keel request, so none of Request's rules apply. The host's refusal is FromResponse's, which reads
+// or X-OW-*). Not a server request, so none of Request's rules apply. The host's refusal is FromResponse's, which reads
 // its {"error": "<code>"} as the code; no answer is kind Transport in the TypeScript SDK's words, naming the URL and
 // never the ticket.
 void HostSend(const StatePtr& s, const std::string& what, const std::string& host_url, const std::string& ticket,
@@ -1761,7 +1761,7 @@ void RemovalTicketOn(const StatePtr& s, const std::string& key_or_url, OWHandler
     Request(s, "POST", path, {}, how, TypedAnswer<OWRemovalTicket>("POST " + path, std::move(done)));
 }
 
-// The refusal of a name whose kind keel cannot tell, in the TypeScript SDK's words.
+// The refusal of a name whose kind the server cannot tell, in the TypeScript SDK's words.
 std::string KindWhy(const std::string& name) {
     size_t cut = name.find_last_of("/\\");
     std::string base = cut == std::string::npos ? name : name.substr(cut + 1);

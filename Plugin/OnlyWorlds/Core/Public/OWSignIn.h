@@ -43,9 +43,9 @@ inline constexpr const char* NoListener = "no_listener";
 inline constexpr const char* NoBrowser = "no_browser";
 // OnlyWorlds answered a games' sign-in with a token that is not read-only: the game did not take it.
 inline constexpr const char* NotReadOnly = "not_read_only";
-// keel's 400: the code was used, expired, or made for another tool. Start again.
+// The server's 400: the code was used, expired, or made for another tool. Start again.
 inline constexpr const char* InvalidGrant = "invalid_grant";
-// Too many sign-ins from this address: OWSignInError::retry_after when keel sent it.
+// Too many sign-ins from this address: OWSignInError::retry_after when the server sent it.
 inline constexpr const char* RateLimited = "rate_limited";
 // OnlyWorlds was not reached.
 inline constexpr const char* Offline = "offline";
@@ -89,10 +89,10 @@ struct OWSignInAccount {
 struct OW_API OWSignInResult {
     // The ow_a_ account token, shown once: send it as a Bearer (OWClientConfig::api_key) with a world to read it.
     std::string token;
-    // Its id, for its own revoke on sign-out (OWClient::RevokeAccountToken); absent when keel sent none.
+    // Its id, for its own revoke on sign-out (OWClient::RevokeAccountToken); absent when the server sent none.
     std::optional<std::string> token_id;
     std::string token_type;  // "bearer"
-    // When it stops working, ISO 8601 as served (keel writes microseconds and an offset); absent for a token with no
+    // When it stops working, ISO 8601 as served (the server writes microseconds and an offset); absent for a token with no
     // end (not one of the games' entry, whose tokens end 720 hours after the exchange).
     std::optional<std::string> expires_at;
     // expires_at as whole seconds since 1970, UTC; absent when there is none or it cannot be read.
@@ -111,11 +111,11 @@ struct OW_API OWSignInResult {
 // Why a sign-in has no token. No token, code or verifier is ever in it.
 struct OW_API OWSignInError {
     std::string reason;   // one of OWSignInReason's words
-    std::string message;  // what to tell the person, keel's words when they hold no secret
-    int status = 0;       // keel's HTTP status, 0 when none came
-    std::string code;     // keel's code, or ""
-    std::string param;    // the field keel named, or ""
-    std::optional<int32_t> retry_after;  // seconds, on rate_limited when keel sent Retry-After
+    std::string message;  // what to tell the person, the server's words when they hold no secret
+    int status = 0;       // the server's HTTP status, 0 when none came
+    std::string code;     // the server's code, or ""
+    std::string param;    // the field the server named, or ""
+    std::optional<int32_t> retry_after;  // seconds, on rate_limited when the server sent Retry-After
 
     // "OnlyWorlds sign-in <reason>: <message>".
     std::string ToString() const;
@@ -144,7 +144,7 @@ struct OWReturnVerdict {
     // True for the sign-in's return: a GET of the return path, Host 127.0.0.1:<port>, this sign-in's state, and a code
     // or an error. Anything else is answered 404 and the wait goes on.
     bool right = false;
-    // With `right`: no code came (keel's Cancel), so the cancelled page is served.
+    // With `right`: no code came (the server's Cancel), so the cancelled page is served.
     bool cancelled = false;
     // With `right`: the address the return reached, http://127.0.0.1:<port><path>?<query>, for Complete.
     std::string url;
@@ -170,7 +170,7 @@ inline constexpr int MaxTimeoutSeconds = 1800;
 // sending nothing. A fresh state and verifier, 32 random bytes each as base64url, the challenge the verifier's S256;
 // the URL carries client_id, redirect_uri, state, code_challenge and code_challenge_method=S256 in that order, then
 // scope when one is asked, written as a browser's URLSearchParams writes them. Refused (reason failed): an empty client
-// id, a scope other than world:read, a return address keel cannot match (an https page, a loopback 127.0.0.1 or [::1]
+// id, a scope other than world:read, a return address the server cannot match (an https page, a loopback 127.0.0.1 or [::1]
 // with its port, or a custom scheme; never localhost), a random source that fails. Mirrors the Unity SDK's
 // SignInWithOnlyWorlds.
 OW_API OWSignInStart Begin(const std::string& client_id, const std::string& redirect_uri,
@@ -182,11 +182,11 @@ OW_API OWSignInStart Begin(const std::string& client_id, const std::string& redi
 // that is not read-only. Refused: a port outside 1 to 65535, a random source that fails.
 OW_API OWSignInStart BeginForGame(int port, const std::string& base_url = "", const OWRandomSource& random = {});
 
-// Layer A's second half: the return `url` checked against the pending sign-in (its state, then its page exactly), keel's
+// Layer A's second half: the return `url` checked against the pending sign-in (its state, then its page exactly), the server's
 // Cancel read as cancelled, then one POST <base>/auth/token with Content-Type alone and the body {grant_type, code,
 // code_verifier, client_id, redirect_uri}. A return with another state leaves the sign-in pending; once the state
 // matches it is spent whatever follows. On a games' sign-in, an answer whose scope is not world:read sends the token's
-// own revoke (when keel named its id) without waiting for it, and answers not_read_only. `done` is called once, before
+// own revoke (when the server named its id) without waiting for it, and answers not_read_only. `done` is called once, before
 // Complete returns when nothing is sent. Mirrors the Unity SDK's CompleteSignInAsync.
 OW_API void Complete(OWSignInBegun& pending, const std::string& url, const OWJoinConfig& where, OWSignInHandler done);
 
