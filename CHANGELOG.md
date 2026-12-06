@@ -39,6 +39,10 @@ the detail a maintainer needs; the history before this file is in the git log.
   was); the node now hands the core every Narrative of the world, so a chain climbs through a report or a board entry.
   Parity with the published fixture of schema-dist dist.151, its two new thread cases the vector, and with the
   TypeScript SDK 4.232.0.
+- Schema pin to `v0.34.1-dist.152` (`1917c0b`); canonical 00.34.01 unchanged. No field or type moved, so the
+  generated files change only in their header lines. The serial adds the Markdown profile (a world folder as a vault
+  of notes for Obsidian), which this plugin does not read, and moves the report page's docs link to
+  docs.onlyworlds.com; no fixture the tests read changed.
 
 ## [0.19.0] - 2026-12-03
 
