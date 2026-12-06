@@ -48,6 +48,7 @@ The plugin is two layers:
 | `OWJson` | strict JSON (RFC 8259) whose value keeps key order and each number's source text; the folder spec's section 5 writer (`JSON.stringify(value, null, 2)`'s bytes). `OWJsonValue::Number(double)` makes a NaN or an infinity a null, as `JSON.stringify` writes it, that remembers the number: `NonFinite()` answers `"NaN"`, `"Infinity"` or `"-Infinity"` (nullptr for any other value), and `OWClient` refuses a request body that holds one |
 | `OWUnicode` | NFC, the OW-18 fold (NFC, then CaseFolding's C and S rows), strict UTF-8, Python's `strip()` white space, the slug's NFKD: Unicode 15.1.0, generated from Unicode's own files |
 | `OWText` | the profiles' one comparison and one order, public: `TrimAndFold(text)` (Unicode's White_Space trimmed at both ends, then simple case folding with no NFC first: room.md's "trimmed and without regard to case", not OW-18's fold) and `CompareByCodePoint(a, b)` with `ByCodePoint` for `std::sort` and `std::map` (code point order, never UTF-16 units or a collation), the npm SDK's `trimAndFold` and `byCodePoint`. Names as the profiles order them: their folds by code point, ties by id. Every profile reader here matches and orders by these |
+| `OWFields` | which keys of an element body are the world's own fields (schema-dist's README, "Reading schema.json", serial 153): `IsOwnField(type, key)`, true for a base field, a field of the type under the key it has in a body (a Pin's `element_type` and `element_id`), and any key with an extension prefix, matched as written; never `world`, a key the server adds or a mark, whatever its prefix (`x_served_trimmed`); a type not one of the 22 has its base fields and its extension keys only. Beside it the lists, generated from the vendored `server_fields.json` and `schema.json` by `codegen/generate_fields.py`: `ServerFields` (the nine keys the server adds), `Marks`, `ExtensionPrefixes` and `BaseFields`. Held to the distribution's 14 own-fields cases |
 | `OWZip` | the archive's own central-directory walk, each entry inflated by zlib and held to both sizes it declares, a writer with fixed stamps |
 | `OWWorldArchive` | reads an `.owworld` by every reader rule of section 4.7 (OW-1 to OW-22) and section 4.8's fixed names (`name_case`: `world.json`, `elements/` or `spatial/` in another case and not as written), refusing with one cause of `Reasons` (13), and for a `world.json` that is there but cannot be read its `world_fault` (`too_deep` or `not_json`); packs a folder, the author fields left out of every element-folder file unless `include_author_fields` (`StripAuthorFields`, `WithoutAuthorFields`) |
 | `OWWorld` | a world folder read and written back: an unedited file keeps its bytes, an edited one is written in section 5's form, a new element takes section 3.2's filename |
@@ -162,6 +163,7 @@ python codegen/generate_models.py --check             # the generated structs ma
 python codegen/generate_tools.py --check              # the tools list's pin holds, OWTools.generated.cpp is current
 python codegen/generate_presentation.py --check       # the generated sidecar matches presentation.json
 python codegen/generate_views.py --check              # views.json checked, OWViews.generated.cpp current
+python codegen/generate_fields.py --check             # OWFields.generated.cpp matches server_fields.json and schema.json
 python codegen/generate_frame_bits.py --check         # tests/data's frame bits match the map-space fixture
 python tools/check_exports.py                         # every core declaration a game module links against carries OW_API
 python tests/check_writer.py build/out/pass-good-repacked.owworld --run-py DIR   # the reference checker (not in
@@ -459,7 +461,8 @@ plugin, the files the tests read, so a copied plugin lists no OnlyWorlds test.
 commit `codegen/tools-pin.json` names). Under `Plugin/OnlyWorlds/`, `Core/Private/OWUnicodeData.generated.cpp` is
 written by `codegen/generate.py`, `Core/Private/OWTools.generated.cpp` by `codegen/generate_tools.py`,
 `Core/Private/OWPresentation.generated.cpp` by `codegen/generate_presentation.py`,
-`Core/Private/OWViews.generated.cpp` by `codegen/generate_views.py`, and
+`Core/Private/OWViews.generated.cpp` by `codegen/generate_views.py`, `Core/Private/OWFields.generated.cpp` by
+`codegen/generate_fields.py`, and
 `Source/OnlyWorlds/Public/OWModels.h`, `OWModelsJson.h` and `Private/OWModels.cpp` by `codegen/generate_models.py`;
 regenerate, never edit.
 
