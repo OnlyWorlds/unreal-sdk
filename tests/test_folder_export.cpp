@@ -284,13 +284,13 @@ OW_TEST(folder_export_world_for_disk_renames_the_now_in_place_and_stamps_the_ver
     // package: {'id': 'w', 'name': 'n', 'time_current': 3, 'x': 1, 'format_version': '0.3.25'} (its stamp until its
     // release at 0.3.26; the keys and their order are what is compared)
     t.Eq(Keys(*disk), std::string("id name time_current x format_version"), "the now renamed in place, the version last");
-    t.Eq(Compact(*disk), std::string(R"({"id":"w","name":"n","time_current":3,"x":1,"format_version":"0.3.27"})"), "");
+    t.Eq(Compact(*disk), std::string(R"({"id":"w","name":"n","time_current":3,"x":1,"format_version":"0.3.28"})"), "");
 }
 
 OW_TEST(folder_export_world_for_disk_keeps_both_spellings_when_both_come) {
     auto disk = OWFolderExport::WorldForDisk(Json(R"({"id":"w","name":"","time_range_current":3,"time_current":4})"));
     t.Eq(disk ? Compact(*disk) : std::string(),
-         std::string(R"({"id":"w","name":"","time_range_current":3,"time_current":4,"format_version":"0.3.27"})"), "both kept");
+         std::string(R"({"id":"w","name":"","time_range_current":3,"time_current":4,"format_version":"0.3.28"})"), "both kept");
 }
 
 OW_TEST(folder_export_world_for_disk_keeps_a_carried_format_version_even_null) {
@@ -309,7 +309,7 @@ OW_TEST(folder_export_world_for_disk_recounts_a_snapshots_counts_in_place_zeros_
     auto disk = OWFolderExport::WorldForDisk(
         Json(R"({"id":"w","name":"n","snapshot_of":"o","snapshot_counts":{"a":9}})"), &counts);
     t.Eq(disk ? Compact(*disk) : std::string(),
-         std::string(R"({"id":"w","name":"n","snapshot_of":"o","snapshot_counts":{"character":2},"format_version":"0.3.27"})"),
+         std::string(R"({"id":"w","name":"n","snapshot_of":"o","snapshot_counts":{"character":2},"format_version":"0.3.28"})"),
          "recounted from what was written");
 }
 
@@ -386,7 +386,7 @@ OW_TEST(folder_export_writes_the_packages_bytes) {
                      "    \"world\": \"0695db52-0000-7000-8000-000000000001\",\n    \"at\": \"2026-10-19T21:00:00.005Z\"\n  },\n"
                      "  \"producer\": {\n    \"tool\": \"onlyworlds-unreal\",\n    \"version\": \"") +
              OWFolderExport::ProducerVersion +
-             "\",\n    \"input\": \"server\"\n  },\n  \"format_version\": \"0.3.27\"\n}\n",
+             "\",\n    \"input\": \"server\"\n  },\n  \"format_version\": \"0.3.28\"\n}\n",
          "world.json");
     t.Eq(Text(folder + "/elements/character/ann-a--0000c001.json"),
          std::string("{\n  \"id\": \"01a1206b-0000-7000-8000-00000000c001\",\n  \"type\": \"character\",\n"

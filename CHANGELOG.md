@@ -18,6 +18,15 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Changed
+
+- Schema pin to `v0.34.1-dist.154` (`78a0252`); canonical 00.34.01 unchanged. No field or type moved, so the
+  generated files change only in their header lines. The folder writers' shared unsafe-id cases now write two more
+  ids (`abc` with U+FFFD, `abc` with an emoji: 24 refused, 7 written), and the two ids holding half of a surrogate
+  pair move to a file of their own. Folder exports now stamp `format_version` 0.3.28, the version that says a world
+  file's name check refuses a name that is not well-formed Unicode; the writer already refused such an id, so nothing
+  else a writer writes changed.
+
 ## [0.21.0] - 2026-12-07
 
 A minor release because it adds public API (below). A refused link now names the element it points at
