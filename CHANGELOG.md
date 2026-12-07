@@ -27,7 +27,8 @@ the detail a maintainer needs; the history before this file is in the git log.
   out, and it is not a field of the world (the own-fields cases gain a 15th saying so). Folder exports now stamp
   `format_version` 0.3.29, the version that lets an element's file keep the key with that copy's values. For a game
   nothing changes in what the plugin sends: a read element's `left_out_seal` stays with its copy, through the folder
-  reader and writer, an export and a write's body, as any key the plugin does not know does. A Blueprint struct
+  reader and writer, an export and a write's body, as any key the plugin does not know does; a test now holds it in
+  the core, from the dist's own case. A Blueprint struct
   holds schema fields only, so its JSON alone carries no seal, as it carries no `x_` key: merge it into the element
   as read (`MergeElementJson`) to keep both. The platform does not serve the key yet.
 - Schema pin to `v0.34.1-dist.154` (`78a0252`); canonical 00.34.01 unchanged. No field or type moved, so the
