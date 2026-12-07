@@ -26,6 +26,9 @@ the detail a maintainer needs; the history before this file is in the git log.
   pair move to a file of their own. Folder exports now stamp `format_version` 0.3.28, the version that says a world
   file's name check refuses a name that is not well-formed Unicode; the writer already refused such an id, so nothing
   else a writer writes changed.
+- The writer's shared cases gain `lone-surrogate-ids.cases.json` from the vendored schema-dist (held to its
+  `MANIFEST.json`, 2 refused): the core's JSON reader keeps each half as the file spells it, so both ids reach the
+  writer and are refused in the file's words, with nothing written.
 
 ## [0.21.0] - 2026-12-07
 
