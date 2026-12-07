@@ -5,6 +5,8 @@ rem ZLIB at a zlib 1.3 folder holding include\ and ZLIB_LIB at its static librar
 rem   build.cmd            -> build\ow_tests.exe
 rem   build.cmd twin       -> build\twin_run.exe (tools\twin_run.cpp: the lens and graph readers over a cases file)
 setlocal
+rem UE_ROOT: set it to your engine; else the newer launcher's default under your profile, else the older one's.
+if not defined UE_ROOT if exist "%USERPROFILE%\Epic Games\UE_5.8\Engine\Source\ThirdParty\zlib\1.3" set "UE_ROOT=%USERPROFILE%\Epic Games\UE_5.8"
 if not defined UE_ROOT set "UE_ROOT=C:\Program Files\Epic Games\UE_5.8"
 if not defined ZLIB set "ZLIB=%UE_ROOT%\Engine\Source\ThirdParty\zlib\1.3"
 if not defined ZLIB_LIB set "ZLIB_LIB=%ZLIB%\lib\Win64\Release\zlibstatic.lib"
