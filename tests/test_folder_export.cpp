@@ -284,13 +284,13 @@ OW_TEST(folder_export_world_for_disk_renames_the_now_in_place_and_stamps_the_ver
     // package: {'id': 'w', 'name': 'n', 'time_current': 3, 'x': 1, 'format_version': '0.3.25'} (its stamp until its
     // release at 0.3.26; the keys and their order are what is compared)
     t.Eq(Keys(*disk), std::string("id name time_current x format_version"), "the now renamed in place, the version last");
-    t.Eq(Compact(*disk), std::string(R"({"id":"w","name":"n","time_current":3,"x":1,"format_version":"0.3.27"})"), "");
+    t.Eq(Compact(*disk), std::string(R"({"id":"w","name":"n","time_current":3,"x":1,"format_version":"0.3.29"})"), "");
 }
 
 OW_TEST(folder_export_world_for_disk_keeps_both_spellings_when_both_come) {
     auto disk = OWFolderExport::WorldForDisk(Json(R"({"id":"w","name":"","time_range_current":3,"time_current":4})"));
     t.Eq(disk ? Compact(*disk) : std::string(),
-         std::string(R"({"id":"w","name":"","time_range_current":3,"time_current":4,"format_version":"0.3.27"})"), "both kept");
+         std::string(R"({"id":"w","name":"","time_range_current":3,"time_current":4,"format_version":"0.3.29"})"), "both kept");
 }
 
 OW_TEST(folder_export_world_for_disk_keeps_a_carried_format_version_even_null) {
@@ -309,7 +309,7 @@ OW_TEST(folder_export_world_for_disk_recounts_a_snapshots_counts_in_place_zeros_
     auto disk = OWFolderExport::WorldForDisk(
         Json(R"({"id":"w","name":"n","snapshot_of":"o","snapshot_counts":{"a":9}})"), &counts);
     t.Eq(disk ? Compact(*disk) : std::string(),
-         std::string(R"({"id":"w","name":"n","snapshot_of":"o","snapshot_counts":{"character":2},"format_version":"0.3.27"})"),
+         std::string(R"({"id":"w","name":"n","snapshot_of":"o","snapshot_counts":{"character":2},"format_version":"0.3.29"})"),
          "recounted from what was written");
 }
 
@@ -386,7 +386,7 @@ OW_TEST(folder_export_writes_the_packages_bytes) {
                      "    \"world\": \"0695db52-0000-7000-8000-000000000001\",\n    \"at\": \"2026-10-19T21:00:00.005Z\"\n  },\n"
                      "  \"producer\": {\n    \"tool\": \"onlyworlds-unreal\",\n    \"version\": \"") +
              OWFolderExport::ProducerVersion +
-             "\",\n    \"input\": \"server\"\n  },\n  \"format_version\": \"0.3.27\"\n}\n",
+             "\",\n    \"input\": \"server\"\n  },\n  \"format_version\": \"0.3.29\"\n}\n",
          "world.json");
     t.Eq(Text(folder + "/elements/character/ann-a--0000c001.json"),
          std::string("{\n  \"id\": \"01a1206b-0000-7000-8000-00000000c001\",\n  \"type\": \"character\",\n"
@@ -438,6 +438,73 @@ OW_TEST(folder_export_keeps_the_served_doors_on_a_whole_element_and_on_a_stub_th
     t.Ok(stub.find("  \"doors\": {\n    \"atlas\": \"2026-10-29T10:00:00+00:00\"\n  },\n  \"known_of\": true\n}\n") != std::string::npos,
          "the stub's: " + stub);
     t.Ok(stub.find("physicality") == std::string::npos, "a stub's unset field is left out");
+}
+
+// -- The key a tool sends back (folder format 0.3.29): kept with its copy on disk, read back, sent in a write's body -----
+
+OW_TEST(folder_export_keeps_the_seal_with_its_copy_the_folder_reads_it_back_and_a_write_sends_it) {
+    // The one key of the vendored server_fields.json's sent_back, and the own-fields case whose body carries it (a
+    // Character served with ids left out), both read from the pinned dist.
+    const std::string dist = owtest::P().root + "/codegen/schema-dist/";
+    OWJsonValue list = Json(Text(dist + "server_fields.json"));
+    const OWJsonValue* sent_back = list.Find("sent_back");
+    t.Ok(sent_back && sent_back->Size() == 1, "server_fields.json's sent_back holds one key");
+    if (!sent_back || sent_back->Size() != 1) return;
+    const std::string key = Str(sent_back->Items()[0].Find("name"));
+    t.Eq(key, std::string("left_out_seal"), "server_fields.json's sent_back");
+    OWJsonValue cases = Json(Text(dist + "fixtures/folder-reader/own-fields.cases.json"));
+    OWJsonValue served;
+    if (const OWJsonValue* all = cases.Find("cases"))
+        for (const OWJsonValue& c : all->Items())
+            if (const OWJsonValue* body = c.Find("body"); body && body->Has(key)) served = *body;
+    t.Ok(served.IsObject(), "an own-fields case carries the key");
+    if (!served.IsObject()) return;
+    const std::string id = Str(served.Find("id"));
+    const std::string seal = Str(served.Find(key));
+
+    std::string parent = Parent();
+    std::string folder = parent + "/world";
+    auto routes = Testmoor();
+    routes->Serve("character", {Page({Compact(served)})});
+    OWClient c = Client(routes);
+    OWFolderExportReport r = RunExport(c, folder);
+    t.Ok(r.ok, r.message);
+
+    // The export writes the copy as served, the seal beside its values, byte for byte.
+    std::string file = Text(folder + "/elements/character/brawne--00000017.json");
+    t.Eq(file, OWJson::Stringify(served), "the file is the served copy, every key in its order");
+    t.Ok(file.find("  \"" + key + "\": \"" + seal + "\"\n") != std::string::npos, "the seal as served: " + file);
+
+    // The folder reader keeps it in the body it reads.
+    auto back = OWWorld::ReadFolder(folder);
+    OWElement* read = back ? back->Get(id) : nullptr;
+    t.Ok(read != nullptr, "read back");
+    if (!read) return;
+    t.Eq(Str(read->body.Find(key)), seal, "the reader keeps the seal");
+
+    // The folder writer, handed the body read as a new element, writes the same bytes into another folder.
+    std::string again = parent + "/again";
+    auto w = OWWorld::FromFiles({{"world.json", OWJson::ToBytes(Json(R"({"id":"w-again","name":"again"})"))}});
+    t.Ok(w != nullptr, "a world to write");
+    if (!w) return;
+    w->Add("character", read->body);
+    std::string error;
+    t.Ok(w->WriteFolder(again, false, &error), error);
+    t.Eq(Text(again + "/elements/character/brawne--00000017.json"), file, "the writer keeps the seal with the copy's values, byte for byte");
+    auto again_back = OWWorld::ReadFolder(again);
+    OWElement* again_read = again_back ? again_back->Get(id) : nullptr;
+    t.Eq(again_read ? Str(again_read->body.Find(key)) : std::string(), seal, "and its reader reads it back");
+
+    // A whole replace from that copy sends the seal as a key of its cleaned body.
+    auto puts = std::make_shared<Routes>();
+    OWClient writer = Client(puts);
+    writer.Upsert("character", id, read->body, [](OWReply<OWJsonValue>) {});
+    t.Eq(puts->calls.size(), size_t(1), "one write sent");
+    if (puts->calls.size() != 1) return;
+    t.Eq(puts->calls[0].method, std::string("PUT"), "a whole replace");
+    OWJsonValue sent = Json(puts->calls[0].body.value_or(""));
+    t.Eq(Str(sent.Find(key)), seal, "a PUT's cleaned body keeps the seal");
+    t.Ok(!sent.Has("change_seq") && !sent.Has("type"), "and is cleaned: " + puts->calls[0].body.value_or(""));
 }
 
 OW_TEST(folder_export_reports_what_it_wrote) {

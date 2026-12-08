@@ -82,7 +82,7 @@ OW_TEST(fields_the_cases_and_the_list_are_the_dists) {
         t.Ok(!want.empty(), std::string("MANIFEST.json records ") + relative);
         t.Eq(owtest::Sha256Hex(DistBytes(relative)), want, std::string(relative) + "'s sha256 is the dist's");
     }
-    t.Eq(Get(*Cases(), "cases").Size(), size_t(14), "the cases' count");
+    t.Eq(Get(*Cases(), "cases").Size(), size_t(15), "the cases' count");
 }
 
 OW_TEST(fields_the_generated_lists_are_the_files_in_their_order) {
