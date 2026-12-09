@@ -20,6 +20,7 @@
 
 #include <initializer_list>
 #include <memory>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -440,6 +441,17 @@ namespace
 			}
 			std::vector<std::pair<std::string, OWJsonValue>> Bodies;
 			for (const OWJsonValue& B : List->Items()) Bodies.emplace_back(FolderOf(B), B);
+			// A world holds one body per id in a type, the last it was given (folder spec section 4, serial 156): a list
+			// that gives one id two bodies is no world, so the case has no Blueprint form. The core's test reads it as a list.
+			{
+				std::set<std::pair<std::string, std::string>> Seen;
+				for (const auto& FB : Bodies)
+				{
+					const OWJsonValue* IdV = FB.second.IsObject() ? FB.second.Find("id") : nullptr;
+					if (IdV && IdV->IsString() && !Seen.insert({FB.first, IdV->Text()}).second)
+						return NotCarried(TEXT("it gives one id two bodies, and a world holds one body per id"));
+				}
+			}
 			FString ReadMarkId;
 			if (Kind == TEXT("unread"))
 			{
@@ -728,11 +740,14 @@ bool FOWMessagesBesideTest::RunTest(const FString& Parameters)
 	if (!TestTrue(TEXT("the readings beside the fixture hold cases"), Cases && Cases->IsArray())) return false;
 	FTally Tally;
 	for (const OWJsonValue& Case : Cases->Items()) RunCase(*this, Case, Fixture, Tally);
-	// One case no world can hold: a message whose id is a number. A body that is a list and a read mark that is a list
-	// are carried as no element and no mark.
+	// Three cases no world can hold: a message whose id is a number, and two threads that give one id two bodies (a
+	// world keeps one body per id, serial 156). A body that is a list and a read mark that is a list are carried as no
+	// element and no mark.
 	const TArray<FString> Left = Ids({
-		TEXT("unread/unread-message-id-a-number (it expects an id that is not a string, which no world holds)") });
-	TestEqual(TEXT("78 of the 79 cases carried"), Tally.Carried, 78);
+		TEXT("unread/unread-message-id-a-number (it expects an id that is not a string, which no world holds)"),
+		TEXT("thread/thread-an-id-given-twice (it gives one id two bodies, and a world holds one body per id)"),
+		TEXT("thread/thread-a-repeated-id-walks-the-first (it gives one id two bodies, and a world holds one body per id)") });
+	TestEqual(TEXT("76 of the 79 cases carried"), Tally.Carried, 76);
 	TestTrue(TEXT("the one left out: ") + FString::Join(Tally.NotCarried, TEXT("; ")), Tally.NotCarried == Left);
 	TestEqual(TEXT("cases failed"), Tally.Failed, 0);
 
