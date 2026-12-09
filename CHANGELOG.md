@@ -18,6 +18,25 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Added
+
+- **The downloaded world written as a world folder, in the core.** `OnlyWorlds::OWFolderExport::ExportFile(path,
+  folder)` takes the file an owner downloads from their world's page on onlyworlds.com (Export world, the file
+  `OWWorldExport` reads) and writes it as a world folder, so a game keeps the world it was handed offline in the
+  standard's own form. It answers the same `OWFolderExportReport` as `Export`, at once: it needs no key and no
+  connection. The folder is the one `Export` writes from the API, by the same rules: each body as the file holds it,
+  a known-of stub without its unset fields, `world.json` the file's world block with every key it carries (the now
+  renamed `time_current`, `format_version` added), and within a type one id given twice written once, from its last
+  body. The file's maker is the folder's maker: the world block's `producer`, `source`, `exported_as` and `origin` are
+  written as the file gives them, and a file with none gives a folder with none. A folder is born whole or not at all,
+  so what the reader would skip is refused here, nothing written: an element with no id, a group that is not one of
+  the 22 type words (even when its bodies declare one), a group that is not a list, an entry that is not an object,
+  an `elements` that is not an object; and so is everything `Export` refuses (one id under two types, an id that
+  cannot be a file name, two names one once case is folded, a folder that is not empty), and a file the reader
+  refuses, in the reader's words. Map images are not fetched: the folder keeps each Map's `image_url`. For
+  schema-dist's `example/world-export.json` the folder is byte for byte the one the Unity SDK's
+  `OWFolderExport.ExportFileAsync` writes with media off. C++ only for now: no Blueprint node yet.
+
 ## [0.21.2] - 2026-12-09
 
 A patch release: no public API is added. A world handed one id twice in one type keeps the last body, written once;

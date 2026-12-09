@@ -25,6 +25,9 @@
 // Refused, with nothing written: an element with no id, one id under two types, an id that cannot be one file name in
 // its type folder (OWWorld::WriteRefusal), a world with no id or name. Map images are not kept (the folder has their
 // image_url).
+//
+// ExportFile writes the file an owner downloads from a world's page (OWWorldExport) as the same folder, by the same
+// rules, with the file's own provenance lines.
 
 #include "OWApi.h"
 #include "OWApiError.h"
@@ -130,6 +133,27 @@ OW_API std::optional<OWJsonValue> ExportedAs(
 // directory; its parents are made. `done` is called once, with what was written or why nothing was.
 OW_API void Export(OWClient& client, const std::string& folder, OWFolderExportOptions options,
                    std::function<void(OWFolderExportReport)> done);
+
+// The onlyworlds.com download (OWWorldExport, the one file the Export world button on a world's page gives) at `path`
+// written as a world folder at `folder`: the folder Export writes from the API, by the same rules, so a game keeps the
+// world it was handed offline in the standard's own form. It reads no network, so it answers at once; `folder` is as
+// Export takes it (must not exist or be an empty directory; its parents are made).
+//
+// Each body is written as the file holds it, in the file's order, a known-of stub as KnownOfForDisk makes it, and
+// world.json is the file's world block through WorldForDisk, so every key it carries rides along (folder spec section
+// 4.1). The file's maker is the folder's maker: the world block's producer, source, exported_as and origin are written
+// as the file gives them, and a file with none gives a folder with none; this plugin adds no line of its own (section
+// 4.2).
+//
+// Refused, with nothing written: what OWWorldExport::ReadFile refuses (its message is the report's); and, since a
+// folder is born whole or not at all, everything that reader would skip: an `elements` that is not an object, a group
+// that is not one of the 22 type words (even when its bodies declare one), a group that is not a list, an entry that
+// is not an object, a body with no id that is a non-empty string. Then every refusal of Export: one id under two
+// types, an id that cannot be a file name, two names one once case is folded, an occupied folder. Within a type a
+// repeated id is one element, its last body at its last place (section 4), where the reader serves the first.
+//
+// Not kept: Map images. The file carries none (only their image_url), and this export fetches none.
+OW_API OWFolderExportReport ExportFile(const std::string& path, const std::string& folder);
 
 }  // namespace OWFolderExport
 }  // namespace OnlyWorlds
