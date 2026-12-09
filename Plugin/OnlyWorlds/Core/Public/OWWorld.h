@@ -127,7 +127,10 @@ public:
     // folding (two ids that are one once folded, Ab1 and ab1, fold alike in every name: CollisionFault's words, naming
     // the type and both ids); a new element whose type is not one of
     // the 22 type slugs as written ("Character", "widget", "", a path such as "../x": its file would go to a folder no
-    // reader reads, or outside elements/). A writer mints no id (folder spec 4.1;
+    // reader reads, or outside elements/); one id held under two or more types when one of its elements is new or edited
+    // (folder spec section 4: no file for it under any type, the id named, as `Element id dup1 was given under both
+    // character and location; nothing was written.`; within one type an id is one element, Add). A writer mints no id
+    // (folder spec 4.1;
     // 3.4, format 0.3.22: a draft world conforms as any other, its id the tool's own until a host gives one), so the
     // caller sets it.
     std::string WriteRefusal(bool only_edited = false) const;

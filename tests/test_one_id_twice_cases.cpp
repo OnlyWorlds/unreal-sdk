@@ -1,12 +1,13 @@
-// The folder writer's one-id-twice cases: one element id handed to a world twice in one type. The writer writes one
-// file for that id, from the last body handed in, and refuses nothing (folder spec section 4); the file names are made
-// after that, among the bodies left (section 3.2). Each case's elements are added in the order listed, since the order
+// The folder writer's one-id-twice cases: one element id handed to a world more than once. Twice in one type, the writer
+// writes one file for that id, from the last body handed in, and refuses nothing (folder spec section 4); the file names
+// are made after that, among the bodies left (section 3.2). Under two or more types, the writer writes no file for that
+// id and names it: the world is refused, nothing written. Each case's elements are added in the order listed, since the order
 // decides the answer, then run through OWWorld::WriteRefusal, WriteFolder and Get, and through OWFolderExport::Export
 // with the bodies served in that order.
 //
 // The cases are a copy of schema-dist's codegen/fixtures/folder-writer/one-id-twice.cases.json, written for serial 156
 // and not yet in the vendored tree: tests/data/one-id-twice.cases.json, sha256
-// 0df16d26cf6ac19cbdddfd3eac44dac4fd220ea415bc4c73205adb56bfe95165. The serial's repin reads it from
+// 3d1b6af84ca0314dedf217a0ef70126f1310789248967ee263c26529eaff4f98. The serial's repin reads it from
 // codegen/schema-dist/fixtures/folder-writer/, holds it to the MANIFEST and drops the copy.
 
 #include "ow_test.h"
@@ -29,7 +30,7 @@ using owtest::P;
 
 namespace {
 
-const char* const Sha256 = "0df16d26cf6ac19cbdddfd3eac44dac4fd220ea415bc4c73205adb56bfe95165";
+const char* const Sha256 = "3d1b6af84ca0314dedf217a0ef70126f1310789248967ee263c26529eaff4f98";
 
 const std::string World = R"({"id": "w-1", "name": "W"})";
 const std::string Empty = R"({"data":[],"has_more":false,"next_cursor":null})";
@@ -178,13 +179,39 @@ std::string Label(const OWJsonValue& c) {
 
 OW_TEST(one_id_twice_cases_file_is_the_copy_named) {
     t.Eq(owtest::Sha256Hex(CasesBytes()), std::string(Sha256), "the cases file's sha256 is the copy's");
-    t.Eq(Get(*Doc(), "refused").Size(), size_t(0), "the refused cases' count");
+    t.Eq(Get(*Doc(), "refused").Size(), size_t(3), "the refused cases' count");
     t.Eq(Get(*Doc(), "written").Size(), size_t(5), "the written cases' count");
 }
 
 OW_CASES(one_id_twice_cases) {
     owtest::Cases out;
     auto doc = Doc();
+    for (const OWJsonValue& c : Get(*doc, "refused").Items()) {
+        out.emplace_back("one_id_twice_cases: " + Label(c) + " is refused", [c](owtest::T& t) {
+            const std::string label = Label(c);
+            t.Eq(Get(c, "ids").Size(), size_t(1), label + ": one id named");
+            const std::string id = Get(c, "ids").Items().empty() ? std::string() : Get(c, "ids").Items()[0].Text();
+            // The writer's words: the id, then its types in code point order.
+            std::vector<std::string> types;
+            for (const OWJsonValue& e : Get(c, "elements").Items())
+                if (Str(e, "id") == id && std::find(types.begin(), types.end(), Str(e, "type")) == types.end())
+                    types.push_back(Str(e, "type"));
+            std::sort(types.begin(), types.end());
+            std::string under;
+            for (size_t i = 0; i < types.size(); ++i)
+                under += (i == 0 ? "" : i + 1 == types.size() ? " and " : ", ") + types[i];
+            if (types.size() == 2) under = "both " + under;
+            const std::string want = "Element id " + id + " was given under " + under + "; nothing was written.";
+            Outcome o = Run(c);
+            t.Eq(o.refusal, want, label + ": WriteRefusal names the id");
+            t.Ok(!o.written, label + ": WriteFolder refuses");
+            t.Eq(o.error, want, label + ": WriteFolder, in the same words");
+            t.Eq(o.files, std::string(), label + ": WriteFolder wrote nothing");
+            t.Ok(!o.exported, label + ": the export refuses");
+            t.Ok(o.message.rfind("Element id " + id + " came back under both ", 0) == 0, label + ": the export names the id: " + o.message);
+            t.Eq(o.export_files, std::string(), label + ": the export wrote nothing");
+        });
+    }
     for (const OWJsonValue& c : Get(*doc, "written").Items()) {
         out.emplace_back("one_id_twice_cases: " + Label(c) + " is written", [c](owtest::T& t) {
             const std::string label = Label(c);
@@ -247,17 +274,46 @@ OW_TEST(one_id_twice_an_id_read_and_handed_again_keeps_its_file) {
     OWFiles::RemoveTree(root);
 }
 
-// One id in two types is two elements here: only a repeat within a type is one element. (What a writer does with one id
-// under two types is not this file's question; the export refuses it.)
-OW_TEST(one_id_twice_one_id_in_two_types_is_two_elements) {
+// One id in two types is two elements in the world (only a repeat within a type is one element), and the writer writes
+// neither: WriteFolder and Pack refuse, naming the id; three types are named in code point order.
+OW_TEST(one_id_twice_one_id_in_two_types_is_two_elements_and_refused) {
     std::unique_ptr<OWWorld> w = OWWorld::FromFiles({{"world.json", OWBytes(World.begin(), World.end())}});
-    OWJsonValue a = OWJsonValue::Object();
-    a.Set("id", OWJsonValue::String("dup1"));
-    a.Set("name", OWJsonValue::String("Ann"));
+    auto body = [](const char* name) {
+        OWJsonValue b = OWJsonValue::Object();
+        b.Set("id", OWJsonValue::String("dup1"));
+        b.Set("name", OWJsonValue::String(name));
+        return b;
+    };
+    w->Add("pin", body("Ann"));
+    w->Add("character", body("Bob"));
+    t.Eq(w->elements.size(), size_t(2), "two elements");
+    t.Eq(w->WriteRefusal(), std::string("Element id dup1 was given under both character and pin; nothing was written."), "named");
+    t.Eq(w->Pack("w").message, w->WriteRefusal(), "Pack refuses in the same words");
+    w->Add("location", body("Cid"));
+    t.Eq(w->WriteRefusal(), std::string("Element id dup1 was given under character, location and pin; nothing was written."),
+         "three types");
+}
+
+// A new element whose id the world read under another type is refused too: the read file is in the folder.
+OW_TEST(one_id_twice_a_new_element_on_an_id_read_under_another_type_is_refused) {
+    const std::string ann = R"({"id": "dup1", "name": "Ann"})";
+    std::unique_ptr<OWWorld> w = OWWorld::FromFiles({{"world.json", OWBytes(World.begin(), World.end())},
+                                                     {"elements/character/ann--dup1.json", OWBytes(ann.begin(), ann.end())}});
     OWJsonValue b = OWJsonValue::Object();
     b.Set("id", OWJsonValue::String("dup1"));
     b.Set("name", OWJsonValue::String("Bob"));
-    w->Add("character", a);
     w->Add("location", b);
-    t.Eq(w->elements.size(), size_t(2), "two elements");
+    t.Eq(w->WriteRefusal(), std::string("Element id dup1 was given under both character and location; nothing was written."), "named");
+    t.Eq(w->WriteRefusal(true), w->WriteRefusal(), "and on a write of the edited files only");
+}
+
+// A folder read holding one id under two types, written back unedited, is written as read: that fork is the reader's
+// report (its errors line), not this refusal.
+OW_TEST(one_id_twice_a_folder_read_with_one_id_under_two_types_writes_back_as_read) {
+    const std::string ann = R"({"id": "dup1", "name": "Ann"})", bob = R"({"id": "dup1", "name": "Bob"})";
+    std::unique_ptr<OWWorld> w = OWWorld::FromFiles({{"world.json", OWBytes(World.begin(), World.end())},
+                                                     {"elements/character/ann--dup1.json", OWBytes(ann.begin(), ann.end())},
+                                                     {"elements/location/bob--dup1.json", OWBytes(bob.begin(), bob.end())}});
+    t.Eq(w->errors.size(), size_t(1), "the reader reports the second file");
+    t.Eq(w->WriteRefusal(), std::string(), "no refusal");
 }

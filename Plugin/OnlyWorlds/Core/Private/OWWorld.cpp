@@ -402,6 +402,36 @@ std::string IdRefusal(const OWElement& e) {
     return why.empty() ? why : type + " element id " + OWJson::Quote(id) + " cannot be a file name: " + why + ".";
 }
 
+// The refusal for one element id held under two or more types, or "" when there is none: an id given under two types
+// is two elements, and a writer cannot pick one, so it writes the id under none of them and names it (folder spec
+// section 4). Every element with an id counts, a read one too (its file is in the folder); an id all of whose elements
+// were read and left unedited is the reader's report, not this refusal, so a folder written back as read is written as
+// before. Of several such ids the lowest in code point order (UTF-8 byte order) is named, with its types in that order,
+// in the words of OWFolderExport's refusal: `Element id dup1 was given under both character and location; nothing was
+// written.` (three or more: `under character, location and pin`).
+std::string TwoTypesFault(const std::vector<OWElement>& elements) {
+    std::map<std::string, std::set<std::string>> types;
+    std::unordered_set<std::string> fresh;
+    for (const OWElement& e : elements) {
+        const std::string id = e.Id();
+        if (id.empty()) continue;
+        types[id].insert(e.Type());
+        if (e.edited || e.source_path.empty()) fresh.insert(id);
+    }
+    for (const auto& [id, under] : types) {
+        if (under.size() < 2 || !fresh.count(id)) continue;
+        std::string words;
+        size_t i = 0;
+        for (const std::string& type : under) {
+            words += (i == 0 ? "" : i + 1 == under.size() ? " and " : ", ") + type;
+            ++i;
+        }
+        if (under.size() == 2) words = "both " + words;
+        return "Element id " + id + " was given under " + words + "; nothing was written.";
+    }
+    return "";
+}
+
 }  // namespace
 
 std::string OWWorld::CollisionFault(const std::string& type, const std::string& id_a, const std::string& file_a,
@@ -506,6 +536,7 @@ std::string OWWorld::WriteRefusal(bool only_edited) const {
         if (e.source_path.empty())
             if (std::string why = IdRefusal(e); !why.empty()) return why;
     }
+    if (std::string why = TwoTypesFault(elements); !why.empty()) return why;
     std::map<size_t, OWPathHolder> blockers;
     for (const auto& [i, path] : NewPaths(&blockers)) {
         if (!path.empty()) continue;
