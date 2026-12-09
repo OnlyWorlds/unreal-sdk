@@ -29,8 +29,9 @@
 // no world is the bare client, which sends the health pulse alone. The health pulse carries no credential. The writes (Create, Upsert,
 // Patch, Delete, EditLinks, Bulk) go with the PIN, X-OW-Client (the config's `client`) and, on a client the config
 // declares an agent, X-OW-Agent; an account token and a keyless client write nothing (refused, nothing sent). Mirrors
-// the TypeScript SDK's `OwV2Client`. The proposal calls (Propose ... ReviewNewElement) go with the PIN too, and
-// X-OW-Client on the three the server declares it on, never X-OW-Agent.
+// the TypeScript SDK's `OwV2Client`. The proposal calls (Propose ... ReviewNewElement) go with the PIN too, and Propose,
+// AcceptProposal and ReviewNewElement with X-OW-Client and, on an agent client, X-OW-Agent, which the API document
+// declares on those three; DeclineProposal and WithdrawProposal with neither.
 //
 //   OWClientConfig config;
 //   config.api_key = "ow_w_...";
@@ -104,7 +105,8 @@ struct OWClientConfig {
     int64_t page_size = 100;
     // What the requests go through. Required: the core has no HTTP of its own.
     std::shared_ptr<OWTransport> transport;
-    // Declare this client an AI agent: every element write carries X-OW-Agent, and the server records it as agent-made (it
+    // Declare this client an AI agent: every element write, the file ticket, and a propose, an accept or a review carry
+    // X-OW-Agent, the operations the API document declares it on, and the server records them as agent-made (it
     // stores that the header was there, never its value). It describes the caller, so only the caller sets it: off in
     // a tool people use. An agent seat's key is recorded as an agent without it. Off by default.
     bool agent = false;
@@ -545,8 +547,9 @@ public:
     // A proposal is a record kept beside an element, never in its body: the element does not change until the world's
     // owner or a co-builder accepts it. No proposal act writes to the change feed; an accept's write does, as one row by
     // the keeper: poll the queue (WorldProposals, conditional on its ETag), not the feed, to learn of new proposals.
-    // Propose, AcceptProposal and ReviewNewElement carry X-OW-Client (the server keeps it as the row's `client`); none carries
-    // X-OW-Agent, which the API document declares on none of these routes. Each goes with the PIN as every write does
+    // Propose, AcceptProposal and ReviewNewElement carry X-OW-Client (the server keeps it as the row's `client`) and, on an
+    // agent client, X-OW-Agent (kept as the row's door, `via`): the API document declares both there. DeclineProposal and
+    // WithdrawProposal carry neither, which it declares on neither. Each goes with the PIN as every write does
     // (the lists are reads: no PIN); an account token and a keyless client are refused, nothing sent. The type, the id
     // and the proposal's id are each one path segment, checked and escaped. Mirrors the TypeScript SDK's propose ...
     // reviewNewElement and the Unity SDK's ProposeAsync ... ReviewNewElementAsync.
@@ -688,7 +691,7 @@ public:
     static const char* const DefaultClientName;  // "unreal-sdk"
     // The name this client sends as X-OW-Client on element writes.
     const std::string& ClientName() const;
-    // True when the config declared this client an AI agent (X-OW-Agent on every element write).
+    // True when the config declared this client an AI agent (X-OW-Agent wherever the API document declares it).
     bool Agent() const;
 
     // The keys a write never sends: the server refuses them (a 422) or names them itself (world, from the key): world, type,

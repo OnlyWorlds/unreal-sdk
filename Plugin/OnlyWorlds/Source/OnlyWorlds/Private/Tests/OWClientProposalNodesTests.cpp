@@ -292,7 +292,8 @@ bool FOWClientProposalNodesRequestsTest::RunTest(const FString& Parameters)
 		TestEqual(What + TEXT(": no OnFailure"), Run->Probe->Failures, 0);
 	}
 
-	// An agent's config with its own name: X-OW-Client on the propose, the accept and the review, X-OW-Agent on none.
+	// An agent's config with its own name: X-OW-Agent and X-OW-Client on the propose, the accept and the review, which
+	// the API document declares both on (the TypeScript SDK 4.240.3).
 	FOWClientConfig Agent = OWP::WriterConfig();
 	Agent.Client = TEXT("my-game");
 	Agent.bAgent = true;
@@ -302,8 +303,7 @@ bool FOWClientProposalNodesRequestsTest::RunTest(const FString& Parameters)
 		if (!TestEqual(TEXT("an agent's call: one request"), static_cast<int32>(Run->Fake->Sent.size()), 1)) continue;
 		const OnlyWorlds::OWRequest& R = Run->Fake->Sent[0];
 		const FString Line = OWP::RequestLine(R);
-		TestFalse(TEXT("no X-OW-Agent: ") + Line, Line.Contains(TEXT("X-OW-Agent")));
-		TestTrue(TEXT("its own name: ") + Line, Line.EndsWith(TEXT("X-OW-Client=my-game")));
+		TestTrue(TEXT("the agent declared, and its own name: ") + Line, Line.EndsWith(TEXT("X-OW-Agent=1; X-OW-Client=my-game")));
 	}
 	return true;
 }

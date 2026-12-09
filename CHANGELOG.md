@@ -31,6 +31,15 @@ the detail a maintainer needs; the history before this file is in the git log.
   `ann--11111111.json` and `bob--11111111.json`). When the element held was read from a file, or already written,
   the new body keeps that file, as an edit would. One id in two types is still two elements. `OWFolderExport::Export`
   already kept the last. The five shared cases run from a copy in `tests/data/` until the serial that publishes them.
+- **An agent client says so on propose, accept and review too.** With `OWClientConfig::agent` (`bAgent` on the
+  Blueprint nodes' config), `Propose`, `AcceptProposal` and `ReviewNewElement` now send `X-OW-Agent`, which
+  onlyworlds.com's API document declares on them, so a proposal records the agent's door (`via`) instead of `api`, as
+  an element write does. `X-OW-Client` goes with them as before. `DeclineProposal` and `WithdrawProposal` still send
+  neither: the document declares neither there. A client without `agent` sends what it sent before. (The TypeScript
+  SDK's hide and unhide take the header too; this SDK has no hide or unhide.) The core's wire test now holds the
+  other way too: every call the agent client makes to an operation the document declares `X-OW-Agent` on carries it,
+  read per operation from the document (it failed on these three before the fix). Parity with the TypeScript SDK
+  4.240.3, its test vectors ported.
 
 ## [0.21.1] - 2026-12-09
 
