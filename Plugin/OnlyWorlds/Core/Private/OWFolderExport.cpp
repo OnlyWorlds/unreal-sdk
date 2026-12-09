@@ -4,6 +4,7 @@
 #include "OWFiles.h"
 #include "OWWorld.h"
 #include "OWWorldArchive.h"
+#include "OWWorldExport.h"
 
 #include <chrono>
 #include <cstdio>
@@ -108,6 +109,94 @@ std::string Occupied(const std::string& root) {
     return full ? "'" + root + "' exists and is not an empty directory; a world folder is written whole, once." : "";
 }
 
+// The folder made absolute in `root`, or why no folder can be born there (checked before anything is read).
+std::string Front(const std::string& folder, std::string& root) {
+    if (folder.empty()) return "'' names no folder. Nothing was read.";
+    root = OWFiles::Absolute(folder);
+    const size_t slash = root.rfind('/');
+    if (slash == std::string::npos || slash == 0 || slash + 1 == root.size())
+        return "'" + folder + "' has no parent directory to build the folder beside. Nothing was read.";
+    if (std::string occupied = Occupied(root); !occupied.empty()) return occupied + " Nothing was read.";
+    return "";
+}
+
+using ByType = std::vector<std::pair<std::string, std::vector<OWJsonValue>>>;
+
+// The write half of an export, whatever the world was read from: `by_type` (each type's bodies in the order read,
+// the types in the standard's order) settled, each id once, then built beside `root` and moved into place. `world` is
+// the world body as it will be carried (its provenance lines already set, or left as given). "" when the folder was
+// written (report.ok, its counts, id and name set), else why nothing was.
+std::string WriteWorld(OWFolderExportReport& report, const OWJsonValue& world, ByType by_type, const std::string& root) {
+    // -- Settle what will be written, before any disk ---------------------------------------------------------
+    std::unordered_map<std::string, std::string> owner;
+    ByType elements;
+    for (auto& [type, rows] : by_type) {
+        std::vector<OWJsonValue> slot;
+        std::unordered_map<std::string, size_t> at_index;
+        for (OWJsonValue& body : rows) {
+            const OWJsonValue* idv = StringMember(body, "id");
+            if (!idv || idv->Text().empty())
+                return "A " + type + " element came back without a non-empty string id; nothing was written.";
+            const std::string id = idv->Text();
+            auto o = owner.find(id);
+            if (o != owner.end() && o->second != type)
+                return "Element id " + id + " came back under both " + o->second + " and " + type +
+                       "; nothing was written.";
+            owner[id] = type;
+            // A repeat keeps its last body at its last place (the package: slot.pop(eid), then slot[eid] = body).
+            auto seen = at_index.find(id);
+            if (seen != at_index.end()) {
+                slot.erase(slot.begin() + static_cast<std::ptrdiff_t>(seen->second));
+                at_index.clear();
+                for (size_t i = 0; i < slot.size(); ++i) at_index[StringMember(slot[i], "id")->Text()] = i;
+            }
+            at_index[id] = slot.size();
+            slot.push_back(std::move(body));
+        }
+        report.counts[type] = slot.size();
+        elements.emplace_back(type, std::move(slot));
+    }
+    std::optional<OWJsonValue> disk = WorldForDisk(world, &report.counts);
+    if (!disk) return WorldRefusal(world) + "; nothing was written.";
+
+    OWFileMap files;
+    files["world.json"] = OWJson::ToBytes(*disk);
+    std::unique_ptr<OWWorld> w = OWWorld::FromFiles(files);
+    if (!w) return "world.json could not be read back; nothing was written.";
+    for (auto& [type, slot] : elements)
+        for (OWJsonValue& body : slot) w->Add(type, OWClient::IsKnownOf(body) ? KnownOfForDisk(body) : std::move(body));
+    if (std::string why = w->WriteRefusal(); !why.empty()) return why + " Nothing was written.";
+
+    // -- Build beside, then move into place -------------------------------------------------------------------
+    const std::string temp = root.substr(0, root.rfind('/')) + "/" + TempName();
+    if (!OWFiles::MakeDirs(temp)) return "could not make " + temp + "; nothing was written.";
+    std::string error;
+    if (!w->WriteFolder(temp, false, &error)) {
+        OWFiles::RemoveTree(temp);
+        return "could not write the world into " + temp + " (" + error + "); nothing was left.";
+    }
+    // Checked again: the folder may have been filled while the world was read.
+    if (std::string occupied = Occupied(root); !occupied.empty()) {
+        OWFiles::RemoveTree(temp);
+        return occupied + " Nothing was written.";
+    }
+    if (OWFiles::IsDir(root)) OWFiles::RemoveTree(root);  // empty, checked just above
+    if (!OWFiles::Move(temp, root)) {
+        OWFiles::RemoveTree(temp);
+        return "could not move the built world to " + root + "; nothing was left.";
+    }
+    report.ok = true;
+    report.world_id = StringMember(*disk, "id")->Text();
+    report.world_name = StringMember(*disk, "name")->Text();
+    return "";
+}
+
+bool IsType(const std::string& s) {
+    for (const char* t : Types)
+        if (s == t) return true;
+    return false;
+}
+
 struct Run : std::enable_shared_from_this<Run> {
     Run(OWClient& c, std::string r, OWFolderExportOptions o, std::function<void(OWFolderExportReport)> d)
         : client(c), root(std::move(r)), options(std::move(o)), done(std::move(d)) {}
@@ -202,67 +291,8 @@ struct Run : std::enable_shared_from_this<Run> {
     }
 
     void Write() {
-        // -- Settle what will be written, before any disk ---------------------------------------------------------
-        std::unordered_map<std::string, std::string> owner;
-        std::vector<std::pair<std::string, std::vector<OWJsonValue>>> elements;
-        for (auto& [type, rows] : by_type) {
-            std::vector<OWJsonValue> slot;
-            std::unordered_map<std::string, size_t> at_index;
-            for (OWJsonValue& body : rows) {
-                const OWJsonValue* idv = StringMember(body, "id");
-                if (!idv || idv->Text().empty())
-                    return Refuse("A " + type + " element came back without a non-empty string id; nothing was written.");
-                const std::string id = idv->Text();
-                auto o = owner.find(id);
-                if (o != owner.end() && o->second != type)
-                    return Refuse("Element id " + id + " came back under both " + o->second + " and " + type +
-                                  "; nothing was written.");
-                owner[id] = type;
-                // A repeat keeps its last body at its last place (the package: slot.pop(eid), then slot[eid] = body).
-                auto seen = at_index.find(id);
-                if (seen != at_index.end()) {
-                    slot.erase(slot.begin() + static_cast<std::ptrdiff_t>(seen->second));
-                    at_index.clear();
-                    for (size_t i = 0; i < slot.size(); ++i) at_index[StringMember(slot[i], "id")->Text()] = i;
-                }
-                at_index[id] = slot.size();
-                slot.push_back(std::move(body));
-            }
-            report.counts[type] = slot.size();
-            elements.emplace_back(type, std::move(slot));
-        }
-        std::optional<OWJsonValue> disk = WorldForDisk(world, &report.counts);
-        if (!disk) return Refuse(WorldRefusal(world) + "; nothing was written.");
-
-        OWFileMap files;
-        files["world.json"] = OWJson::ToBytes(*disk);
-        std::unique_ptr<OWWorld> w = OWWorld::FromFiles(files);
-        if (!w) return Refuse("world.json could not be read back; nothing was written.");
-        for (auto& [type, slot] : elements)
-            for (OWJsonValue& body : slot) w->Add(type, OWClient::IsKnownOf(body) ? KnownOfForDisk(body) : std::move(body));
-        if (std::string why = w->WriteRefusal(); !why.empty()) return Refuse(why + " Nothing was written.");
-
-        // -- Build beside, then move into place -------------------------------------------------------------------
-        const std::string temp = root.substr(0, root.rfind('/')) + "/" + TempName();
-        if (!OWFiles::MakeDirs(temp)) return Refuse("could not make " + temp + "; nothing was written.");
-        std::string error;
-        if (!w->WriteFolder(temp, false, &error)) {
-            OWFiles::RemoveTree(temp);
-            return Refuse("could not write the world into " + temp + " (" + error + "); nothing was left.");
-        }
-        // Checked again: the folder may have been filled while the world was read.
-        if (std::string occupied = Occupied(root); !occupied.empty()) {
-            OWFiles::RemoveTree(temp);
-            return Refuse(occupied + " Nothing was written.");
-        }
-        if (OWFiles::IsDir(root)) OWFiles::RemoveTree(root);  // empty, checked just above
-        if (!OWFiles::Move(temp, root)) {
-            OWFiles::RemoveTree(temp);
-            return Refuse("could not move the built world to " + root + "; nothing was left.");
-        }
-        report.ok = true;
-        report.world_id = StringMember(*disk, "id")->Text();
-        report.world_name = StringMember(*disk, "name")->Text();
+        if (std::string why = WriteWorld(report, world, std::move(by_type), root); !why.empty())
+            return Refuse(std::move(why));
         Finish();
     }
 };
@@ -351,20 +381,77 @@ std::optional<OWJsonValue> ExportedAs(
 void Export(OWClient& client, const std::string& folder, OWFolderExportOptions options,
             std::function<void(OWFolderExportReport)> done) {
     OWFolderExportReport report;
-    auto refuse = [&](std::string message) {
-        report.message = std::move(message);
-        if (done) done(std::move(report));
-    };
-    if (folder.empty()) return refuse("'' names no folder. Nothing was read.");
-    const std::string root = OWFiles::Absolute(folder);
+    std::string root;
+    std::string why = Front(folder, root);
     report.folder = root;
-    const size_t slash = root.rfind('/');
-    if (slash == std::string::npos || slash == 0 || slash + 1 == root.size())
-        return refuse("'" + folder + "' has no parent directory to build the folder beside. Nothing was read.");
-    if (std::string occupied = Occupied(root); !occupied.empty()) return refuse(occupied + " Nothing was read.");
+    if (!why.empty()) {
+        report.message = std::move(why);
+        if (done) done(std::move(report));
+        return;
+    }
     auto run = std::make_shared<Run>(client, root, std::move(options), std::move(done));
     run->report.folder = root;
     run->Start();
+}
+
+OWFolderExportReport ExportFile(const std::string& path, const std::string& folder) {
+    OWFolderExportReport report;
+    std::string root;
+    std::string why = Front(folder, root);
+    report.folder = root;
+    auto refuse = [&](std::string message) {
+        report.ok = false;
+        report.message = std::move(message);
+        report.counts.clear();
+        return std::move(report);
+    };
+    if (!why.empty()) return refuse(std::move(why));
+
+    OWExportRead read = OWWorldExport::ReadFile(path);
+    if (!read.ok) return refuse(read.message + "; nothing was written.");
+    // Parsed again from the file the read checked: the bodies raw, in the file's order, never through the world the
+    // reader builds (it skips, and serves the first of one id given twice).
+    OWBytes bytes;
+    OWJsonParseResult parsed;
+    if (OWFiles::Read(path, bytes)) parsed = OWJson::Parse(bytes);
+    if (!parsed.ok || !parsed.value.IsObject())
+        return refuse(path + " could not be read a second time; nothing was written.");
+    OWJsonValue& doc = parsed.value;
+
+    const std::string whole = ", and a folder is written whole or not at all; nothing was written.";
+    std::map<std::string, std::vector<OWJsonValue>> of_type;
+    if (OWJsonValue* groups = doc.Find("elements")) {
+        if (!groups->IsObject()) return refuse(path + "#elements: not an object" + whole);
+        for (size_t g = 0; g < groups->Size(); ++g) {
+            const std::string& key = groups->Keys()[g];
+            const std::string at = path + "#elements/" + key;
+            if (!IsType(key))
+                return refuse(at + ": " + key +
+                              " is not one of the standard's element types (the 22 type words, in lower case)" + whole);
+            OWJsonValue& list = groups->Items()[g];
+            if (!list.IsArray()) return refuse(at + ": not a list" + whole);
+            for (size_t i = 0; i < list.Size(); ++i) {
+                const std::string place = at + "/" + std::to_string(i);
+                OWJsonValue& body = list.Items()[i];
+                if (!body.IsObject()) return refuse(place + ": not an object" + whole);
+                const OWJsonValue* id = StringMember(body, "id");
+                if (!id || id->Text().empty()) return refuse(place + ": no id (a non-empty string)" + whole);
+                // Folder spec 4.1: a declared type is a string exactly one of the 22 type slugs; else the group's.
+                const OWJsonValue* declared = StringMember(body, "type");
+                of_type[declared && IsType(declared->Text()) ? declared->Text() : key].push_back(std::move(body));
+            }
+        }
+    }
+    ByType by_type;
+    for (const char* type : Types) {
+        auto found = of_type.find(type);
+        if (found != of_type.end()) by_type.emplace_back(type, std::move(found->second));
+    }
+    OWJsonValue* world = doc.Find("world");
+    if (!world || !world->IsObject()) return refuse(path + " has no world block on a second read; nothing was written.");
+    if (std::string refused = WriteWorld(report, *world, std::move(by_type), root); !refused.empty())
+        return refuse(std::move(refused));
+    return report;
 }
 
 }  // namespace OWFolderExport

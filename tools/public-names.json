@@ -1762,6 +1762,7 @@
   "OnlyWorlds::OWFiles::RemoveTree": {},
   "OnlyWorlds::OWFiles::Write": {},
   "OnlyWorlds::OWFolderExport::Export": {},
+  "OnlyWorlds::OWFolderExport::ExportFile": {},
   "OnlyWorlds::OWFolderExport::ExportedAs": {},
   "OnlyWorlds::OWFolderExport::FormatVersion": {},
   "OnlyWorlds::OWFolderExport::KnownOfForDisk": {},

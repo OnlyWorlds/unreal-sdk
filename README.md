@@ -162,7 +162,10 @@ that holds a folder), `OpenWorldExport` the one JSON file the **Export world** b
 onlyworlds.com downloads (`format: onlyworlds-world-export`), and `GetAll<Types>` (`GetAllCharacters`, …) gives its
 elements as structs. A download opens as a local world with no folder; `UOWWorld::WriteFolder` writes it as one. **ExportWorldToFolder**
 (in C++, `OnlyWorlds::OWFolderExport::Export`) goes the other way: it reads the world a key reaches and writes it as a
-world folder, an offline copy a game can ship, with where it came from in its `world.json`. `PackWorldFolder` and
+world folder, an offline copy a game can ship, with where it came from in its `world.json`. In C++,
+`OnlyWorlds::OWFolderExport::ExportFile(download, path)` writes the downloaded file as the same folder, by the same
+rules, with the file's own provenance; neither export fetches a Map's image, which the folder keeps as its `image_url`.
+`PackWorldFolder` and
 `UOWWorld::PackToFile` make an `.owworld` file. By default a pack is a copy: every element file travels whole, hidden
 ones included, as you would back up or move your own world. With `bAsShare` (in C++, `include_hidden` false) it is a
 share, a file to hand to someone else: an element marked `hidden` is left out, and so is every file under `elements/`
