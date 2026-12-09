@@ -226,26 +226,50 @@ OW_TEST(proposals_propose_refuses_a_known_of_stub_a_body_that_is_not_an_object_a
     t.Eq(fake->calls.size(), size_t{0}, "nothing sent");
 }
 
-OW_TEST(proposals_the_routes_send_no_agent_header_and_the_clients_own_name) {
-    // keel's document lists X-OW-Client on propose, accept and review, and X-OW-Agent on none of the proposal routes.
-    auto fake = Fake(201, Proposed(Proposal));
-    OWClientConfig config = Config(fake);
-    config.agent = true;
-    config.client = "atlas";
-    OWClient c(std::move(config));
-    Got<OWProposal> p;
-    c.Propose("location", El, Parse(R"({"name":"H"})"), "x", {}, p.H());
-    fake->body = "{\"proposal\":" + Proposal + ",\"element\":" + Element + "}";
-    Got<OWProposalAccepted> a;
-    c.AcceptProposal("location", El, Pid, a.H());
-    fake->body = "{\"deleted\":\"" + NewEl + "\"}";
-    Got<OWReviewed> r;
-    c.ReviewNewElement("character", NewEl, OWReviewed::Decline, std::nullopt, r.H());
-    t.Ok(p.reply.Ok() && a.reply.Ok() && r.reply.Ok(), p.Why() + " / " + a.Why() + " / " + r.Why());
-    t.Eq(fake->calls.size(), size_t{3}, "three requests");
-    for (const OWRequest& call : fake->calls) {
-        t.Ok(!call.Header("X-OW-Agent"), call.url + ": no X-OW-Agent");
-        t.Eq(HeaderOr(call, "X-OW-Client"), "atlas", call.url + ": the client's own name");
+OW_TEST(proposals_an_agent_client_sends_the_agent_header_on_propose_accept_and_review_not_on_decline_or_withdraw) {
+    // The TypeScript SDK's vector (4.240.3, 1908a82): keel's document declares X-OW-Client and X-OW-Agent on propose,
+    // accept and review (the row keeps the agent's door as via), and neither on decline or withdraw. So an agent client
+    // sends X-OW-Agent on the three and not on the two, the client's own name goes on the three, and a client that is
+    // not an agent sends X-OW-Agent nowhere.
+    for (bool agent : {true, false}) {
+        auto fake = Fake(201, Proposed(Proposal));
+        OWClientConfig config = Config(fake);
+        config.agent = agent;
+        config.client = "atlas";
+        OWClient c(std::move(config));
+        Got<OWProposal> p;
+        c.Propose("location", El, Parse(R"({"name":"H"})"), "x", {}, p.H());
+        fake->status = 200;
+        fake->body = "{\"proposal\":" + Proposal + ",\"element\":" + Element + "}";
+        Got<OWProposalAccepted> a;
+        c.AcceptProposal("location", El, Pid, a.H());
+        fake->body = "{\"deleted\":\"" + NewEl + "\"}";
+        Got<OWReviewed> r;
+        c.ReviewNewElement("character", NewEl, OWReviewed::Decline, std::nullopt, r.H());
+        fake->body = Proposed(Proposal);
+        Got<OWProposal> d;
+        c.DeclineProposal("location", El, Pid, std::nullopt, d.H());
+        fake->status = 204;
+        fake->body = "";
+        Got<OWJsonValue> w;
+        c.WithdrawProposal("location", El, Pid, w.H());
+        t.Ok(p.reply.Ok() && a.reply.Ok() && r.reply.Ok() && d.reply.Ok() && w.reply.Ok(),
+             p.Why() + " / " + a.Why() + " / " + r.Why() + " / " + d.Why() + " / " + w.Why());
+        std::vector<std::string> sent;
+        for (const OWRequest& call : fake->calls)
+            sent.push_back(call.method + " " + call.url.substr(Base.size()) + " " + HeaderOr(call, "X-OW-Agent") + " " +
+                           HeaderOr(call, "X-OW-Client"));
+        const std::string mark = agent ? "1" : "<absent>";
+        const std::vector<std::string> want = {
+            "POST /location/" + El + "/proposals " + mark + " atlas",
+            "POST /location/" + El + "/proposals/" + Pid + "/accept " + mark + " atlas",
+            "POST /character/" + NewEl + "/review " + mark + " atlas",
+            "POST /location/" + El + "/proposals/" + Pid + "/decline <absent> <absent>",
+            "DELETE /location/" + El + "/proposals/" + Pid + " <absent> <absent>",
+        };
+        t.Eq(sent.size(), want.size(), std::string("five requests, agent ") + (agent ? "true" : "false"));
+        for (size_t i = 0; i < want.size() && i < sent.size(); ++i)
+            t.Eq(sent[i], want[i], std::string("agent ") + (agent ? "true" : "false") + ": X-OW-Agent and X-OW-Client");
     }
 }
 

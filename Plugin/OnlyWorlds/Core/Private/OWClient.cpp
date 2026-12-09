@@ -169,11 +169,9 @@ struct How {
     std::string idempotency_key;
     // A change_seq sent as If-Match, quoted (a patch, a delete, a link edit).
     std::optional<int64_t> if_match;
-    // An element write: X-OW-Client, and X-OW-Agent on an agent client, the operations the API document declares both on.
+    // An element write, a propose, an accept or a review: X-OW-Client, and X-OW-Agent on an agent client, the operations
+    // the API document declares both on.
     bool write = false;
-    // X-OW-Client alone, never X-OW-Agent: the proposal routes the API document declares it on (a propose, an accept, a
-    // review).
-    bool named = false;
     // X-OW-Agent alone on an agent client, never X-OW-Client: the file ticket, the one files route the API document
     // declares it on (its upload's added_by.agent then reads true).
     bool agent = false;
@@ -260,11 +258,11 @@ void Request(const StatePtr& s, const std::string& method, const std::string& pa
     }
     if (how.body) request.headers.emplace_back("Content-Type", "application/json");
     if (!how.idempotency_key.empty()) request.headers.emplace_back("Idempotency-Key", how.idempotency_key);
-    // Presence is the declaration, the value is never stored: opt-in, and on the element writes alone, where the API
-    // document declares it. The client's name goes on the same writes, and on the three proposal routes the server declares it
-    // on, and never on a read.
+    // Presence is the declaration, the value is never stored: opt-in, and only on the writes the API document declares it
+    // on (write: the element writes, a propose, an accept and a review; agent: the file ticket). The client's name goes on
+    // the writes, and never on a read.
     if (s->agent && (how.write || how.agent)) request.headers.emplace_back("X-OW-Agent", "1");
-    if (how.write || how.named) request.headers.emplace_back("X-OW-Client", s->client_name);
+    if (how.write) request.headers.emplace_back("X-OW-Client", s->client_name);
     if (!how.if_none_match.empty()) request.headers.emplace_back("If-None-Match", how.if_none_match);
     if (how.if_match) request.headers.emplace_back("If-Match", "\"" + std::to_string(*how.if_match) + "\"");
     request.body = how.body;
@@ -1545,7 +1543,7 @@ void OWClient::Propose(const std::string& type, const std::string& id, const OWJ
     body.Set("evidence", OWJsonValue::String(evidence));
     if (!options.expires.empty()) body.Set("expires", OWJsonValue::String(options.expires));
     How how;
-    how.named = true;
+    how.write = true;
     how.body = BodyText(body, why);
     if (!why.empty()) return Refuse(done, why);
     how.idempotency_key = options.idempotency_key;
@@ -1583,7 +1581,7 @@ void OWClient::AcceptProposal(const std::string& type, const std::string& id, co
     std::string path = "/" + Seg("type", type, why) + "/" + Seg("id", id, why) + "/proposals/" + Seg("pid", pid, why) + "/accept";
     if (!why.empty()) return Refuse(done, why);
     How how;
-    how.named = true;
+    how.write = true;
     const std::string route = "POST " + path;
     Request(state_, "POST", path, {}, how, [route, done](OWReply<OWJsonValue> raw) {
         done(Then<OWProposalAccepted>(Object(std::move(raw), route), [&](OWJsonValue& body, OWReply<OWProposalAccepted>& r) {
@@ -1644,7 +1642,7 @@ void OWClient::ReviewNewElement(const std::string& type, const std::string& id, 
     body.Set("decision", OWJsonValue::String(decision));
     if (reason) body.Set("reason", OWJsonValue::String(*reason));
     How how;
-    how.named = true;
+    how.write = true;
     how.body = BodyText(body, why);
     if (!why.empty()) return Refuse(done, why);
     const std::string route = "POST " + path;

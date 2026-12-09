@@ -534,6 +534,42 @@ OW_TEST(client_wire_every_header_is_one_keel_declares) {
     }
 }
 
+// The other way from the check above (the TypeScript SDK's wire check, 058a95a): every request the agent seat's client
+// sends to an operation keel's document declares X-OW-Agent on carries it, read per operation from the document, so a
+// hand list of the writes cannot miss one. Propose, accept and review went without it after keel declared it there
+// (2026-12-05). An operation that declares none must not gain it: the check above holds that. The agent client is the
+// recording's one with the key ow_w_seat.
+OW_TEST(client_wire_an_agent_client_sends_x_ow_agent_wherever_keel_declares_it) {
+    const OWJsonValue* paths = Wire().Find("paths");
+    t.Ok(paths != nullptr, "the document's paths");
+    if (!paths) return;
+    std::set<std::string> held, missed;
+    for (const OWRequest& call : Record()) {
+        const std::string* key = call.Header("API-Key");
+        if (!key || *key != "ow_w_seat") continue;
+        const std::string path = KeelPath(call);
+        for (size_t i = 0; i < paths->Size(); ++i) {
+            if (!Matches(paths->Keys()[i], path)) continue;
+            const OWJsonValue* op = paths->Items()[i].Find(call.method);
+            bool declared = false;
+            for (const std::string& h : Strings(op ? op->Find("header") : nullptr))
+                if (Lower(h) == "x-ow-agent") declared = true;
+            if (declared) (call.Header("X-OW-Agent") ? held : missed).insert(call.method + " " + paths->Keys()[i]);
+            break;
+        }
+    }
+    for (const std::string& operation : missed)
+        t.Fail(operation + ": keel declares X-OW-Agent there, and an agent client did not send it");
+    // The check must have held something: the agent client reached operations keel declares the header on, the three of
+    // them this client has (it has no hide or unhide) among them.
+    for (const char* operation : {"POST /api/v2/character/{id}/proposals", "POST /api/v2/character/{id}/proposals/{pid}/accept",
+                                  "POST /api/v2/character/{id}/review"})
+        t.Ok(held.count(operation) == 1, std::string(operation) + " on the agent client is judged");
+    std::string names;
+    for (const std::string& operation : held) names += (names.empty() ? "" : ", ") + operation;
+    t.Eq(held.size(), size_t(10), "the operations keel declares X-OW-Agent on that the agent client reaches: " + names);
+}
+
 OW_TEST(client_wire_no_read_sends_a_body_and_every_write_body_is_a_json_object) {
     size_t bodiless = 0;
     for (const OWRequest& call : Record()) {

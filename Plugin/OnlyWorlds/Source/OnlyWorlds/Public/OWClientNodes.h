@@ -78,7 +78,7 @@ struct ONLYWORLDS_API FOWClientConfig
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
 	FString Client;
 
-	/** Declare this client an AI agent: every element write carries X-OW-Agent, and the server records the change as agent-made. Only the caller knows: off in a tool people use. */
+	/** Declare this client an AI agent: every element write, a propose, an accept and a review carry X-OW-Agent, where the API document declares it, and the server records the change as agent-made. Only the caller knows: off in a tool people use. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
 	bool bAgent = false;
 };
@@ -1015,7 +1015,7 @@ private:
 
 /**
  * The proposed change, one act each: propose, accept, decline, withdraw. Each goes with the PIN (a write); the propose
- * and the accept carry X-OW-Client, none carries X-OW-Agent. An account token and no key are refused, nothing sent.
+ * and the accept carry X-OW-Client, and X-OW-Agent on a config declared an agent; the decline and the withdrawal carry neither. An account token and no key are refused, nothing sent.
  * The element does not change until a keeper accepts.
  */
 UCLASS()
