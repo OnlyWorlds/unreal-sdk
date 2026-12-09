@@ -5,10 +5,8 @@
 // decides the answer, then run through OWWorld::WriteRefusal, WriteFolder and Get, and through OWFolderExport::Export
 // with the bodies served in that order.
 //
-// The cases are a copy of schema-dist's codegen/fixtures/folder-writer/one-id-twice.cases.json, written for serial 156
-// and not yet in the vendored tree: tests/data/one-id-twice.cases.json, sha256
-// 3d1b6af84ca0314dedf217a0ef70126f1310789248967ee263c26529eaff4f98. The serial's repin reads it from
-// codegen/schema-dist/fixtures/folder-writer/, holds it to the MANIFEST and drops the copy.
+// The cases are schema-dist's (codegen/schema-dist/fixtures/folder-writer/one-id-twice.cases.json, serial 156 on, held
+// to the vendored MANIFEST.json; the same bytes as the TypeScript SDK's and the Python package's).
 
 #include "ow_test.h"
 #include "sha256.h"
@@ -30,7 +28,7 @@ using owtest::P;
 
 namespace {
 
-const char* const Sha256 = "3d1b6af84ca0314dedf217a0ef70126f1310789248967ee263c26529eaff4f98";
+const char* const CasesPath = "fixtures/folder-writer/one-id-twice.cases.json";
 
 const std::string World = R"({"id": "w-1", "name": "W"})";
 const std::string Empty = R"({"data":[],"has_more":false,"next_cursor":null})";
@@ -39,7 +37,7 @@ const OWBytes& CasesBytes() {
     static OWBytes bytes;
     static bool read = false;
     if (!read) {
-        OWFiles::Read(P().root + "/tests/data/one-id-twice.cases.json", bytes);
+        OWFiles::Read(P().root + "/codegen/schema-dist/" + CasesPath, bytes);
         read = true;
     }
     return bytes;
@@ -175,10 +173,22 @@ std::string Label(const OWJsonValue& c) {
     return out;
 }
 
+// The sha256 the vendored schema-dist's MANIFEST.json records for one of its files, or "".
+std::string ManifestSha256(const std::string& path) {
+    OWBytes manifest;
+    OWFiles::Read(P().root + "/codegen/schema-dist/MANIFEST.json", manifest);
+    OWJsonParseResult m = OWJson::Parse(manifest);
+    const OWJsonValue* files = m.ok ? m.value.Find("files") : nullptr;
+    const OWJsonValue* sha = files ? files->Find(path) : nullptr;
+    return sha && sha->IsString() ? sha->Text() : std::string();
+}
+
 }  // namespace
 
-OW_TEST(one_id_twice_cases_file_is_the_copy_named) {
-    t.Eq(owtest::Sha256Hex(CasesBytes()), std::string(Sha256), "the cases file's sha256 is the copy's");
+OW_TEST(one_id_twice_cases_file_is_the_dists) {
+    const std::string want = ManifestSha256(CasesPath);
+    t.Ok(!want.empty(), "MANIFEST.json records the cases file");
+    t.Eq(owtest::Sha256Hex(CasesBytes()), want, "the cases file's sha256 is the dist's");
     t.Eq(Get(*Doc(), "refused").Size(), size_t(3), "the refused cases' count");
     t.Eq(Get(*Doc(), "written").Size(), size_t(5), "the written cases' count");
 }
