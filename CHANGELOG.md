@@ -20,6 +20,17 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ### Fixed
 
+- **One id given to a world under two or more types is written under none of them, and the write names it**
+  (folder spec §4, ruled for the next serial: those are two elements, since an element does not change its type, and a
+  writer cannot pick one). Before, `OWWorld::WriteFolder` and `Pack` wrote one file in each type folder
+  (`elements/character/ann--dup1.json` and `elements/location/bob--dup1.json`), a folder every reader then reads as one
+  id held twice. Now `WriteRefusal` names the id and its types in code point order, as `Element id dup1 was given
+  under both character and location; nothing was written.` (three or more: `under character, location and pin`), and
+  `WriteFolder` (false, the same line in `error`) and `Pack` write nothing for the world, as for any other refusal. It
+  counts an element the world read too, so a new element on an id read under another type is refused; a folder read
+  with such a fork and written back unedited is written as read (the reader's `errors` names it). `OWFolderExport::Export` already
+  refused it, in its own words. The shared cases (`one-id-twice.cases.json`, now eight) run from a copy in
+  `tests/data/` until the serial that publishes them.
 - **A world handed one id twice in one type keeps the last body, written once** (folder spec §4, "one id handed to a
   writer twice in one type", ruled for the next serial; its reason is §4.2's capture rule, where a walk of the API
   meets an element a second time when it was written during the walk). Before, `OWWorld::WriteFolder` and `Pack`
@@ -29,7 +40,7 @@ the detail a maintainer needs; the history before this file is in the git log.
   one), so the writer writes one file for the id, from the last body, and file names are made among the bodies left:
   a dropped body takes no name (`aaaa-11111111` Bob, `bbbb-11111111` Bob, then `aaaa-11111111` Ann gives
   `ann--11111111.json` and `bob--11111111.json`). When the element held was read from a file, or already written,
-  the new body keeps that file, as an edit would. One id in two types is still two elements. `OWFolderExport::Export`
+  the new body keeps that file, as an edit would. One id in two types is two elements, and refused (the entry above). `OWFolderExport::Export`
   already kept the last. The five shared cases run from a copy in `tests/data/` until the serial that publishes them.
 - **An agent client says so on propose, accept and review too.** With `OWClientConfig::agent` (`bAgent` on the
   Blueprint nodes' config), `Propose`, `AcceptProposal` and `ReviewNewElement` now send `X-OW-Agent`, which
