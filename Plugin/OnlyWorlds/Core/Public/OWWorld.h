@@ -107,7 +107,11 @@ public:
     // Set a world.json key; world.json is then written in section 5's form.
     void SetInfo(const std::string& key, OWJsonValue value);
 
-    // Add a new element of `type`; its path is given by section 3.2 when the world is written.
+    // Add a new element of `type`; its path is given by section 3.2 when the world is written. An id the world already
+    // holds in the same type is one element, and its last body is the one kept (section 4): the new one takes the
+    // held one's place, moved to the end of `elements`, and Get serves it. So a world handed one id twice writes one
+    // file for it, from the last body, and its names are made among the bodies left: a body dropped takes no name.
+    // When the element held was read from a file (or already written), the new one keeps that file, as an edit would.
     OWElement& Add(const std::string& type, OWJsonValue body);
 
     // Every file of the world by its path inside it: world.json, each element, and other_files. `only_edited` gives

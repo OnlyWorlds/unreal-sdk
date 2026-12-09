@@ -326,7 +326,22 @@ OWElement& OWWorld::Add(const std::string& type, OWJsonValue body) {
     e.body = std::move(body);
     e.edited = true;
     std::string id = e.Id();
-    if (!id.empty() && !by_id_.count(id)) by_id_.emplace(id, elements.size());
+    auto held = id.empty() ? by_id_.end() : by_id_.find(id);
+    if (held != by_id_.end() && elements[held->second].Type() == e.Type()) {
+        // One id in one type is one element, and the last body is the one kept (section 4): it takes the held one's
+        // place, moved to the end, and keeps the file that one was read from (or was written at), as an edit would.
+        const size_t at = held->second;
+        if (!elements[at].source_path.empty()) {
+            e.source_path = elements[at].source_path;
+            e.source_bytes = std::move(elements[at].source_bytes);
+        }
+        elements.erase(elements.begin() + static_cast<std::ptrdiff_t>(at));
+        for (auto& [_, i] : by_id_)
+            if (i > at) --i;
+        held->second = elements.size();
+    } else if (!id.empty() && held == by_id_.end()) {
+        by_id_.emplace(id, elements.size());
+    }
     elements.push_back(std::move(e));
     return elements.back();
 }
