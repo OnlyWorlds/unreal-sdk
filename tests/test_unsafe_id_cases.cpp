@@ -136,6 +136,18 @@ OW_CASES(unsafe_id_cases) {
             const std::string id = Str(c, "id"), label = Label(c);
             Outcome o = Write(c);
             t.Eq(o.refusal, std::string(), label + ": no refusal");
+#ifdef _WIN32
+            // An older Windows (Windows 10, Windows Server 2022) itself takes COM¹ to COM³ and LPT¹ to LPT³ for devices,
+            // so the path the writer resolves leaves the folder and its guard refuses the whole write; Windows 11 writes
+            // them. Such a row asserts that whole refusal and is marked skipped: the system's rule, not the case's.
+            const std::string outside = " would not lie inside it";
+            if (!o.written && o.error.size() > outside.size() &&
+                o.error.compare(o.error.size() - outside.size(), outside.size(), outside) == 0) {
+                t.Eq(o.files, std::string(), label + ": refused whole by this system's own name rule, nothing written");
+                t.Skip("this Windows takes " + OWJson::Quote(Str(c, "path")) + " for a device: refused whole, not written");
+                return;
+            }
+#endif
             t.Ok(o.written, label + ": written: " + o.error);
             t.Eq(o.files, "box/world/world.json box/world/" + Str(c, "path"), label + ": at the case's path");
         });
