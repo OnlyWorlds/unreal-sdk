@@ -18,6 +18,19 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Changed
+
+- Schema pin to `v0.34.1-dist.156` (`8dd364d`); canonical 00.34.01 unchanged. No field or type moved, so the
+  generated files (three of them the plugin's `OWModels*`) change only in their header lines. Folder exports now stamp
+  `format_version` 0.3.30, the version that says a world file's name check refuses the 22 device names and no other
+  (`com0`, `lpt0` and `com` or `lpt` with a superscript digit are written), that an id given twice in one type is one
+  element, as it was last given, and that an id given under two or more types is written under none of them (both
+  under Fixed), and that of three or more elements still one name once folded, a writer names at least the two whose
+  ids come first in code point order. The core already did all four, so nothing it writes changes. Its shared cases
+  grow to 39 refused and 16 written ids (`unsafe-ids.cases.json`) and 21 and 12 (`case-collide.cases.json`), and
+  `one-id-twice.cases.json` (3 and 5) is now read from the vendored distribution, held to its `MANIFEST.json`, in
+  place of the copy in `tests/data/`. Every row passes.
+
 ### Fixed
 
 - **One id given to a world under two or more types is written under none of them, and the write names it**
@@ -29,8 +42,8 @@ the detail a maintainer needs; the history before this file is in the git log.
   `WriteFolder` (false, the same line in `error`) and `Pack` write nothing for the world, as for any other refusal. It
   counts an element the world read too, so a new element on an id read under another type is refused; a folder read
   with such a fork and written back unedited is written as read (the reader's `errors` names it). `OWFolderExport::Export` already
-  refused it, in its own words. The shared cases (`one-id-twice.cases.json`, now eight) run from a copy in
-  `tests/data/` until the serial that publishes them.
+  refused it, in its own words. The shared cases (`one-id-twice.cases.json`, eight) are the distribution's since
+  serial 156 (under Changed).
 - **A world handed one id twice in one type keeps the last body, written once** (folder spec §4, "one id handed to a
   writer twice in one type", ruled for the next serial; its reason is §4.2's capture rule, where a walk of the API
   meets an element a second time when it was written during the walk). Before, `OWWorld::WriteFolder` and `Pack`
@@ -41,7 +54,7 @@ the detail a maintainer needs; the history before this file is in the git log.
   a dropped body takes no name (`aaaa-11111111` Bob, `bbbb-11111111` Bob, then `aaaa-11111111` Ann gives
   `ann--11111111.json` and `bob--11111111.json`). When the element held was read from a file, or already written,
   the new body keeps that file, as an edit would. One id in two types is two elements, and refused (the entry above). `OWFolderExport::Export`
-  already kept the last. The five shared cases run from a copy in `tests/data/` until the serial that publishes them.
+  already kept the last. The five shared cases are the distribution's since serial 156 (under Changed).
 - **An agent client says so on propose, accept and review too.** With `OWClientConfig::agent` (`bAgent` on the
   Blueprint nodes' config), `Propose`, `AcceptProposal` and `ReviewNewElement` now send `X-OW-Agent`, which
   onlyworlds.com's API document declares on them, so a proposal records the agent's door (`via`) instead of `api`, as

@@ -168,8 +168,8 @@ OW_TEST(case_collide_cases_file_is_the_dists) {
     const std::string want = ManifestSha256(CasesPath);
     t.Ok(!want.empty(), "MANIFEST.json records the cases file");
     t.Eq(owtest::Sha256Hex(CasesBytes()), want, "the cases file's sha256 is the dist's");
-    t.Eq(Get(*Doc(), "refused").Size(), size_t(16), "the refused cases' count");
-    t.Eq(Get(*Doc(), "written").Size(), size_t(10), "the written cases' count");
+    t.Eq(Get(*Doc(), "refused").Size(), size_t(21), "the refused cases' count");
+    t.Eq(Get(*Doc(), "written").Size(), size_t(12), "the written cases' count");
 }
 
 OW_CASES(case_collide_cases) {

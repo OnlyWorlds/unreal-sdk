@@ -77,8 +77,12 @@ namespace OWFolderExport {
 // name that is not well-formed Unicode, so an id holding half of a surrogate pair is not written, which the writer's id
 // check already did; it changes no writer's bytes. 0.3.29 (serial 155) says an element's file may keep left_out_seal,
 // the key a tool sends back with a write, byte for byte with that copy's values; the reader, the writer and the export
-// keep it as they keep any key, so it changes no writer's bytes.
-extern OW_API const char* const FormatVersion;  // "0.3.29"
+// keep it as they keep any key, so it changes no writer's bytes. 0.3.30 (serial 156) says a world file's name check
+// refuses the 22 device names and no other (com0, lpt0 and a superscript digit pass), that an id given twice in one type
+// is one element, as it was last given, that an id given under two or more types is written under none of them, and that
+// of three or more still one name once folded the first two by code point are named; the writer already did all four,
+// so it changes no writer's bytes.
+extern OW_API const char* const FormatVersion;  // "0.3.30"
 // The name this plugin's releases publish under (onlyworlds-unreal-X.Y.Z.zip): the producer line's tool.
 extern OW_API const char* const ProducerTool;  // "onlyworlds-unreal"
 // This plugin's version, as OnlyWorlds.uplugin's VersionName says (a test holds the two equal): the producer's version.
