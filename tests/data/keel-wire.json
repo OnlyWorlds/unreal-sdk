@@ -5,7 +5,7 @@
     "X-Session-Token",
     "Authorization"
   ],
-  "document_sha256": "774d482f7594b95b34fb6bde0c7708c92132c8cd5e8e7a1e56f25ac6c5af409c",
+  "document_sha256": "5d0d6df59fda0c4db61701aed67d651c8d68703a1a9f8e9f3d2e9645c51c7be9",
   "error_codes": {
     "already_member": 409,
     "already_reported": 409,
@@ -115,7 +115,7 @@
     "types_with_field",
     "unknown_fields"
   ],
-  "fetched": "2026-12-06T22:38+01:00",
+  "fetched": "2026-12-10T10:00+01:00",
   "openapi_version": "2.0",
   "paths": {
     "/api/v2/ability": {
@@ -408,51 +408,6 @@
         ],
         "body_patterns": [
           "^(atlas_|shadow_|x_)"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "activation",
-          "challenges",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "created_at",
-          "created_by",
-          "description",
-          "doors",
-          "duration",
-          "effects",
-          "hidden",
-          "id",
-          "image_url",
-          "instruments",
-          "known_of",
-          "locus",
-          "name",
-          "potency",
-          "prevalence",
-          "range",
-          "requisites",
-          "source",
-          "subtype",
-          "supertype",
-          "systems",
-          "talents",
-          "tradition",
-          "type",
-          "updated_at"
-        ]
-      }
-    },
-    "/api/v2/ability/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
         ],
         "header": [
           "X-OW-Agent",
@@ -1781,6 +1736,9 @@
           "data[].follows_sponsor",
           "data[].id",
           "data[].joined_at",
+          "data[].key_issued_at",
+          "data[].key_issued_by",
+          "data[].keys_issued",
           "data[].kind",
           "data[].last_active",
           "data[].may_change_character",
@@ -2424,70 +2382,6 @@
         ],
         "body_patterns": [
           "^(atlas_|shadow_|x_)"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "CHA",
-          "CON",
-          "DEX",
-          "INT",
-          "STR",
-          "WIS",
-          "abilities",
-          "background",
-          "birth_date",
-          "birthplace",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "charisma",
-          "coercion",
-          "compassion",
-          "competence",
-          "courage",
-          "created_at",
-          "created_by",
-          "creativity",
-          "description",
-          "doors",
-          "family",
-          "friends",
-          "height",
-          "hidden",
-          "hit_points",
-          "id",
-          "image_url",
-          "institutions",
-          "known_of",
-          "languages",
-          "level",
-          "location",
-          "mentality",
-          "motivations",
-          "name",
-          "objects",
-          "physicality",
-          "reputation",
-          "rivals",
-          "species",
-          "subtype",
-          "supertype",
-          "traits",
-          "type",
-          "updated_at",
-          "weight"
-        ]
-      }
-    },
-    "/api/v2/character/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
         ],
         "header": [
           "X-OW-Agent",
@@ -3325,51 +3219,6 @@
         ]
       }
     },
-    "/api/v2/collective/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "abilities",
-          "activity",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "characters",
-          "composition",
-          "count",
-          "created_at",
-          "created_by",
-          "creatures",
-          "description",
-          "disposition",
-          "doors",
-          "equipment",
-          "formation_date",
-          "hidden",
-          "id",
-          "image_url",
-          "known_of",
-          "name",
-          "operator",
-          "phenomena",
-          "species",
-          "state",
-          "subtype",
-          "supertype",
-          "symbolism",
-          "type",
-          "updated_at"
-        ]
-      }
-    },
     "/api/v2/collective/{id}/backlinks": {
       "GET": {
         "header": [],
@@ -4118,64 +3967,6 @@
         ]
       }
     },
-    "/api/v2/construct/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "abilities",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "characters",
-          "collectives",
-          "constructs",
-          "created_at",
-          "created_by",
-          "creatures",
-          "custodian",
-          "description",
-          "doors",
-          "end_date",
-          "events",
-          "families",
-          "founder",
-          "hidden",
-          "history",
-          "id",
-          "image_url",
-          "institutions",
-          "known_of",
-          "languages",
-          "locations",
-          "name",
-          "narratives",
-          "objects",
-          "phenomena",
-          "rationale",
-          "reach",
-          "relations",
-          "species",
-          "start_date",
-          "status",
-          "subtype",
-          "supertype",
-          "titles",
-          "traits",
-          "type",
-          "updated_at",
-          "x_served_trimmed",
-          "zones"
-        ]
-      }
-    },
     "/api/v2/construct/{id}/backlinks": {
       "GET": {
         "header": [],
@@ -4822,55 +4613,6 @@
         ],
         "body_patterns": [
           "^(atlas_|shadow_|x_)"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "abilities",
-          "actions",
-          "appearance",
-          "armor_class",
-          "birth_date",
-          "challenge_rating",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "created_at",
-          "created_by",
-          "demeanor",
-          "description",
-          "doors",
-          "habits",
-          "height",
-          "hidden",
-          "hit_points",
-          "id",
-          "image_url",
-          "known_of",
-          "languages",
-          "location",
-          "name",
-          "species",
-          "speed",
-          "status",
-          "subtype",
-          "supertype",
-          "traits",
-          "type",
-          "updated_at",
-          "weight",
-          "zone"
-        ]
-      }
-    },
-    "/api/v2/creature/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
         ],
         "header": [
           "X-OW-Agent",
@@ -5629,59 +5371,6 @@
         ]
       }
     },
-    "/api/v2/event/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "abilities",
-          "challenges",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "characters",
-          "collectives",
-          "consequences",
-          "constructs",
-          "created_at",
-          "created_by",
-          "creatures",
-          "description",
-          "doors",
-          "end_date",
-          "families",
-          "hidden",
-          "history",
-          "id",
-          "image_url",
-          "institutions",
-          "known_of",
-          "languages",
-          "locations",
-          "name",
-          "objects",
-          "phenomena",
-          "relations",
-          "species",
-          "start_date",
-          "subtype",
-          "supertype",
-          "titles",
-          "traits",
-          "triggers",
-          "type",
-          "updated_at",
-          "zones"
-        ]
-      }
-    },
     "/api/v2/event/{id}/backlinks": {
       "GET": {
         "header": [],
@@ -6279,49 +5968,6 @@
         ],
         "body_patterns": [
           "^(atlas_|shadow_|x_)"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "abilities",
-          "ancestors",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "created_at",
-          "created_by",
-          "creatures",
-          "description",
-          "doors",
-          "estates",
-          "governs",
-          "heirlooms",
-          "hidden",
-          "history",
-          "id",
-          "image_url",
-          "known_of",
-          "languages",
-          "name",
-          "reputation",
-          "spirit",
-          "subtype",
-          "supertype",
-          "traditions",
-          "traits",
-          "type",
-          "updated_at"
-        ]
-      }
-    },
-    "/api/v2/family/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
         ],
         "header": [
           "X-OW-Agent",
@@ -7016,47 +6662,6 @@
         ]
       }
     },
-    "/api/v2/institution/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "adversaries",
-          "allies",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "constructs",
-          "created_at",
-          "created_by",
-          "creatures",
-          "description",
-          "doctrine",
-          "doors",
-          "founding_date",
-          "hidden",
-          "id",
-          "image_url",
-          "known_of",
-          "name",
-          "objects",
-          "parent_institution",
-          "status",
-          "subtype",
-          "supertype",
-          "type",
-          "updated_at",
-          "zones"
-        ]
-      }
-    },
     "/api/v2/institution/{id}/backlinks": {
       "GET": {
         "header": [],
@@ -7402,6 +7007,9 @@
           "members[].character",
           "members[].ends_at",
           "members[].id",
+          "members[].key_issued_at",
+          "members[].key_issued_by",
+          "members[].keys_issued",
           "members[].kind",
           "members[].lenses",
           "members[].lenses_from",
@@ -7712,45 +7320,6 @@
         ],
         "body_patterns": [
           "^(atlas_|shadow_|x_)"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "classification",
-          "created_at",
-          "created_by",
-          "description",
-          "dialects",
-          "doors",
-          "grammar",
-          "hidden",
-          "id",
-          "image_url",
-          "known_of",
-          "lexicon",
-          "name",
-          "phonology",
-          "spread",
-          "status",
-          "subtype",
-          "supertype",
-          "type",
-          "updated_at",
-          "writing"
-        ]
-      }
-    },
-    "/api/v2/language/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
         ],
         "header": [
           "X-OW-Agent",
@@ -8364,48 +7933,6 @@
         ],
         "body_patterns": [
           "^(atlas_|shadow_|x_)"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "adjudicators",
-          "author",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "created_at",
-          "created_by",
-          "date",
-          "declaration",
-          "description",
-          "doors",
-          "enforcers",
-          "hidden",
-          "id",
-          "image_url",
-          "known_of",
-          "locations",
-          "name",
-          "parent_law",
-          "penalties",
-          "prohibitions",
-          "purpose",
-          "subtype",
-          "supertype",
-          "type",
-          "updated_at",
-          "zones"
-        ]
-      }
-    },
-    "/api/v2/law/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
         ],
         "header": [
           "X-OW-Agent",
@@ -9317,69 +8844,6 @@
         ]
       }
     },
-    "/api/v2/location/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "architecture",
-          "building_methods",
-          "buildings",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "created_at",
-          "created_by",
-          "cults",
-          "currencies",
-          "customs",
-          "defensibility",
-          "defensive_objects",
-          "delicacies",
-          "description",
-          "doors",
-          "elevation",
-          "extraction_goods",
-          "extraction_markets",
-          "extraction_methods",
-          "fighters",
-          "form",
-          "founders",
-          "founding_date",
-          "function",
-          "governing_title",
-          "hidden",
-          "id",
-          "image_url",
-          "industry_goods",
-          "industry_markets",
-          "industry_methods",
-          "infrastructure",
-          "known_of",
-          "name",
-          "parent_location",
-          "partner",
-          "political_climate",
-          "populations",
-          "primary_power",
-          "rival",
-          "secondary_powers",
-          "subtype",
-          "supertype",
-          "type",
-          "updated_at",
-          "vehicle",
-          "zone"
-        ]
-      }
-    },
     "/api/v2/location/{id}/backlinks": {
       "GET": {
         "header": [],
@@ -9954,44 +9418,6 @@
         ],
         "body_patterns": [
           "^(atlas_|shadow_|x_)"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "background_color",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "created_at",
-          "created_by",
-          "depth",
-          "description",
-          "doors",
-          "height",
-          "hidden",
-          "hierarchy",
-          "id",
-          "image_url",
-          "known_of",
-          "location",
-          "name",
-          "parent_map",
-          "subtype",
-          "supertype",
-          "type",
-          "updated_at",
-          "width"
-        ]
-      }
-    },
-    "/api/v2/map/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
         ],
         "header": [
           "X-OW-Agent",
@@ -10601,43 +10027,6 @@
         ]
       }
     },
-    "/api/v2/marker/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "created_at",
-          "created_by",
-          "description",
-          "doors",
-          "hidden",
-          "id",
-          "image_url",
-          "known_of",
-          "map",
-          "name",
-          "order",
-          "subtype",
-          "supertype",
-          "type",
-          "updated_at",
-          "x",
-          "y",
-          "z",
-          "zone"
-        ]
-      }
-    },
     "/api/v2/marker/{id}/backlinks": {
       "GET": {
         "header": [],
@@ -11109,6 +10498,9 @@
           "data[].character",
           "data[].ends_at",
           "data[].id",
+          "data[].key_issued_at",
+          "data[].key_issued_by",
+          "data[].keys_issued",
           "data[].kind",
           "data[].lenses",
           "data[].lenses_from",
@@ -11515,66 +10907,6 @@
         ],
         "body_patterns": [
           "^(atlas_|shadow_|x_)"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "abilities",
-          "antagonist",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "characters",
-          "collectives",
-          "consequences",
-          "conservator",
-          "constructs",
-          "created_at",
-          "created_by",
-          "creatures",
-          "description",
-          "doors",
-          "end_date",
-          "events",
-          "families",
-          "hidden",
-          "id",
-          "image_url",
-          "institutions",
-          "known_of",
-          "languages",
-          "laws",
-          "locations",
-          "name",
-          "narrator",
-          "objects",
-          "order",
-          "parent_narrative",
-          "phenomena",
-          "protagonist",
-          "relations",
-          "species",
-          "start_date",
-          "story",
-          "subtype",
-          "supertype",
-          "titles",
-          "traits",
-          "type",
-          "updated_at",
-          "x_served_trimmed",
-          "zones"
-        ]
-      }
-    },
-    "/api/v2/narrative/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
         ],
         "header": [
           "X-OW-Agent",
@@ -12293,51 +11625,6 @@
         ]
       }
     },
-    "/api/v2/object/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "abilities",
-          "aesthetics",
-          "affinities",
-          "amount",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "consumes",
-          "created_at",
-          "created_by",
-          "description",
-          "doors",
-          "effects",
-          "hidden",
-          "id",
-          "image_url",
-          "known_of",
-          "language",
-          "location",
-          "materials",
-          "name",
-          "origins",
-          "parent_object",
-          "subtype",
-          "supertype",
-          "technology",
-          "type",
-          "updated_at",
-          "utility",
-          "weight"
-        ]
-      }
-    },
     "/api/v2/object/{id}/backlinks": {
       "GET": {
         "header": [],
@@ -12951,47 +12238,6 @@
         ]
       }
     },
-    "/api/v2/phenomenon/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "catalysts",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "created_at",
-          "created_by",
-          "description",
-          "doors",
-          "duration",
-          "effects",
-          "empowerments",
-          "environments",
-          "expression",
-          "hidden",
-          "id",
-          "image_url",
-          "known_of",
-          "mythology",
-          "name",
-          "subtype",
-          "supertype",
-          "system",
-          "triggers",
-          "type",
-          "updated_at",
-          "wielders"
-        ]
-      }
-    },
     "/api/v2/phenomenon/{id}/backlinks": {
       "GET": {
         "header": [],
@@ -13537,43 +12783,6 @@
         ],
         "body_patterns": [
           "^(atlas_|shadow_|x_)"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "created_at",
-          "created_by",
-          "description",
-          "doors",
-          "element_id",
-          "element_type",
-          "hidden",
-          "id",
-          "image_url",
-          "known_of",
-          "map",
-          "name",
-          "subtype",
-          "supertype",
-          "type",
-          "updated_at",
-          "x",
-          "y",
-          "z"
-        ]
-      }
-    },
-    "/api/v2/pin/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
         ],
         "header": [
           "X-OW-Agent",
@@ -14326,59 +13535,6 @@
         ]
       }
     },
-    "/api/v2/relation/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "abilities",
-          "actor",
-          "background",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "characters",
-          "collectives",
-          "constructs",
-          "created_at",
-          "created_by",
-          "creatures",
-          "description",
-          "doors",
-          "end_date",
-          "events",
-          "families",
-          "hidden",
-          "id",
-          "image_url",
-          "institutions",
-          "intensity",
-          "known_of",
-          "languages",
-          "locations",
-          "name",
-          "narratives",
-          "objects",
-          "phenomena",
-          "species",
-          "start_date",
-          "subtype",
-          "supertype",
-          "titles",
-          "traits",
-          "type",
-          "updated_at",
-          "zones"
-        ]
-      }
-    },
     "/api/v2/relation/{id}/backlinks": {
       "GET": {
         "header": [],
@@ -15038,54 +14194,6 @@
         ],
         "body_patterns": [
           "^(atlas_|shadow_|x_)"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "adaptations",
-          "affinities",
-          "aggression",
-          "appearance",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "communication",
-          "created_at",
-          "created_by",
-          "description",
-          "doors",
-          "hidden",
-          "id",
-          "image_url",
-          "instincts",
-          "known_of",
-          "life_span",
-          "locations",
-          "name",
-          "nourishment",
-          "parent_species",
-          "reproduction",
-          "role",
-          "sociality",
-          "subtype",
-          "supertype",
-          "temperament",
-          "traits",
-          "type",
-          "updated_at",
-          "weight",
-          "zones"
-        ]
-      }
-    },
-    "/api/v2/species/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
         ],
         "header": [
           "X-OW-Agent",
@@ -15861,61 +14969,6 @@
         ]
       }
     },
-    "/api/v2/title/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "authority",
-          "body",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "characters",
-          "collectives",
-          "constructs",
-          "created_at",
-          "created_by",
-          "creatures",
-          "description",
-          "doors",
-          "eligibility",
-          "families",
-          "grant_date",
-          "hidden",
-          "history",
-          "holders",
-          "id",
-          "image_url",
-          "institutions",
-          "issuer",
-          "known_of",
-          "languages",
-          "laws",
-          "locations",
-          "name",
-          "objects",
-          "phenomena",
-          "revoke_date",
-          "species",
-          "status",
-          "subtype",
-          "superior_title",
-          "supertype",
-          "symbols",
-          "type",
-          "updated_at",
-          "zones"
-        ]
-      }
-    },
     "/api/v2/title/{id}/backlinks": {
       "GET": {
         "header": [],
@@ -16530,51 +15583,6 @@
         ],
         "body_patterns": [
           "^(atlas_|shadow_|x_)"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "anti_trait",
-          "behaviour_effects",
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "charisma",
-          "coercion",
-          "compassion",
-          "competence",
-          "courage",
-          "created_at",
-          "created_by",
-          "creativity",
-          "description",
-          "doors",
-          "empowered_abilities",
-          "functional_effects",
-          "hidden",
-          "id",
-          "image_url",
-          "known_of",
-          "name",
-          "personality_effects",
-          "physical_effects",
-          "significance",
-          "social_effects",
-          "subtype",
-          "supertype",
-          "type",
-          "updated_at"
-        ]
-      }
-    },
-    "/api/v2/trait/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
         ],
         "header": [
           "X-OW-Agent",
@@ -17397,47 +16405,6 @@
         ],
         "body_patterns": [
           "^(atlas_|shadow_|x_)"
-        ],
-        "header": [
-          "X-OW-Agent",
-          "X-OW-Client"
-        ],
-        "query": [],
-        "response": [
-          "change_seq",
-          "changed_by",
-          "changed_client",
-          "changed_via",
-          "context",
-          "created_at",
-          "created_by",
-          "description",
-          "doors",
-          "end_date",
-          "hidden",
-          "id",
-          "image_url",
-          "known_of",
-          "linked_zones",
-          "name",
-          "phenomena",
-          "populations",
-          "principles",
-          "role",
-          "shape",
-          "start_date",
-          "subtype",
-          "supertype",
-          "titles",
-          "type",
-          "updated_at"
-        ]
-      }
-    },
-    "/api/v2/zone/{id}/adopt": {
-      "POST": {
-        "body": [
-          "member"
         ],
         "header": [
           "X-OW-Agent",
