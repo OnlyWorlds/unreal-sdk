@@ -140,7 +140,10 @@ To upsert a struct read out of a world, merge it first: `MergeElementJson(Elemen
 answers the element as read with each key of the struct's JSON laid over it in place, and every other key kept in its
 place and order: the extensions, the keys a newer schema adds, `type`, `world` and the server's stamps (the write
 nodes' `Sanitize` strips `world`, `type`, `created_at`, `updated_at`, `change_seq` and `known_of` before sending;
-the server drops `created_by` and the other echoed stamps). A struct's unset (`""`, `null`, `[]`) lands over a set value (a
+the server drops `created_by` and the other echoed stamps). The kept keys include the read's `left_out_seal`, which
+onlyworlds.com serves on a copy read by a guest, a contributor or an AI seat and asks back with that copy's values: a
+merged write sends it, so a link hidden from you at the read and shown since is kept. A struct's JSON sent alone
+carries no seal, and such a write keeps only the links hidden from you when you write. A struct's unset (`""`, `null`, `[]`) lands over a set value (a
 cleared field means it), but over an unset or absent one the read's form is kept, and an integer of the same value
 keeps the read's spelling (`180.0`), so an unchanged struct merges back to the element as read (byte for byte when the
 read is `GetElementJson`'s text: `Merged` is written in the same form). A key the read lacks and the struct sets is
