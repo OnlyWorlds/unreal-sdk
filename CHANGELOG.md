@@ -18,6 +18,14 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Changed
+
+- **Schema pin to serial 157** (`v0.34.1-dist.157`): prose only. The standard's README now says onlyworlds.com serves
+  `left_out_seal`, and its report profile no longer says a keeper may move an element's maker. No schema file moved;
+  the generated files changed in their serial stamp only. A body this plugin read keeps its seal through a whole
+  write, a folder and an export as before, and an element merged with `MergeElementJson` keeps it; a Blueprint
+  struct's JSON sent alone carries none (the reference says so).
+
 ## [0.22.0] - 2026-12-09
 
 A minor release, for one public call: `OnlyWorlds::OWFolderExport::ExportFile`, which writes the file an owner
