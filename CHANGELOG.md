@@ -20,6 +20,11 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ### Changed
 
+- **Schema pin to serial 158** (`v0.34.1-dist.158`) and folder exports stamp `format_version` 0.3.31. The standard
+  now rules that an extension key holding `null` reads as the key left out (a reader reads the two alike; a writer may
+  keep the `null` or leave the key out), and lists `date_labels`, a key the platform's MCP server adds to a body it
+  serves, as derived: not a field of the world, never sent in a write. No schema file moved; the generated files
+  changed in their serial stamp only, and `OWFields::IsOwnField` already left `date_labels` out.
 - **Schema pin to serial 157** (`v0.34.1-dist.157`): prose only. The standard's README now says onlyworlds.com serves
   `left_out_seal`, and its report profile no longer says a keeper may move an element's maker. No schema file moved;
   the generated files changed in their serial stamp only. A body this plugin read keeps its seal through a whole
