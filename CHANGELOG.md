@@ -18,6 +18,13 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Documented
+
+- **`FOWFileRow::AddedByName` says what a reader who sees no usernames is served.** On onlyworlds.com a reader the
+  world's member list shows no usernames (anyone but the owner and the co-builders) reads "a member" for a person
+  member's file and "the owner" for the owner's own, since 2026-12-11. `AddedByMembership` and `bAddedByOwner` say
+  whose file it is; the name is for showing. Parity with the TypeScript SDK's note on `OwFileAddedBy.name`.
+
 ### Changed
 
 - **Schema pin to serial 158** (`v0.34.1-dist.158`) and folder exports stamp `format_version` 0.3.31. The standard

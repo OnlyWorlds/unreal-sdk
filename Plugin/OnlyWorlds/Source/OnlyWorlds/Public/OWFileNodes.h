@@ -92,7 +92,12 @@ struct ONLYWORLDS_API FOWFileRow
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Files")
 	FString Label;
 
-	/** Who added it: a member's or a seat's name, the owner's username, or "a former member". */
+	/**
+	 * Who added it: a member's or a seat's name, the owner's username, or "a former member". A reader who is shown no
+	 * usernames on the world's member list (anyone but the owner and the co-builders) reads "a member" for a person
+	 * member's file and "the owner" for the owner's own, as onlyworlds.com serves it since 2026-12-11. Show it; never
+	 * compare it to a person: AddedByMembership and bAddedByOwner say whose file it is.
+	 */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Files")
 	FString AddedByName;
 
