@@ -84,8 +84,10 @@ namespace OWFolderExport {
 // refuses the 22 device names and no other (com0, lpt0 and a superscript digit pass), that an id given twice in one type
 // is one element, as it was last given, that an id given under two or more types is written under none of them, and that
 // of three or more still one name once folded the first two by code point are named; the writer already did all four,
-// so it changes no writer's bytes.
-extern OW_API const char* const FormatVersion;  // "0.3.30"
+// so it changes no writer's bytes. 0.3.31 (serial 158) says an extension key that holds null reads as the key left out,
+// and that a file may keep date_labels, a key a door derives, as served; the writer and the export keep both as they
+// keep any key, so it changes no writer's bytes.
+extern OW_API const char* const FormatVersion;  // "0.3.31"
 // The name this plugin's releases publish under (onlyworlds-unreal-X.Y.Z.zip): the producer line's tool.
 extern OW_API const char* const ProducerTool;  // "onlyworlds-unreal"
 // This plugin's version, as OnlyWorlds.uplugin's VersionName says (a test holds the two equal): the producer's version.
