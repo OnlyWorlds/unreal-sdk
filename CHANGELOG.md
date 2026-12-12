@@ -18,6 +18,31 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Added
+
+- **A world's own settings on Blueprints: `PatchWorld(Config, PartialJson)`.** An async node beside the write nodes
+  that sends `PATCH /world/` with only the keys `PartialJson` holds, so a graph can move the world's current time
+  (`time_range_current`) or keep its own `x_` settings on the world. It answers the world as the server holds it
+  after, as JSON text, the form `ReadWorld` answers in, so a `ReadWorld` body can be edited and handed back whole: the
+  keys the server keeps for itself are left out. It goes with the key and its PIN; an account token, no key, and text
+  that is not a JSON object are refused before anything is sent. Who may change which setting stays the server's rule
+  (a 403 `owner_only` beyond it). The core's `OWClient::PatchWorld`.
+- **A new world on an account on Blueprints: `CreateAccountWorld(Config, Name, Options)`.** An async node that sends
+  `POST /account/worlds` and answers an `FOWAccountWorldCreated`: the new world's row, as `ListAccountWorlds` gives
+  one, and its full write key, in `Key`, shown this once. `FOWCreateAccountWorldOptions` holds the account PIN (which
+  an account with none must send with its first world), the key's name, and the folder format's provenance lines as
+  JSON text, each `""` for not sent. The config's `ApiKey` must be a token that reaches the whole account, one the
+  person made on their account page: the token from `SignInWithOnlyWorlds` reads worlds only, and the server refuses
+  it here. The core's `OWClient::CreateAccountWorld`.
+- **An element taken out of a world on Blueprints.** `UOWWorld::RemoveElement(Id)` takes it out of a world held in
+  memory, so no read serves it and `WriteFolder` and `PackToFile` write it no more. `UOWLibrary::DeleteElementFromFolder(Folder, Id, Error)`
+  removes its file from a world folder on disk, in whichever type folder holds it, searching only what
+  `OpenWorldFolder` reads, and refusing a folder whose `elements/`, `spatial/` or `world.json` is spelled in another
+  case. A world opened from a folder takes both, with `GetRoot` as the folder. The core's `OWWorld::Remove` and
+  `OWWorld::DeleteElement`.
+- `FOWAccountWorldKey.bEnded`: a key that is not kept and whose sign-in token has ended, on `ListAccountWorlds`' rows
+  and the new world's.
+
 ## [0.25.0] - 2026-12-12
 
 A minor release because it adds public API, and it is the release for Blueprint makers: what 0.24.0 added for C++

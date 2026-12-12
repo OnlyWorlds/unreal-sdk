@@ -69,6 +69,11 @@ FString UOWWorld::GetElementJson(const FString& Id) const
 	return E ? Str(OnlyWorlds::OWJson::Stringify(E->body, /*keep_number_text=*/true)) : FString();
 }
 
+bool UOWWorld::RemoveElement(const FString& Id)
+{
+	return World && World->Remove(Utf8(Id));
+}
+
 bool UOWWorld::SetStringField(const FString& Id, const FString& Key, const FString& Value)
 {
 	OnlyWorlds::OWElement* E = World ? World->Get(Utf8(Id)) : nullptr;

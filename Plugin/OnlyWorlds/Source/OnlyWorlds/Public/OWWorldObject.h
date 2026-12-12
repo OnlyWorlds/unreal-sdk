@@ -64,6 +64,16 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
 	bool SetIntField(const FString& Id, const FString& Key, int64 Value);
 
+	/**
+	 * Take the element with this id out of the world held in memory, under every type that holds it: no read here
+	 * serves it any more, and WriteFolder and PackToFile write it no more. True when one was taken out; false for an id
+	 * the world does not hold, and for "". The id is compared as written. Its file on disk stays (WriteFolder adds and
+	 * writes, never removes): for a world opened from a folder, also call UOWLibrary::DeleteElementFromFolder with
+	 * GetRoot. The core's OWWorld::Remove.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
+	bool RemoveElement(const FString& Id);
+
 	/** What could not be read, one line each. */
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds")
 	TArray<FString> GetErrors() const;

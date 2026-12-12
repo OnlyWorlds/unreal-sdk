@@ -9,6 +9,7 @@
 #include "UObject/Package.h"
 
 using OWConvert::Str;
+using OWConvert::Utf8;
 
 namespace
 {
@@ -90,4 +91,13 @@ bool UOWLibrary::PackWorldFolder(const FString& Folder, const FString& ArchivePa
 		false, false, bIncludeAuthorFields, !bAsShare);
 	Error = P.ok ? FString() : Str(P.message);
 	return P.ok;
+}
+
+bool UOWLibrary::DeleteElementFromFolder(const FString& Folder, const FString& Id, FString& Error)
+{
+	// "" stays "" for the core, which refuses it by name; anything else is taken from the project's folder when relative.
+	std::string Why;
+	const bool bRemoved = OnlyWorlds::OWWorld::DeleteElement(Folder.IsEmpty() ? std::string() : OWConvert::Path(Folder), Utf8(Id), &Why);
+	Error = Str(Why);
+	return bRemoved;
 }
