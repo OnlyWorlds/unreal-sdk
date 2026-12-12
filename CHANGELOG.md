@@ -70,6 +70,16 @@ the detail a maintainer needs; the history before this file is in the git log.
   that lands, the session starts again from the element as it was sent, and a change made while the patch was in
   flight stays pending; a failed commit or a proposal keeps the edits. A known-of stub is refused at `Begin`.
   `BuildPatch`, `HasChanges`, `ChangedFields` and `Rebase` beside it. Follows the Unity and Godot SDKs' `OWEdit`.
+- **Any route of the API on the client's own rules: `OWClient::Request`.** `Request(method, path, options, done)`
+  reaches a route no typed call here makes yet, with the key, the PIN only where the server checks it (any method but
+  GET, `GET /me`, and every request of a legacy key) and an account token's or a keyless client's refusals exactly as
+  the typed calls have them. `OWRequestOptions` holds the query (sent as given), the body (any JSON value, sent as
+  given and never cleaned), `idempotency_key`, `if_match`, `if_none_match` (a 304 then answers null with the response
+  beside it), the write headers (`write` for `X-OW-Agent` on an agent client, `element_write` for `X-OW-Client`),
+  `proposable`, `world_read`, `account_token` (`OWAccountTokenRoute::Path` or `World`) and `auth`. It answers the body
+  as served, or null for an empty one. Refused, nothing sent: a method other than the five in capitals, a path that
+  does not start with `/` or carries a `?` or a `#`, a body on a GET, a negative `if_match`, a body JSON cannot carry.
+  Follows the TypeScript SDK's `request` and the Unity SDK's `RequestAsync`.
 
 ## [0.23.0] - 2026-12-12
 

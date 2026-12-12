@@ -163,7 +163,8 @@ edit.Commit(client, "character", [](OWReply<OWJsonValue> r) { /* only name was s
 ```
 
 A cleared field goes as an explicit null, the read's `left_out_seal` goes with it (so a link hidden from you at the
-read is kept), and nothing is sent when nothing changed.
+read is kept), and nothing is sent when nothing changed. A route no typed call makes yet is
+`client.Request(method, path, options, done)`, on the client's own key, PIN and world rules.
 
 An AI agent that writes to your world takes a seat of its own instead, an
 [agent seat](https://docs.onlyworlds.com/docs/development/agents): its own key and secret (`ow_s_…`), for one world,

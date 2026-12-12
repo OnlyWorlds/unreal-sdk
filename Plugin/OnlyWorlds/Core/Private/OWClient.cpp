@@ -11,6 +11,7 @@
 #include <charconv>
 #include <cmath>
 #include <ctime>
+#include <iterator>
 #include <utility>
 
 namespace OnlyWorlds {
@@ -159,6 +160,11 @@ struct How {
     // A route the server declares the account token on beside the world key, naming the world with world=<id> (the roster,
     // the change feed and its tip read).
     bool token_world = false;
+    // A route the server declares the account token on beside the world key whose path names the world: the token is sent,
+    // nothing is added (a raw request's OWAccountTokenRoute::Path).
+    bool token_path = false;
+    // The raw request's query, sent as given, before the pairs and world=.
+    std::string raw_query;
     // A tag sent as If-None-Match exactly as given (the tip read).
     std::string if_none_match;
     // A 304 is answered, not an error (the tip read reads the status).
@@ -175,6 +181,8 @@ struct How {
     // X-OW-Agent alone on an agent client, never X-OW-Client: the file ticket, the one files route the API document
     // declares it on (its upload's added_by.agent then reads true).
     bool agent = false;
+    // X-OW-Client alone, never X-OW-Agent: a raw request's element_write without its write.
+    bool named = false;
     // A write the server may answer 202 with {proposal} (an upsert, a patch, a link edit): a 202 is then a proposal, never
     // the element.
     bool proposable = false;
@@ -210,19 +218,20 @@ OWApiError Proposed(const OWResponse& response, const std::string& route) {
 // The rule is the Unity SDK's RequestWithResponseAsync and the TypeScript SDK's request(): what an account token or no
 // key may send is read from the request itself, and anything else, which the server answers such a client with a 401, is
 // refused here with nothing sent.
-void Request(const StatePtr& s, const std::string& method, const std::string& path, Query query, const How& how,
+void SendRequest(const StatePtr& s, const std::string& method, const std::string& path, Query query, const How& how,
              OWHandler<OWJsonValue> done) {
     const std::string route = method + " " + path;
     if (!s->error.empty()) return Refuse(done, "OWClient was not built: " + s->error + NothingSent);
     bool keyless = s->kind == OWKeyKind::None;
     bool reads = how.auth && how.world_read && method == "GET";
     bool token_world = how.auth && s->kind == OWKeyKind::Account && how.token_world;
+    bool token_path = how.auth && s->kind == OWKeyKind::Account && how.token_path;
     if (how.auth && keyless && !(reads && s->world)) {
         return Refuse(done, route + " needs a key, and this client holds none: without one, only Health works, and " +
                                 WorldReads + " with a world set (OWClientConfig::world)." + NothingSent);
     }
     if (how.auth && s->kind == OWKeyKind::Account && !IsAccountRoute(path)) {
-        if (!reads && !token_world) {
+        if (!reads && !token_world && !token_path) {
             return Refuse(done, route + " needs a world key: an account token sends Members, Changes and ChangesHead, "
                                         "and with a world set reads a world through " + WorldReads + " only." +
                                         NothingSent);
@@ -241,8 +250,9 @@ void Request(const StatePtr& s, const std::string& method, const std::string& pa
     OWRequest request;
     request.method = method;
     request.url = s->base_url + path;
+    if (!how.raw_query.empty()) request.url += "?" + how.raw_query;
     for (size_t i = 0; i < query.size(); ++i)
-        request.url += (i ? "&" : "?") + Escape(query[i].first) + "=" + Escape(query[i].second);
+        request.url += (i || !how.raw_query.empty() ? "&" : "?") + Escape(query[i].first) + "=" + Escape(query[i].second);
     if (!how.auth || keyless) {
         // The health pulse, or a keyless reader's world read: no credential at all.
     } else if (s->kind == OWKeyKind::Account) {
@@ -260,9 +270,9 @@ void Request(const StatePtr& s, const std::string& method, const std::string& pa
     if (!how.idempotency_key.empty()) request.headers.emplace_back("Idempotency-Key", how.idempotency_key);
     // Presence is the declaration, the value is never stored: opt-in, and only on the writes the API document declares it
     // on (write: the element writes, a propose, an accept and a review; agent: the file ticket). The client's name goes on
-    // the writes, and never on a read.
+    // the writes (and a raw request's named one), and never on a read.
     if (s->agent && (how.write || how.agent)) request.headers.emplace_back("X-OW-Agent", "1");
-    if (how.write) request.headers.emplace_back("X-OW-Client", s->client_name);
+    if (how.write || how.named) request.headers.emplace_back("X-OW-Client", s->client_name);
     if (!how.if_none_match.empty()) request.headers.emplace_back("If-None-Match", how.if_none_match);
     if (how.if_match) request.headers.emplace_back("If-Match", "\"" + std::to_string(*how.if_match) + "\"");
     request.body = how.body;
@@ -310,7 +320,7 @@ OWReply<OWJsonValue> Object(OWReply<OWJsonValue> r, const std::string& route) {
 
 void ObjectRequest(const StatePtr& s, const std::string& path, const How& how, OWHandler<OWJsonValue> done) {
     std::string route = "GET " + path;
-    Request(s, "GET", path, {}, how, [route, done](OWReply<OWJsonValue> r) { done(Object(std::move(r), route)); });
+    SendRequest(s, "GET", path, {}, how, [route, done](OWReply<OWJsonValue> r) { done(Object(std::move(r), route)); });
 }
 
 void ListOn(const StatePtr& s, const std::string& type, const OWListOptions& o, OWHandler<OWPage> done) {
@@ -357,7 +367,7 @@ void ListOn(const StatePtr& s, const std::string& type, const OWListOptions& o, 
     std::string route = "GET " + path;
     How how;
     how.world_read = true;
-    Request(s, "GET", path, std::move(query), how, [route, done](OWReply<OWJsonValue> raw) {
+    SendRequest(s, "GET", path, std::move(query), how, [route, done](OWReply<OWJsonValue> raw) {
         done(Then<OWPage>(Object(std::move(raw), route), [&](OWJsonValue& body, OWReply<OWPage>& r) {
             if (const OWJsonValue* rows = body.Find("data"); rows && !rows->IsNull()) {
                 if (!rows->IsArray()) return Bad(r, route + " answered data that is not a list");
@@ -670,7 +680,7 @@ std::string NotBuilt(const OWClient::State& s) { return "OWClient was not built:
 void ElementWrite(const StatePtr& s, const std::string& method, const std::string& path, const How& how,
                   OWHandler<OWJsonValue> done) {
     std::string route = method + " " + path;
-    Request(s, method, path, {}, how, [route, done](OWReply<OWJsonValue> r) { done(Object(std::move(r), route)); });
+    SendRequest(s, method, path, {}, how, [route, done](OWReply<OWJsonValue> r) { done(Object(std::move(r), route)); });
 }
 
 // The server's answer to POST /bulk/, read into its slots.
@@ -852,7 +862,7 @@ void OWClient::Get(const std::string& type, const std::string& id, const OWGetOp
     std::string route = "GET " + path;
     How how;
     how.world_read = true;
-    Request(state_, "GET", path, std::move(query), how,
+    SendRequest(state_, "GET", path, std::move(query), how,
             [route, done](OWReply<OWJsonValue> r) { done(Object(std::move(r), route)); });
 }
 
@@ -879,7 +889,7 @@ void OWClient::Backlinks(const std::string& type, const std::string& id, const O
     std::string route = "GET " + path;
     How how;
     how.world_read = true;
-    Request(state_, "GET", path, std::move(query), how, [route, done](OWReply<OWJsonValue> raw) {
+    SendRequest(state_, "GET", path, std::move(query), how, [route, done](OWReply<OWJsonValue> raw) {
         done(Then<OWBacklinks>(Object(std::move(raw), route), [&](OWJsonValue& body, OWReply<OWBacklinks>& r) {
             OWBacklinks& page = r.value;
             if (const OWJsonValue* rows = body.Find("data"); rows && !rows->IsNull()) {
@@ -934,7 +944,7 @@ void OWClient::Changes(const OWChangesOptions& options, OWHandler<OWChangesPage>
     StatePtr s = state_;
     How how;
     how.token_world = true;
-    Request(s, "GET", "/changes/", std::move(query), how, [s, done](OWReply<OWJsonValue> raw) {
+    SendRequest(s, "GET", "/changes/", std::move(query), how, [s, done](OWReply<OWJsonValue> raw) {
         DropOnResync(s, raw);
         done(Then<OWChangesPage>(Object(std::move(raw), "GET /changes/"),
                                  [](OWJsonValue& body, OWReply<OWChangesPage>& r) { FeedPage(body, r); }));
@@ -949,7 +959,7 @@ void OWClient::ChangesHead(OWHandler<OWChangesPage> done) {
     how.token_world = true;
     how.if_none_match = s->head_tag;
     how.not_modified = true;
-    Request(s, "GET", "/changes/", {{"head", "true"}}, how, [s, held, done](OWReply<OWJsonValue> raw) {
+    SendRequest(s, "GET", "/changes/", {{"head", "true"}}, how, [s, held, done](OWReply<OWJsonValue> raw) {
         if (raw.Ok() && raw.response && raw.response->status == 304) {
             OWReply<OWChangesPage> r;
             r.response = std::move(raw.response);
@@ -996,7 +1006,7 @@ void OWClient::KeepMyPlace(const std::string& cursor, OWHandler<OWKeptMove> done
     How how;
     how.body = "{\"cursor\":" + OWJson::Quote(cursor) + "}";
     const std::string route = "POST /me/kept";
-    Request(state_, "POST", "/me/kept", {}, how, [route, done](OWReply<OWJsonValue> raw) {
+    SendRequest(state_, "POST", "/me/kept", {}, how, [route, done](OWReply<OWJsonValue> raw) {
         done(Then<OWKeptMove>(Object(std::move(raw), route), [](OWJsonValue& body, OWReply<OWKeptMove>& r) {
             const OWJsonValue* moved = body.Find("moved");
             r.value.moved = moved && moved->IsBool() && moved->AsBool();
@@ -1031,7 +1041,7 @@ void OWClient::AcceptJoin(const std::string& code, OWHandler<OWJoinedMembership>
     How how;
     how.body = "{\"code\":" + OWJson::Quote(code) + "}";
     const std::string route = "POST /account/join/";
-    Request(state_, "POST", "/account/join/", {}, how, [route, done](OWReply<OWJsonValue> raw) {
+    SendRequest(state_, "POST", "/account/join/", {}, how, [route, done](OWReply<OWJsonValue> raw) {
         done(Then<OWJoinedMembership>(Object(std::move(raw), route), [](OWJsonValue& body, OWReply<OWJoinedMembership>& r) {
             r.value = OWJoin::MembershipOf(body);
         }));
@@ -1071,7 +1081,7 @@ void OWClient::ListAccountWorlds(OWHandler<std::vector<OWAccountWorld>> done) {
     if (!why.empty()) return Refuse(done, why);
     // An account route: the Bearer alone, no world=, no PIN, no X-OW-*.
     const std::string route = "GET /account/worlds";
-    Request(state_, "GET", "/account/worlds", {}, How{}, [route, done](OWReply<OWJsonValue> raw) {
+    SendRequest(state_, "GET", "/account/worlds", {}, How{}, [route, done](OWReply<OWJsonValue> raw) {
         done(Then<std::vector<OWAccountWorld>>(Object(std::move(raw), route),
                                                [](OWJsonValue& body, OWReply<std::vector<OWAccountWorld>>& r) {
             const OWJsonValue* rows = body.Find("data");
@@ -1116,10 +1126,53 @@ void OWClient::RevokeAccountToken(const std::string& token_id, OWHandler<OWJsonV
     if (!why.empty()) return Refuse(done, why);
     How how;
     how.allow_empty = true;
-    Request(state_, "DELETE", path, {}, how, std::move(done));
+    SendRequest(state_, "DELETE", path, {}, how, std::move(done));
 }
 
-// OWJoin's two keyless calls are made here, through Request, so the core keeps one request builder and one path scan
+// -- The raw request -------------------------------------------------------------------------------------------------------
+
+void OWClient::Request(const std::string& method, const std::string& path, const OWRequestOptions& options,
+                       OWHandler<OWJsonValue> done) {
+    static const char* const methods[] = {"GET", "POST", "PUT", "PATCH", "DELETE"};
+    if (std::find(std::begin(methods), std::end(methods), method) == std::end(methods))
+        return Refuse(done, std::string("request: the method is one of GET, POST, PUT, PATCH, DELETE, in capitals.") +
+                                NothingSent);
+    if (path.empty() || path[0] != '/' || path.find_first_of("?#") != std::string::npos) {
+        return Refuse(done, std::string("request: the path is the route under base_url, starting with '/'; its query "
+                                        "goes in OWRequestOptions::query.") + NothingSent);
+    }
+    if (options.body && method == "GET") return Refuse(done, std::string("request: a GET carries no body.") + NothingSent);
+    OWWriteOptions conditional;
+    conditional.if_match = options.if_match;
+    std::string why = IfMatchWhy("request", conditional);
+    if (!why.empty()) return Refuse(done, why);
+    How how;
+    how.auth = options.auth;
+    how.world_read = options.world_read;
+    how.token_world = options.account_token == OWAccountTokenRoute::World;
+    how.token_path = options.account_token == OWAccountTokenRoute::Path;
+    how.raw_query = options.query;
+    if (options.body) {
+        how.body = BodyText(*options.body, why);
+        if (!why.empty()) return Refuse(done, why);
+    }
+    how.idempotency_key = options.idempotency_key;
+    how.if_match = options.if_match;
+    how.if_none_match = options.if_none_match;
+    how.not_modified = !options.if_none_match.empty();
+    // write and element_write as the TypeScript SDK reads them: both, every write header; write alone, X-OW-Agent alone;
+    // element_write alone, X-OW-Client alone.
+    how.write = options.write && options.element_write;
+    how.agent = options.write && !options.element_write;
+    how.named = options.element_write && !options.write;
+    how.proposable = options.proposable;
+    how.allow_empty = true;
+    // The caller's own path, checked above and sent as given, as the TypeScript SDK's request sends it: the one request
+    // whose path the source scan (tests/test_path_segments.cpp) reads apart.
+    SendRequest(state_, method, path, {}, how, std::move(done));
+}
+
+// OWJoin's two keyless calls are made here, through SendRequest, so the core keeps one request builder and one path scan
 // (tests/test_path_segments.cpp). Each goes on a bare state of its own: no key, no world, the config's transport and
 // API root; `auth` off, so no API-Key, API-Pin or Bearer and no client refused for its key (the server declares no security
 // on either route), and no element write, so no X-OW-*.
@@ -1156,7 +1209,7 @@ void OWJoin::Preview(const std::string& code, const OWJoinConfig& where, OWHandl
     how.auth = false;
     how.body = "{\"code\":" + OWJson::Quote(code) + "}";
     const std::string route = "POST /join/preview/";
-    Request(Keyless(where), "POST", "/join/preview/", {}, how, [route, done](OWReply<OWJsonValue> raw) {
+    SendRequest(Keyless(where), "POST", "/join/preview/", {}, how, [route, done](OWReply<OWJsonValue> raw) {
         done(Then<OWJoinPreview>(Object(std::move(raw), route), [](OWJsonValue& body, OWReply<OWJoinPreview>& r) {
             r.value = OWJoin::PreviewOf(body);
         }));
@@ -1178,21 +1231,21 @@ void OWJoin::Redeem(const std::string& code, const OWRedeemOptions& options, con
     how.body = BodyText(body, why);
     if (!why.empty()) return Refuse(done, why);
     const std::string route = "POST /join/";
-    Request(Keyless(where), "POST", "/join/", {}, how, [route, done](OWReply<OWJsonValue> raw) {
+    SendRequest(Keyless(where), "POST", "/join/", {}, how, [route, done](OWReply<OWJsonValue> raw) {
         done(Then<OWJoined>(Object(std::move(raw), route), [](OWJsonValue& answer, OWReply<OWJoined>& r) {
             r.value = OWJoin::JoinedOf(answer);
         }));
     });
 }
 
-// The sign-in's code exchange (OWSignIn::Complete), made here through Request so the core keeps one request builder
+// The sign-in's code exchange (OWSignIn::Complete), made here through SendRequest so the core keeps one request builder
 // and one path scan: no credential, the JSON body with Content-Type alone, no X-OW-*. The answer is handed on as the
 // transport gave it (a failure too), for the sign-in's own reader, which keeps the token out of every error.
 void SignInExchange(const OWJoinConfig& where, std::string body, std::function<void(OWResponse)> done) {
     How how;
     how.auth = false;
     how.body = std::move(body);
-    Request(Keyless(where), "POST", "/auth/token", {}, how, [done](OWReply<OWJsonValue> raw) {
+    SendRequest(Keyless(where), "POST", "/auth/token", {}, how, [done](OWReply<OWJsonValue> raw) {
         OWResponse res;
         if (raw.response) res = std::move(*raw.response);
         else res.failure = "no answer";
@@ -1315,7 +1368,7 @@ void OWClient::Delete(const std::string& type, const std::string& id, const OWWr
     how.write = true;
     how.allow_empty = true;
     how.if_match = options.if_match;
-    Request(state_, "DELETE", path, {}, how, [done](OWReply<OWJsonValue> r) {
+    SendRequest(state_, "DELETE", path, {}, how, [done](OWReply<OWJsonValue> r) {
         if (r.Ok()) r.value = OWJsonValue();
         done(std::move(r));
     });
@@ -1373,7 +1426,7 @@ void OWClient::Bulk(const std::vector<OWBulkItem>& items, const OWBulkOptions& o
     how.body = BodyText(body, why);
     if (!why.empty()) return Refuse(done, why);
     how.idempotency_key = options.idempotency_key;
-    Request(state_, "POST", "/bulk/", {}, how, [done](OWReply<OWJsonValue> raw) {
+    SendRequest(state_, "POST", "/bulk/", {}, how, [done](OWReply<OWJsonValue> raw) {
         done(Then<OWBulkResult>(Object(std::move(raw), "POST /bulk/"),
                                 [](OWJsonValue& answer, OWReply<OWBulkResult>& r) { BulkOf(answer, r); }));
     });
@@ -1586,7 +1639,7 @@ void OWClient::Propose(const std::string& type, const std::string& id, const OWJ
     how.body = BodyText(body, why);
     if (!why.empty()) return Refuse(done, why);
     how.idempotency_key = options.idempotency_key;
-    Request(state_, "POST", path, {}, how, RowAnswer("POST " + path, std::move(done)));
+    SendRequest(state_, "POST", path, {}, how, RowAnswer("POST " + path, std::move(done)));
 }
 
 void OWClient::ListProposals(const std::string& type, const std::string& id, const OWProposalQuery& query,
@@ -1600,7 +1653,7 @@ void OWClient::ListProposals(const std::string& type, const std::string& id, con
     if (!why.empty()) return Refuse(done, why);
     std::string path = "/" + Seg("type", type, why) + "/" + Seg("id", id, why) + "/proposals";
     if (!why.empty()) return Refuse(done, why);
-    Request(state_, "GET", path, ProposalQueryOf(query, state_->page_size), ListHow(query),
+    SendRequest(state_, "GET", path, ProposalQueryOf(query, state_->page_size), ListHow(query),
             PageAnswer("GET " + path, query.if_none_match.value_or(""), std::move(done)));
 }
 
@@ -1609,7 +1662,7 @@ void OWClient::WorldProposals(const OWProposalQuery& query, OWHandler<OWProposal
     const std::string why = TagWhy("WorldProposals", query);
     if (!why.empty()) return Refuse(done, why);
     std::string path = "/world/proposals";
-    Request(state_, "GET", path, ProposalQueryOf(query, state_->page_size), ListHow(query),
+    SendRequest(state_, "GET", path, ProposalQueryOf(query, state_->page_size), ListHow(query),
             PageAnswer("GET " + path, query.if_none_match.value_or(""), std::move(done)));
 }
 
@@ -1622,7 +1675,7 @@ void OWClient::AcceptProposal(const std::string& type, const std::string& id, co
     How how;
     how.write = true;
     const std::string route = "POST " + path;
-    Request(state_, "POST", path, {}, how, [route, done](OWReply<OWJsonValue> raw) {
+    SendRequest(state_, "POST", path, {}, how, [route, done](OWReply<OWJsonValue> raw) {
         done(Then<OWProposalAccepted>(Object(std::move(raw), route), [&](OWJsonValue& body, OWReply<OWProposalAccepted>& r) {
             std::optional<OWProposal> row = OWProposal::Of(body.Find("proposal") ? *body.Find("proposal") : OWJsonValue());
             const OWJsonValue* element = body.Find("element");
@@ -1646,7 +1699,7 @@ void OWClient::DeclineProposal(const std::string& type, const std::string& id, c
         body.Set("reason", OWJsonValue::String(*reason));
         how.body = BodyText(body, why);
     }
-    Request(state_, "POST", path, {}, how, RowAnswer("POST " + path, std::move(done)));
+    SendRequest(state_, "POST", path, {}, how, RowAnswer("POST " + path, std::move(done)));
 }
 
 void OWClient::WithdrawProposal(const std::string& type, const std::string& id, const std::string& pid,
@@ -1657,7 +1710,7 @@ void OWClient::WithdrawProposal(const std::string& type, const std::string& id, 
     if (!why.empty()) return Refuse(done, why);
     How how;
     how.allow_empty = true;
-    Request(state_, "DELETE", path, {}, how, [done](OWReply<OWJsonValue> r) {
+    SendRequest(state_, "DELETE", path, {}, how, [done](OWReply<OWJsonValue> r) {
         if (r.Ok()) r.value = OWJsonValue();
         done(std::move(r));
     });
@@ -1685,7 +1738,7 @@ void OWClient::ReviewNewElement(const std::string& type, const std::string& id, 
     how.body = BodyText(body, why);
     if (!why.empty()) return Refuse(done, why);
     const std::string route = "POST " + path;
-    Request(state_, "POST", path, {}, how, [route, accept, done](OWReply<OWJsonValue> raw) {
+    SendRequest(state_, "POST", path, {}, how, [route, accept, done](OWReply<OWJsonValue> raw) {
         done(Then<OWReviewed>(Object(std::move(raw), route), [&](OWJsonValue& answer, OWReply<OWReviewed>& r) {
             if (const OWJsonValue* e = answer.Find("element"); e && e->IsObject()) r.value.element = *e;
             if (const OWJsonValue* d = answer.Find("deleted"); d && d->IsString()) r.value.deleted = d->Text();
@@ -1701,7 +1754,7 @@ void OWClient::ReviewNewElement(const std::string& type, const std::string& id, 
 
 // -- Images and files -------------------------------------------------------------------------------------------------
 //
-// Each upload and removal is two steps: a ticket from the server through Request (its credential rules, the PIN as on every
+// Each upload and removal is two steps: a ticket from the server through SendRequest (its credential rules, the PIN as on every
 // write), then HostSend to the URL the ticket names, with the ticket alone. Mirrors the TypeScript SDK's
 // createMediaTicket ... removeFile.
 
@@ -1743,7 +1796,7 @@ OWApiError TooLarge(const char* what, size_t size, int64_t max) {
 
 // The second step of a ticketed call: one POST to the upload host's URL the ticket names, whole, with the ticket as its
 // Bearer and X-Key when given, the bytes when there are any, and nothing of this client's (no key, PIN, account token
-// or X-OW-*). Not a server request, so none of Request's rules apply. The host's refusal is FromResponse's, which reads
+// or X-OW-*). Not a server request, so none of SendRequest's rules apply. The host's refusal is FromResponse's, which reads
 // its {"error": "<code>"} as the code; no answer is kind Transport in the TypeScript SDK's words, naming the URL and
 // never the ticket.
 void HostSend(const StatePtr& s, const std::string& what, const std::string& host_url, const std::string& ticket,
@@ -1784,7 +1837,7 @@ void HostSend(const StatePtr& s, const std::string& what, const std::string& hos
 
 void MediaTicketOn(const StatePtr& s, OWHandler<OWMediaTicket> done) {
     std::string path = "/media/ticket";
-    Request(s, "POST", path, {}, How{}, TypedAnswer<OWMediaTicket>("POST " + path, std::move(done)));
+    SendRequest(s, "POST", path, {}, How{}, TypedAnswer<OWMediaTicket>("POST " + path, std::move(done)));
 }
 
 void RemovalTicketOn(const StatePtr& s, const std::string& key_or_url, OWHandler<OWRemovalTicket> done) {
@@ -1795,7 +1848,7 @@ void RemovalTicketOn(const StatePtr& s, const std::string& key_or_url, OWHandler
     how.body = BodyText(body, why);
     if (!why.empty()) return Refuse(done, why);
     std::string path = "/media/remove-ticket";
-    Request(s, "POST", path, {}, how, TypedAnswer<OWRemovalTicket>("POST " + path, std::move(done)));
+    SendRequest(s, "POST", path, {}, how, TypedAnswer<OWRemovalTicket>("POST " + path, std::move(done)));
 }
 
 // The refusal of a name whose kind the server cannot tell, in the TypeScript SDK's words.
@@ -1827,7 +1880,7 @@ void FileTicketOn(const StatePtr& s, const std::string& type, const std::string&
     how.agent = true;
     how.body = BodyText(body, why);
     if (!why.empty()) return Refuse(done, why);
-    Request(s, "POST", path, {}, how, TypedAnswer<OWFileTicket>("POST " + path, std::move(done)));
+    SendRequest(s, "POST", path, {}, how, TypedAnswer<OWFileTicket>("POST " + path, std::move(done)));
 }
 
 }  // namespace
@@ -1880,7 +1933,7 @@ void OWClient::ListFiles(const std::string& type, const std::string& id, OWHandl
     std::string path = "/" + Seg("type", type, why) + "/" + Seg("id", id, why) + "/files";
     if (!why.empty()) return Refuse(done, why);
     const std::string route = "GET " + path;
-    Request(state_, "GET", path, {}, How{}, [route, done](OWReply<OWJsonValue> raw) {
+    SendRequest(state_, "GET", path, {}, How{}, [route, done](OWReply<OWJsonValue> raw) {
         done(Then<std::vector<OWFileRow>>(Object(std::move(raw), route),
                                           [](OWJsonValue& body, OWReply<std::vector<OWFileRow>>& r) {
                                               const OWJsonValue* data = body.Find("data");
@@ -1894,7 +1947,7 @@ void OWClient::ListFiles(const std::string& type, const std::string& id, OWHandl
 
 void OWClient::WorldFiles(OWHandler<OWWorldFiles> done) {
     std::string path = "/world/files";
-    Request(state_, "GET", path, {}, How{}, TypedAnswer<OWWorldFiles>("GET " + path, std::move(done)));
+    SendRequest(state_, "GET", path, {}, How{}, TypedAnswer<OWWorldFiles>("GET " + path, std::move(done)));
 }
 
 void OWClient::CreateFileTicket(const std::string& type, const std::string& id, const OWFileTicketRequest& request,
@@ -1945,7 +1998,7 @@ void OWClient::FileDownloadLink(const std::string& type, const std::string& id, 
     std::string why;
     std::string path = "/" + Seg("type", type, why) + "/" + Seg("id", id, why) + "/files/" + Seg("fileId", fileId, why) + "/download";
     if (!why.empty()) return Refuse(done, why);
-    Request(state_, "GET", path, {}, How{}, TypedAnswer<OWFileDownload>("GET " + path, std::move(done)));
+    SendRequest(state_, "GET", path, {}, How{}, TypedAnswer<OWFileDownload>("GET " + path, std::move(done)));
 }
 
 void OWClient::RemoveFile(const std::string& type, const std::string& id, const std::string& fileId,
@@ -1956,7 +2009,7 @@ void OWClient::RemoveFile(const std::string& type, const std::string& id, const 
     if (!why.empty()) return Refuse(done, why);
     How how;
     how.allow_empty = true;
-    Request(state_, "DELETE", path, {}, how, [done](OWReply<OWJsonValue> r) {
+    SendRequest(state_, "DELETE", path, {}, how, [done](OWReply<OWJsonValue> r) {
         if (r.Ok()) r.value = OWJsonValue();
         done(std::move(r));
     });
