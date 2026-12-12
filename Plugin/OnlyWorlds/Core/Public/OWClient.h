@@ -95,7 +95,7 @@ struct OWClientConfig {
     // The PIN (or an agent seat's ow_s_ secret): sent only where the server checks it, GET /me among the reads, and on every
     // request of a legacy key. An account token never sends it. Empty for none.
     std::string api_pin;
-    // A world's id, for an account token or no key: List, ListAll, Get, GetWorld and Backlinks then read that world, sending
+    // A world's id, for an account token or no key: List, ListAll, Get, GetWorld, Draught and Backlinks then read that world, sending
     // world=<id>, and an account token's Members, Changes and ChangesHead its roster and its feed. Given with a world
     // key, or empty or white space, it is refused when the client is built. Absent by default.
     std::optional<std::string> world;
@@ -249,6 +249,35 @@ struct OWBacklinksOptions {
     std::optional<int64_t> limit;  // the page size by default; the server clamps it to 1 to 1000
     std::string cursor;            // the previous page's next_cursor, passed back as is
     std::string view_as;           // view as, sent as `as`, as OWListOptions::view_as
+};
+
+// The draught's policy (OWClient::Draught), each key sent only when given, in the TypeScript SDK's order: components,
+// mode, as_of, undated, since, budget, depth, compact, lens. Mirrors the TypeScript SDK's `OwDraughtPolicy` and the Unity
+// SDK's OWDraughtPolicy.
+struct OWDraughtPolicy {
+    // The sections to serve, joined by commas: self, role, work, style, events, knowledge, names, sheet, recent, messages,
+    // room, proposed, roster. Empty: every one but messages, room and proposed, which are served only when named. Each is
+    // one section's name: an empty one, or one holding a comma, is refused before sending.
+    std::vector<std::string> components;
+    // voice (her slice as she would read it, the server's default) or act (through this reader's own view).
+    std::string mode;
+    // A horizon in the world's time unit: a filter on the elements' own dates, not time travel.
+    std::optional<int64_t> as_of;
+    // include or exclude the undated Events.
+    std::string undated;
+    // For recent: a change feed cursor or an ISO 8601 time.
+    std::string since;
+    // Items per section, 1 to 1000 (the server's default 50).
+    std::optional<int64_t> budget;
+    // The sheet's reach, 1 or 0.
+    std::optional<int64_t> depth;
+    // True leaves out every empty section and an empty cut (the frame and every null kept) and each element body's empty
+    // fields (id, type and name always stay). Sent as true or false, false when left false, so the packet keeps its full
+    // shape whatever the server's own default (false until 2027-05-02, when it becomes true).
+    bool compact = false;
+    // A lens id: the packet adds lenses, one frame with that lens read for this reader's own view (beside depth or budget
+    // the server answers 422).
+    std::string lens;
 };
 
 // One element that links to the element asked about: a short head, never a whole body. Mirrors the TypeScript SDK's
@@ -421,6 +450,50 @@ struct OWAccountWorld {
     std::optional<std::vector<OWAccountWorldKey>> keys;
 };
 
+// How an account token sends a route the server declares it on beside the world key (a raw request's,
+// OWRequestOptions::account_token). Mirrors the Unity SDK's OWAccountTokenRoute and the TypeScript SDK's `accountToken`.
+enum class OWAccountTokenRoute : uint8_t {
+    None,   // not such a route: an account token sends only the /account routes and, with a world set, the world reads
+    Path,   // the path names the world: the token is sent, nothing is added
+    World,  // the world is named with world=<id>, from OWClientConfig::world, which must be set
+};
+
+// What OWClient::Request sends beside its method and path, and which of the client's rules the route asks for. Every
+// member left at its default sends nothing. Mirrors the TypeScript SDK's `request` options and the Unity SDK's
+// OWRequestOptions.
+struct OWRequestOptions {
+    // The query, without its '?', sent as given: escape its values yourself. Empty: none.
+    std::string query;
+    // The JSON body, sent as given, compact, with Content-Type: application/json: nothing is cleaned, so no read-only key
+    // is left out and a null stays null. Absent: no body. Never on a GET.
+    std::optional<OWJsonValue> body;
+    // Sent as Idempotency-Key when not empty.
+    std::string idempotency_key;
+    // A change_seq sent as If-Match, quoted; a whole number, a negative one refused before sending.
+    std::optional<int64_t> if_match;
+    // A tag sent as If-None-Match exactly as given; a 304 then answers null, with the status and the headers on the
+    // reply's response. Empty: none (a 304 is then an error with status 304).
+    std::string if_none_match;
+    // A write the API document lists X-OW-Agent on (the element writes, the links route, bulk, the file ticket, hide,
+    // unhide, propose, accept, review): an agent client (OWClientConfig::agent) sends it.
+    bool write = false;
+    // One of the writes the server reads X-OW-Client on (create, put, patch, delete, links, bulk, propose, accept,
+    // review): the client's name (OWClient::ClientName) goes.
+    bool element_write = false;
+    // A write the server may answer 202 with {proposal} (put, patch, links): a 202 is then an error with IsProposed and
+    // its `proposal`, never a body that is not the element.
+    bool proposable = false;
+    // A GET the server serves an account token, or no key, with world=<id> (an element list and get, the world GET): on a
+    // client with a world set, world=<id> goes after the query.
+    bool world_read = false;
+    // A route the server declares the account token on beside the world key (the lens routes, the roster): how an
+    // account token sends it. None on any other route; a world key sends as without it, and a keyless client is refused.
+    OWAccountTokenRoute account_token = OWAccountTokenRoute::None;
+    // False for a route the server serves with no credential (the health pulse): no key, PIN or Bearer, no world=, and
+    // no client refused for the key it holds.
+    bool auth = true;
+};
+
 class OW_API OWClient {
 public:
     // Production's API root, the config's default.
@@ -494,6 +567,29 @@ public:
     // `backlinks` (4.235.0).
     void Backlinks(const std::string& type, const std::string& id, const OWBacklinksOptions& options,
                    OWHandler<OWBacklinks> done);
+
+    // GET /character/{id}/context, the draught: what one Character knows, as the recorded world holds it, in one read,
+    // for an NPC that speaks only from that. The packet as served, a JSON object: her element, what she holds and sits in,
+    // her open work, how she works, the Events she was in, the Narratives she knows, everything else that names her, her
+    // sheet, what changed around her (since) and who plays whom, with the world's name and calendar beside; each row
+    // carries the element as this reader is served it in a list, beside via, her_links and grade. Nothing is inferred. A
+    // cut that is not empty means the serving is partial. OWDraughtPolicy says what is sent; with no key but compact, a
+    // read of this reader's own Character adds one frame per lens it starts with. A read: a world key goes without its
+    // PIN (a legacy key's goes with it). The owner's keys, co-builders and contributors read any Character they can see;
+    // a player seat or a guest its own Character only (another id is a 404). On a client with a world set, an account
+    // token reads the draught as the account's own access there, and no key reads it as the public reads the world
+    // (world=<id> after the policy). Refused, nothing sent: an id that is not one path segment, a component that is empty
+    // or holds a comma. Served Cache-Control: private, no-store. Mirrors the TypeScript SDK's `draught` and the Unity
+    // SDK's DraughtAsync.
+    //
+    //   OWDraughtPolicy policy;
+    //   policy.components = {"self", "knowledge", "events"};
+    //   policy.compact = true;
+    //   client.Draught(npc_id, policy, [](OWReply<OWJsonValue> r) {
+    //       if (const OWJsonValue* known = r.Ok() ? r.value.Find("knowledge") : nullptr)
+    //           for (const OWJsonValue& row : known->Items()) Say(row.Find("element")->Find("name")->Text());
+    //   });
+    void Draught(const std::string& character_id, const OWDraughtPolicy& policy, OWHandler<OWJsonValue> done);
 
     // GET /changes/: one page of the world's change feed: since, limit (the page size, at most 1000), after. A 409
     // resync_required (IsResyncRequired) drops the tip read's tag, so the next ChangesHead is a full one. A world key
@@ -742,6 +838,26 @@ public:
     // permission_error, a file not there 404 not_found. Mirrors the TypeScript SDK's `removeFile`.
     void RemoveFile(const std::string& type, const std::string& id, const std::string& file_id,
                     OWHandler<OWJsonValue> done);
+
+    // -- The raw request ---------------------------------------------------------------------------------------------
+
+    // Any route of the server's, on this client's own rules: the way to a route no typed call here makes yet. Answers the
+    // body as served, any JSON value (a time stays the string it was), or null for an empty body (a 204). `method` is
+    // GET, POST, PUT, PATCH or DELETE, in capitals; `path` the route under the API root, starting with '/'
+    // ("/world/files"), its query in OWRequestOptions::query. What it adds is what every typed call adds: the key as
+    // API-Key, or an account token as its Bearer; the PIN only where the server checks it (any method but GET, GET /me,
+    // and every request of a legacy key); world= on a world_read GET or an OWAccountTokenRoute::World route of a client
+    // with a world set; Content-Type with a body; the write headers asked for. An account token and a keyless client are
+    // refused exactly where the typed calls refuse them. What it never does: clean the body. The typed writes leave the
+    // server's own keys out, send a null text field as "" and refuse a known-of stub; this sends the body as given, so
+    // the caller owns its shape: prefer the typed calls for elements. Refused, nothing sent: another method; a path that
+    // is empty, does not start with '/' or carries a '?' or a '#'; a body on a GET; a negative if_match; a body JSON
+    // cannot carry (a NaN, an infinity, nested past 256). Mirrors the TypeScript SDK's `request` and the Unity SDK's
+    // RequestAsync.
+    //
+    //   client.Request("GET", "/world/hidden", {}, [](OWReply<OWJsonValue> r) { if (r.Ok()) Show(r.value); });
+    void Request(const std::string& method, const std::string& path, const OWRequestOptions& options,
+                 OWHandler<OWJsonValue> done);
 
     // The name sent as X-OW-Client when the config gives none.
     static const char* const DefaultClientName;  // "unreal-sdk"

@@ -165,9 +165,9 @@ const Unit* UnitAt(const std::vector<Unit>& units, size_t at) {
     return nullptr;
 }
 
-// The functions a request path is handed through, each named with the place its path is: Request's own and the helpers
+// The functions a request path is handed through, each named with the place its path is: SendRequest's own and the helpers
 // that pass their path on (a read's, a write's). A path handed to any other function is a helper the scan does not read.
-const std::vector<std::pair<std::string, size_t>> PathTakers = {{"Request", 2}, {"ObjectRequest", 1}, {"ElementWrite", 2}};
+const std::vector<std::pair<std::string, size_t>> PathTakers = {{"SendRequest", 2}, {"ObjectRequest", 1}, {"ElementWrite", 2}};
 
 // A path the scan can read: a quoted literal of path characters alone, or the variable `path`. A literal ends in a slash
 // as keel's world routes do, or not, as its /account routes and the sign-in's /auth/token are written in its document.
@@ -186,7 +186,13 @@ struct Scan {
     std::set<std::string> forwarders;   // the functions found handing their `path` parameter on
     std::set<std::string> takers;       // the path takers found defined
     int url_lines = 0;                  // request.url statements matched
+    int raw = 0;                        // the raw request's own call (OWClient::Request), read apart
 };
+
+// The raw request (OWClient::Request) sends the caller's own path, as the TypeScript SDK's request() does: its method and
+// path are checked there and its refusals are test_request.cpp's. Its one call with `path` is read apart; a variable path
+// anywhere else is still judged.
+const std::string RawRequest = "void OWClient::Request(";
 
 Scan ScanClient(const std::string& source) {
     Scan out;
@@ -200,7 +206,7 @@ Scan ScanClient(const std::string& source) {
             size_t open = i + name.size();
             while (open < s.size() && (s[open] == ' ' || s[open] == '\n' || s[open] == '\r')) ++open;
             if (open >= s.size() || s[open] != '(' || IsIdent(s[i + name.size()])) continue;
-            // A definition: `void Request(`.
+            // A definition: `void SendRequest(`.
             size_t line = s.rfind('\n', i);
             std::string before = Trim(s.substr(line == std::string::npos ? 0 : line + 1, i - (line + 1)));
             if (before == "void") {
@@ -222,6 +228,10 @@ Scan ScanClient(const std::string& source) {
             const Unit* u = UnitAt(units, i);
             if (!u) {
                 out.problems.push_back("`path` sent through " + name + " outside any function");
+                continue;
+            }
+            if (u->header.rfind(RawRequest, 0) == 0) {
+                ++out.raw;
                 continue;
             }
             if (!checked.insert(u).second) continue;
@@ -274,12 +284,14 @@ Scan ScanClient(const std::string& source) {
         }
     }
 
-    // The URL: the API root and the path, then each query name and value escaped; or, for the upload host's step
+    // The URL: the API root and the path, then the raw request's query as given and each query name and value escaped;
+    // or, for the upload host's step
     // (HostSend), the URL a ticket names, whole, which carries no value of the caller's. Nothing else.
     static const std::regex Url(R"re(request\.url\s*(\+?=)\s*([^;]*);)re");
     const std::set<std::string> allowed = {
         "= s->base_url + path",
-        "+= (i ? \"&\" : \"?\") + Escape(query[i].first) + \"=\" + Escape(query[i].second)",
+        "+= \"?\" + how.raw_query",
+        "+= (i || !how.raw_query.empty() ? \"&\" : \"?\") + Escape(query[i].first) + \"=\" + Escape(query[i].second)",
         "= host_url",
     };
     for (std::sregex_iterator m(s.begin(), s.end(), Url), e; m != e; ++m) {
@@ -316,8 +328,32 @@ OW_TEST(path_segments_source_every_value_checked) {
     t.Eq(Join(std::vector<std::string>(scan.forwarders.begin(), scan.forwarders.end())),
          Join({"ElementWrite", "ObjectRequest"}), "the functions that hand their path on");
     t.Eq(Join(std::vector<std::string>(scan.takers.begin(), scan.takers.end())),
-         Join({"ElementWrite", "ObjectRequest", "Request"}), "the path takers defined");
-    t.Eq(scan.url_lines, 3, "the URL built in two lines, and the upload host's in one");
+         Join({"ElementWrite", "ObjectRequest", "SendRequest"}), "the path takers defined");
+    t.Eq(scan.url_lines, 4, "the URL built in three lines, and the upload host's in one");
+    t.Eq(scan.raw, 1, "the raw request's one call, read apart");
+}
+
+// The raw request is read apart by its own header alone: the same call under any other function is judged, and a second
+// raw call is counted.
+OW_TEST(path_segments_source_reads_the_raw_request_apart_and_nothing_else) {
+    const std::string raw =
+        "void OWClient::Request(const std::string& method, const std::string& path, const OWRequestOptions& options,\n"
+        "                       OWHandler<OWJsonValue> done) {\n"
+        "    SendRequest(state_, method, path, {}, how, std::move(done));\n"
+        "}\n";
+    Scan alone = ScanClient(raw);
+    t.Eq(Join(alone.problems), std::string(), "the raw request's call");
+    t.Eq(alone.raw, 1, "read apart");
+    for (const std::string& header :
+         {std::string("void OWClient::RequestAll(const std::string& method, const std::string& path) {\n"),
+          std::string("void Request(const std::string& method, const std::string& path) {\n"),
+          std::string("void OWClient::Get(const std::string& method, const std::string& path) {\n")}) {
+        Scan other = ScanClient(header + "    SendRequest(state_, method, path, {}, how, std::move(done));\n}\n");
+        t.Eq(other.raw, 0, header + ": not the raw request");
+        t.Ok(!other.problems.empty(), header + ": its path is judged, and refused");
+    }
+    Scan twice = ScanClient(raw + "\n" + raw);
+    t.Eq(twice.raw, 2, "a second raw call is counted, so the one-call check above sees it");
 }
 
 // Only the client builds a request: no other source of the core makes an OWRequest.
@@ -340,9 +376,11 @@ OW_TEST(path_segments_source_one_request_builder) {
     std::sort(builders.begin(), builders.end());
     t.Eq(Join(builders), Join({"OWClient.cpp", "OWTransport.h"}), "the sources that name OWRequest");
     std::string client = Uncommented(ReadText(P().root + ClientSource));
-    size_t n = 0;
-    for (size_t i = client.find("OWRequest"); i != std::string::npos; i = client.find("OWRequest", i + 1)) ++n;
-    t.Eq(n, size_t{2}, "OWClient.cpp makes two OWRequests: keel's in Request, the upload host's in HostSend");
+    // By the whole word, as the files are read above: OWRequestOptions is the raw request's options, no request built.
+    static const std::regex Word(R"re(\bOWRequest\b)re");
+    size_t n = static_cast<size_t>(
+        std::distance(std::sregex_iterator(client.begin(), client.end(), Word), std::sregex_iterator()));
+    t.Eq(n, size_t{2}, "OWClient.cpp makes two OWRequests: keel's in SendRequest, the upload host's in HostSend");
 }
 
 namespace {
@@ -399,6 +437,9 @@ Call ListOf(std::string type) {
 Call ListAllOf(std::string type) {
     return [type](OWClient& c, Sent& out) { c.ListAll(type, {}, Keep<std::vector<OWJsonValue>>(out)); };
 }
+Call DraughtOf(std::string id) {
+    return [id](OWClient& c, Sent& out) { c.Draught(id, {}, Keep<OWJsonValue>(out)); };
+}
 
 struct Refusal {
     std::string name;
@@ -406,8 +447,8 @@ struct Refusal {
     std::string names;  // the value the refusal names: its message starts "<names> "
 };
 
-// The TypeScript SDK's refusal cases where this client has the call (its Get, List and ListAll; the write, link,
-// adopt, hide, draught and account routes are not in the core yet), with the type's and the newline's.
+// The TypeScript SDK's refusal cases where this client has the call (its Get, List, ListAll and draught; the write,
+// link, adopt, hide and account routes are not in the core yet), with the type's and the newline's.
 std::vector<Refusal> Refusals() {
     return {
         {"get", GetOf("character", UUID + "/hidden"), "id"},
@@ -421,6 +462,8 @@ std::vector<Refusal> Refusals() {
         {"list (type)", ListOf("character/x"), "type"},
         {"list (type with ? and #)", ListOf("character?x=1#y"), "type"},
         {"listAll (type)", ListAllOf("character/x"), "type"},
+        {"draught", DraughtOf(UUID + "/hidden"), "character_id"},
+        {"draught (empty)", DraughtOf(""), "character_id"},
     };
 }
 
@@ -441,7 +484,7 @@ OW_CASES(path_segments_refused) {
 }
 
 OW_TEST(path_segments_refused_cases_counted) {
-    t.Eq(Refusals().size(), size_t{11}, "eleven refusal cases");
+    t.Eq(Refusals().size(), size_t{13}, "thirteen refusal cases");
 }
 
 OW_TEST(path_segments_one_segment_goes_out_as_given) {
@@ -451,6 +494,7 @@ OW_TEST(path_segments_one_segment_goes_out_as_given) {
         {GetOf("character", "a.b_c-D9"), "/character/a.b_c-D9/"},
         {ListOf("character"), "/character/"},
         {ListAllOf("character"), "/character/"},
+        {DraughtOf(UUID), "/character/" + UUID + "/context"},
     };
     for (const auto& [call, path] : sent) {
         Sent got = Send(call);

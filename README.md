@@ -153,6 +153,24 @@ take an element as JSON text; `Get<Type>Json` turns a struct (`FOWCharacter`, â€
 of games you ship: a key in an asset, a config file or a Blueprint default is cooked into the package, where anyone
 with the build can read it, so read write credentials at run time.
 
+**Saving an element you read.** A patch replaces every field it sends, so send only what changed: in C++,
+`OnlyWorlds::OWEdit` holds the element as read and patches the difference.
+
+```cpp
+OWEdit edit = OWEdit::Begin(reply.value);  // right after client.Get(...)
+edit.Element().Set("name", OWJsonValue::String("Ana of the Tides"));
+edit.Commit(client, "character", [](OWReply<OWJsonValue> r) { /* only name was sent */ });
+```
+
+A cleared field goes as an explicit null, the read's `left_out_seal` goes with it (so a link hidden from you at the
+read is kept), and nothing is sent when nothing changed. A route no typed call makes yet is
+`client.Request(method, path, options, done)`, on the client's own key, PIN and world rules.
+
+**What a Character knows.** `client.Draught(id, policy, done)` reads, in one request, what one Character knows as the
+world records it (her element, the Events she was in, the Narratives she knows, what names her), so a game can let an
+NPC speak from that alone: `OWDraughtPolicy` picks the sections (`components`), a time horizon (`as_of`) and the compact
+shape (`compact`).
+
 An AI agent that writes to your world takes a seat of its own instead, an
 [agent seat](https://docs.onlyworlds.com/docs/development/agents): its own key and secret (`ow_s_â€¦`), for one world,
 which the world's owner can remove at any time.
@@ -271,7 +289,7 @@ challenge are not credentials. A Shipping build writes no log.
 
 | Part | Where | What it does |
 |---|---|---|
-| **Core** | `Plugin/OnlyWorlds/Core/` | Plain C++17 with zlib and no Unreal header: the API client (`OWClient`, with proposed changes in `OWProposal`, images and files on elements in `OWMedia`, `OWJoin`, and Sign in with OnlyWorlds in `OWSignIn`), a world held and kept current from the change feed (`OWWorldCache`, `OWSync`), world folders and `.owworld` files (`OWWorld`, `OWWorldArchive`, `OWJson`), a world on onlyworlds.com written as a folder (`OWFolderExport`), and readers over a world it holds, with no request of their own (`OWLens`, `OWGraph`, `OWLanding`, `OWMapSpace`, `OWCharter`, `OWStrand`, `OWRecord`, `OWReport`, `OWMessage`, `OWNames`, `OWCalendar`, `OWAddress`, `OWNameFinder`, `OWOpeners`, `OWViews`: what one reader may see of a world, the world as nodes and edges, its maps as points and outlines, its calendar (a date in words, a typed date read back, a timeline's labels), in-world messages, element names found in prose, how an element is shown and more). It does all the work and is tested on its own. |
+| **Core** | `Plugin/OnlyWorlds/Core/` | Plain C++17 with zlib and no Unreal header: the API client (`OWClient`, with an edit session that sends only what changed in `OWEdit`, proposed changes in `OWProposal`, images and files on elements in `OWMedia`, `OWJoin`, and Sign in with OnlyWorlds in `OWSignIn`), a world held and kept current from the change feed (`OWWorldCache`, `OWSync`), world folders and `.owworld` files (`OWWorld`, `OWWorldArchive`, `OWJson`), a world on onlyworlds.com written as a folder (`OWFolderExport`), and readers over a world it holds, with no request of their own (`OWLens`, `OWGraph`, `OWLanding`, `OWMapSpace`, `OWCharter`, `OWStrand`, `OWRecord`, `OWReport`, `OWMessage`, `OWNames`, `OWCalendar`, `OWAddress`, `OWNameFinder`, `OWOpeners`, `OWViews`: what one reader may see of a world, the world as nodes and edges, its maps as points and outlines, its calendar (a date in words, a typed date read back, a timeline's labels), in-world messages, element names found in prose, how an element is shown and more). It does all the work and is tested on its own. |
 | **Blueprints** | `Plugin/OnlyWorlds/Source/OnlyWorlds/` | The Runtime module: the core compiled in place, with UObject at the edges. `UOWLibrary` and `UOWWorld` (open, read, edit, write back, pack), one `USTRUCT` per element type with `UOWElements` to find them, async nodes for the API's reads, element writes, proposed changes (propose, list, poll the queue, accept, decline, withdraw), images and files (upload a picture for an element's `image_url`, attach a file to an element from bytes or a path on disk, list, link, remove), and joining by invite link (read a pasted link's code, preview what it opens, redeem a player's or an agent's code, accept a person's on an account token), Sign in with OnlyWorlds (`UOWClientSignIn`, with the account's worlds and the token's own revoke), a world held and kept current (`UOWWorldCache`, with `SyncWorld`, `BaselineWorld` and `HasWorldChanges`; its tip reads keep their ETag between polls), and Blueprint libraries over most of the readers, a world's maps and its layouts among them (`UOWMapSpace`, `UOWLayout`), and how an element is shown (`UOWViews`). `FOWHttpTransport` is the client's transport on Unreal's HTTP. |
 
 Every call, with what it answers and what it refuses, and what is not built yet:

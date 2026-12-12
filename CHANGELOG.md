@@ -61,6 +61,34 @@ the detail a maintainer needs; the history before this file is in the git log.
   the world names; these are the person's own pick, which a tool may keep over it. Parity with the TypeScript SDK
   4.220.1 on the same vectors: 784 resolutions over seven element lists, the 280 whose options object or number id
   no call here takes counted apart, and two where a number id reads as `""`.
+- **Saving an element you read, sending only what changed: `OWEdit`.** `OWEdit::Begin(body)` right after a read
+  holds the element; change it through `Element()`, and `Commit(client, type, done)` patches only the fields that
+  changed (`OWClient::Patch`): a field cleared to null goes as an explicit null, a key added goes, the server's own
+  keys and a key taken out never do, a text field the read held moving between null and `""` is no change, and values
+  compare deep and by value (`180` and `180.0` alike). Nothing is sent when nothing changed. A patch that sends anything
+  carries the read's `left_out_seal`, so a link hidden from you at the read is not removed by the save. After a patch
+  that lands, the session starts again from the element as it was sent, and a change made while the patch was in
+  flight stays pending; a failed commit or a proposal keeps the edits. A known-of stub is refused at `Begin`.
+  `BuildPatch`, `HasChanges`, `ChangedFields` and `Rebase` beside it. Follows the Unity and Godot SDKs' `OWEdit`.
+- **Any route of the API on the client's own rules: `OWClient::Request`.** `Request(method, path, options, done)`
+  reaches a route no typed call here makes yet, with the key, the PIN only where the server checks it (any method but
+  GET, `GET /me`, and every request of a legacy key) and an account token's or a keyless client's refusals exactly as
+  the typed calls have them. `OWRequestOptions` holds the query (sent as given), the body (any JSON value, sent as
+  given and never cleaned), `idempotency_key`, `if_match`, `if_none_match` (a 304 then answers null with the response
+  beside it), the write headers (`write` for `X-OW-Agent` on an agent client, `element_write` for `X-OW-Client`),
+  `proposable`, `world_read`, `account_token` (`OWAccountTokenRoute::Path` or `World`) and `auth`. It answers the body
+  as served, or null for an empty one. Refused, nothing sent: a method other than the five in capitals, a path that
+  does not start with `/` or carries a `?` or a `#`, a body on a GET, a negative `if_match`, a body JSON cannot carry.
+  Follows the TypeScript SDK's `request` and the Unity SDK's `RequestAsync`.
+- **What one Character knows, in one read: `OWClient::Draught`.** `Draught(character_id, policy, done)` reads
+  `GET /character/{id}/context`, the packet an NPC can speak from: her element, what she holds, the Events she was in,
+  the Narratives she knows, everything else that names her, her sheet, what changed around her, with the world's name
+  and calendar beside, answered as served (a JSON object, the compact shape too). `OWDraughtPolicy` holds `components`,
+  `mode`, `as_of`, `undated`, `since`, `budget`, `depth`, `compact` and `lens`, sent in the TypeScript SDK's order;
+  `compact` is always sent, `false` when left so, so the packet keeps its full shape whatever the server's own default.
+  A read: a world key goes without its PIN; an account token or no key with a world set reads it with `world=`.
+  Refused, nothing sent: an id that is not one path segment, a component that is empty or holds a comma. Follows the
+  TypeScript SDK's `draught` and the Unity SDK's `DraughtAsync`.
 
 ## [0.23.0] - 2026-12-12
 
