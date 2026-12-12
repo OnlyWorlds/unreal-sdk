@@ -80,6 +80,15 @@ the detail a maintainer needs; the history before this file is in the git log.
   as served, or null for an empty one. Refused, nothing sent: a method other than the five in capitals, a path that
   does not start with `/` or carries a `?` or a `#`, a body on a GET, a negative `if_match`, a body JSON cannot carry.
   Follows the TypeScript SDK's `request` and the Unity SDK's `RequestAsync`.
+- **What one Character knows, in one read: `OWClient::Draught`.** `Draught(character_id, policy, done)` reads
+  `GET /character/{id}/context`, the packet an NPC can speak from: her element, what she holds, the Events she was in,
+  the Narratives she knows, everything else that names her, her sheet, what changed around her, with the world's name
+  and calendar beside, answered as served (a JSON object, the compact shape too). `OWDraughtPolicy` holds `components`,
+  `mode`, `as_of`, `undated`, `since`, `budget`, `depth`, `compact` and `lens`, sent in the TypeScript SDK's order;
+  `compact` is always sent, `false` when left so, so the packet keeps its full shape whatever the server's own default.
+  A read: a world key goes without its PIN; an account token or no key with a world set reads it with `world=`.
+  Refused, nothing sent: an id that is not one path segment, a component that is empty or holds a comma. Follows the
+  TypeScript SDK's `draught` and the Unity SDK's `DraughtAsync`.
 
 ## [0.23.0] - 2026-12-12
 

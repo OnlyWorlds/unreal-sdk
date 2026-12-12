@@ -95,7 +95,7 @@ struct OWClientConfig {
     // The PIN (or an agent seat's ow_s_ secret): sent only where the server checks it, GET /me among the reads, and on every
     // request of a legacy key. An account token never sends it. Empty for none.
     std::string api_pin;
-    // A world's id, for an account token or no key: List, ListAll, Get, GetWorld and Backlinks then read that world, sending
+    // A world's id, for an account token or no key: List, ListAll, Get, GetWorld, Draught and Backlinks then read that world, sending
     // world=<id>, and an account token's Members, Changes and ChangesHead its roster and its feed. Given with a world
     // key, or empty or white space, it is refused when the client is built. Absent by default.
     std::optional<std::string> world;
@@ -249,6 +249,35 @@ struct OWBacklinksOptions {
     std::optional<int64_t> limit;  // the page size by default; the server clamps it to 1 to 1000
     std::string cursor;            // the previous page's next_cursor, passed back as is
     std::string view_as;           // view as, sent as `as`, as OWListOptions::view_as
+};
+
+// The draught's policy (OWClient::Draught), each key sent only when given, in the TypeScript SDK's order: components,
+// mode, as_of, undated, since, budget, depth, compact, lens. Mirrors the TypeScript SDK's `OwDraughtPolicy` and the Unity
+// SDK's OWDraughtPolicy.
+struct OWDraughtPolicy {
+    // The sections to serve, joined by commas: self, role, work, style, events, knowledge, names, sheet, recent, messages,
+    // room, proposed, roster. Empty: every one but messages, room and proposed, which are served only when named. Each is
+    // one section's name: an empty one, or one holding a comma, is refused before sending.
+    std::vector<std::string> components;
+    // voice (her slice as she would read it, the server's default) or act (through this reader's own view).
+    std::string mode;
+    // A horizon in the world's time unit: a filter on the elements' own dates, not time travel.
+    std::optional<int64_t> as_of;
+    // include or exclude the undated Events.
+    std::string undated;
+    // For recent: a change feed cursor or an ISO 8601 time.
+    std::string since;
+    // Items per section, 1 to 1000 (the server's default 50).
+    std::optional<int64_t> budget;
+    // The sheet's reach, 1 or 0.
+    std::optional<int64_t> depth;
+    // True leaves out every empty section and an empty cut (the frame and every null kept) and each element body's empty
+    // fields (id, type and name always stay). Sent as true or false, false when left false, so the packet keeps its full
+    // shape whatever the server's own default (false until 2027-05-02, when it becomes true).
+    bool compact = false;
+    // A lens id: the packet adds lenses, one frame with that lens read for this reader's own view (beside depth or budget
+    // the server answers 422).
+    std::string lens;
 };
 
 // One element that links to the element asked about: a short head, never a whole body. Mirrors the TypeScript SDK's
@@ -538,6 +567,29 @@ public:
     // `backlinks` (4.235.0).
     void Backlinks(const std::string& type, const std::string& id, const OWBacklinksOptions& options,
                    OWHandler<OWBacklinks> done);
+
+    // GET /character/{id}/context, the draught: what one Character knows, as the recorded world holds it, in one read,
+    // for an NPC that speaks only from that. The packet as served, a JSON object: her element, what she holds and sits in,
+    // her open work, how she works, the Events she was in, the Narratives she knows, everything else that names her, her
+    // sheet, what changed around her (since) and who plays whom, with the world's name and calendar beside; each row
+    // carries the element as this reader is served it in a list, beside via, her_links and grade. Nothing is inferred. A
+    // cut that is not empty means the serving is partial. OWDraughtPolicy says what is sent; with no key but compact, a
+    // read of this reader's own Character adds one frame per lens it starts with. A read: a world key goes without its
+    // PIN (a legacy key's goes with it). The owner's keys, co-builders and contributors read any Character they can see;
+    // a player seat or a guest its own Character only (another id is a 404). On a client with a world set, an account
+    // token reads the draught as the account's own access there, and no key reads it as the public reads the world
+    // (world=<id> after the policy). Refused, nothing sent: an id that is not one path segment, a component that is empty
+    // or holds a comma. Served Cache-Control: private, no-store. Mirrors the TypeScript SDK's `draught` and the Unity
+    // SDK's DraughtAsync.
+    //
+    //   OWDraughtPolicy policy;
+    //   policy.components = {"self", "knowledge", "events"};
+    //   policy.compact = true;
+    //   client.Draught(npc_id, policy, [](OWReply<OWJsonValue> r) {
+    //       if (const OWJsonValue* known = r.Ok() ? r.value.Find("knowledge") : nullptr)
+    //           for (const OWJsonValue& row : known->Items()) Say(row.Find("element")->Find("name")->Text());
+    //   });
+    void Draught(const std::string& character_id, const OWDraughtPolicy& policy, OWHandler<OWJsonValue> done);
 
     // GET /changes/: one page of the world's change feed: since, limit (the page size, at most 1000), after. A 409
     // resync_required (IsResyncRequired) drops the tip read's tag, so the next ChangesHead is a full one. A world key

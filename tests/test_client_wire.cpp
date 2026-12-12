@@ -228,6 +228,21 @@ OWBacklinksOptions BacklinksEveryOption() {
     return o;
 }
 
+// Every key of the draught's policy at once (as npm's wire check drives it), so each query parameter is judged.
+OWDraughtPolicy DraughtEveryKey() {
+    OWDraughtPolicy o;
+    o.components = {"self", "events"};
+    o.mode = "act";
+    o.as_of = 300;
+    o.undated = "exclude";
+    o.since = "c";
+    o.budget = 5;
+    o.depth = 1;
+    o.compact = true;
+    o.lens = "l1";
+    return o;
+}
+
 // Each type's backlinks route in keel's document.
 std::vector<std::string> BacklinksRoutes() {
     std::vector<std::string> out;
@@ -430,6 +445,10 @@ const std::vector<OWRequest>& RecordAll() {
             fake->body = "{\"data\":[],\"has_more\":false}";
             c->Backlinks("location", "l1", {}, Ignore<OWBacklinks>());
             c->Backlinks("location", "l1", BacklinksEveryOption(), Ignore<OWBacklinks>());
+            // What one Character knows, bare and with every key of its policy.
+            fake->body = "{}";
+            c->Draught("c1", {}, Ignore<OWJsonValue>());
+            c->Draught("c1", DraughtEveryKey(), Ignore<OWJsonValue>());
             fake->body = "{\"changes\":[],\"has_more\":false,\"head\":0,\"cursor\":\"0\"}";
             c->Changes(feed, Ignore<OWChangesPage>());
             c->Changes(kept, Ignore<OWChangesPage>());  // a walk from the kept place: since=kept
@@ -460,6 +479,8 @@ const std::vector<OWRequest>& RecordAll() {
             parent.filter = {{"parent_location", "p1"}};
             c->List("location", parent, Ignore<OWPage>());
             c->Backlinks("location", "l1", BacklinksEveryOption(), Ignore<OWBacklinks>());
+            fake->body = "{}";
+            c->Draught("c1", DraughtEveryKey(), Ignore<OWJsonValue>());
             Writes(*c, *fake);     // refused, nothing sent: neither writes
             Proposals(*c, *fake);  // refused, nothing sent: neither proposes nor reads the queue
             Files(*c, *fake);      // refused, nothing sent: neither asks for a ticket nor reads a file
@@ -660,9 +681,10 @@ OW_TEST(client_wire_every_body_key_is_one_keel_declares) {
 OW_TEST(client_wire_the_recording_covers_every_read_and_write) {
     // An empty recording would pass the checks above with nothing checked.
     const std::vector<OWRequest>& calls = Record();
-    t.Eq(calls.size(), size_t(4 * (15 + 8 + 9 + 10) + 9 + 6 + 3),
-         "15 reads (two backlinks, a walk from the kept place), 8 writes (the kept place moved), 9 proposal calls and "
-         "10 image and file calls on each world key (ListAll one page), 9 reads on an account token, 6 on no key (its "
+    t.Eq(calls.size(), size_t(4 * (17 + 8 + 9 + 10) + 10 + 7 + 3),
+         "17 reads (two backlinks, two draughts, a walk from the kept place), 8 writes (the kept place moved), 9 proposal "
+         "calls and 10 image and file calls on each world key (ListAll one page), 10 reads on an account token, 7 on no "
+         "key (its "
          "roster and feed refused); neither writes, keeps a place, proposes nor asks for a ticket; the keyless preview "
          "and redeem, and a person's join on an account token");
     std::set<std::string> paths;
@@ -693,13 +715,14 @@ OW_TEST(client_wire_the_recording_covers_every_read_and_write) {
                           "GET /api/v2/character/c1/files", "GET /api/v2/world/files",
                           "POST /api/v2/character/c1/files",
                           "GET /api/v2/character/c1/files/f1/download", "DELETE /api/v2/character/c1/files/f1",
-                          "GET /api/v2/location/l1/backlinks", "POST /api/v2/me/kept"})
+                          "GET /api/v2/location/l1/backlinks", "POST /api/v2/me/kept",
+                          "GET /api/v2/character/c1/context"})
         t.Ok(paths.count(p) == 1, std::string(p) + " is recorded");
     for (const char* h : {"If-Match", "Idempotency-Key", "X-OW-Client", "X-OW-Agent", "Content-Type"})
         t.Ok(std::any_of(calls.begin(), calls.end(), [&](const OWRequest& c) { return c.Header(h) != nullptr; }),
              std::string(h) + " is recorded");
     t.Eq(agent_pin_reads, size_t(1), "the agent seat reads too (its /me alone with the PIN)");
-    t.Eq(world, size_t(13), "the world reads of an account token (its roster and feed among them) and of no key");
+    t.Eq(world, size_t(15), "the world reads of an account token (its roster and feed among them) and of no key");
     t.Ok(tag, "a tip read with a tag is recorded");
     t.Ok(pin, "a PIN is recorded");
     t.Ok(bearer, "a Bearer is recorded");
@@ -800,6 +823,51 @@ OW_TEST(client_wire_the_backlinks_options_send_every_query_parameter_keel_declar
     for (size_t i : {size_t(1), size_t(2)}) {
         std::sort(sent[i].begin(), sent[i].end());
         t.Eq(Joined(sent[i]), Joined(declared), "with a world (" + std::to_string(i) + ")");
+    }
+}
+
+OW_TEST(client_wire_the_draught_policy_sends_every_query_parameter_keel_declares_world_from_an_account_token_or_no_key) {
+    // The nine keys are every key keel's document declares on the draught, but world: an account token's or a keyless
+    // reader's world, sent after them from those clients with a world, as the TypeScript SDK's draught() sends it; a
+    // world key reads its own world and sends none. A key keel adds there fails here: add it to OWDraughtPolicy.
+    const OWJsonValue* op = Op("/api/v2/character/{id}/context", "GET");
+    t.Ok(op != nullptr, "keel serves the draught");
+    std::vector<std::string> declared = Strings(op ? op->Find("query") : nullptr);
+    std::sort(declared.begin(), declared.end());
+    t.Ok(Has(declared, "world"), "keel declares world= on the draught");
+    auto fake = std::make_shared<FakeTransport>();
+    fake->body = "{}";
+    for (auto [key, world] : std::vector<std::pair<std::string, std::optional<std::string>>>{
+             {"ow_w_test", std::nullopt}, {"ow_a_test", "w1"}, {"", "w1"}}) {
+        OWClientConfig config;
+        config.api_key = key;
+        config.world = world;
+        config.base_url = Base;
+        config.transport = fake;
+        OWClient(std::move(config)).Draught("c1", DraughtEveryKey(), Ignore<OWJsonValue>());
+    }
+    std::vector<std::vector<std::string>> sent;
+    for (const OWRequest& r : fake->calls) {
+        std::vector<std::string> names;
+        std::string q = r.url.substr(r.url.find('?') + 1);
+        size_t at = 0;
+        while (true) {
+            size_t amp = q.find('&', at);
+            std::string pair = q.substr(at, amp == std::string::npos ? std::string::npos : amp - at);
+            names.push_back(pair.substr(0, pair.find('=')));
+            if (amp == std::string::npos) break;
+            at = amp + 1;
+        }
+        sent.push_back(names);
+    }
+    t.Eq(sent.size(), size_t(3), "three requests");
+    if (sent.size() != 3) return;
+    t.Eq(Joined(sent[0]), std::string("components, mode, as_of, undated, since, budget, depth, compact, lens"),
+         "a world key, in the TypeScript SDK's order");
+    for (size_t i : {size_t(1), size_t(2)}) {
+        t.Eq(sent[i].empty() ? std::string() : sent[i].back(), std::string("world"), "world= last (" + std::to_string(i) + ")");
+        std::sort(sent[i].begin(), sent[i].end());
+        t.Eq(Joined(sent[i]), Joined(declared), "with a world, every key keel declares (" + std::to_string(i) + ")");
     }
 }
 

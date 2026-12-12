@@ -437,6 +437,9 @@ Call ListOf(std::string type) {
 Call ListAllOf(std::string type) {
     return [type](OWClient& c, Sent& out) { c.ListAll(type, {}, Keep<std::vector<OWJsonValue>>(out)); };
 }
+Call DraughtOf(std::string id) {
+    return [id](OWClient& c, Sent& out) { c.Draught(id, {}, Keep<OWJsonValue>(out)); };
+}
 
 struct Refusal {
     std::string name;
@@ -444,8 +447,8 @@ struct Refusal {
     std::string names;  // the value the refusal names: its message starts "<names> "
 };
 
-// The TypeScript SDK's refusal cases where this client has the call (its Get, List and ListAll; the write, link,
-// adopt, hide, draught and account routes are not in the core yet), with the type's and the newline's.
+// The TypeScript SDK's refusal cases where this client has the call (its Get, List, ListAll and draught; the write,
+// link, adopt, hide and account routes are not in the core yet), with the type's and the newline's.
 std::vector<Refusal> Refusals() {
     return {
         {"get", GetOf("character", UUID + "/hidden"), "id"},
@@ -459,6 +462,8 @@ std::vector<Refusal> Refusals() {
         {"list (type)", ListOf("character/x"), "type"},
         {"list (type with ? and #)", ListOf("character?x=1#y"), "type"},
         {"listAll (type)", ListAllOf("character/x"), "type"},
+        {"draught", DraughtOf(UUID + "/hidden"), "character_id"},
+        {"draught (empty)", DraughtOf(""), "character_id"},
     };
 }
 
@@ -479,7 +484,7 @@ OW_CASES(path_segments_refused) {
 }
 
 OW_TEST(path_segments_refused_cases_counted) {
-    t.Eq(Refusals().size(), size_t{11}, "eleven refusal cases");
+    t.Eq(Refusals().size(), size_t{13}, "thirteen refusal cases");
 }
 
 OW_TEST(path_segments_one_segment_goes_out_as_given) {
@@ -489,6 +494,7 @@ OW_TEST(path_segments_one_segment_goes_out_as_given) {
         {GetOf("character", "a.b_c-D9"), "/character/a.b_c-D9/"},
         {ListOf("character"), "/character/"},
         {ListAllOf("character"), "/character/"},
+        {DraughtOf(UUID), "/character/" + UUID + "/context"},
     };
     for (const auto& [call, path] : sent) {
         Sent got = Send(call);

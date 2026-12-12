@@ -170,6 +170,8 @@ const std::vector<ReadCall>& Calls() {
          [](OWClient& c) { Got<OWJsonValue> g; c.Get("location", "l1", {}, g.H()); return OutOf(g); }},
         {"backlinks", false, true, true,
          [](OWClient& c) { Got<OWBacklinks> g; c.Backlinks("location", "l1", {}, g.H()); return OutOf(g); }},
+        {"draught", false, true, true,
+         [](OWClient& c) { Got<OWJsonValue> g; c.Draught("c1", {}, g.H()); return OutOf(g); }},
         {"changes", false, true, false,
          [](OWClient& c) { Got<OWChangesPage> g; c.Changes({}, g.H()); return OutOf(g); }},
         {"changes head", false, true, false,
@@ -226,7 +228,7 @@ bool SentWithNone(owtest::T& t, const Sent& s) {
 
 OW_TEST(client_pin_world_key_with_a_pin_only_on_me) {
     std::vector<Sent> all = Sweep(t, "ow_w_test", "1234");
-    t.Eq(all.size(), size_t(11), "every read call sent");
+    t.Eq(all.size(), size_t(12), "every read call sent");
     for (const Sent& s : all) {
         if (SentWithNone(t, s)) continue;
         t.Eq(HeaderOr(s.request, "API-Key"), "ow_w_test", s.name);
@@ -266,7 +268,7 @@ OW_TEST(client_account_token_bearer_never_a_pin_world_on_its_reads) {
     std::vector<Sent> all = Sweep(t, "ow_a_acct", "1234", "w1");
     std::string names;
     for (const Sent& s : all) names += (names.empty() ? "" : ",") + s.name;
-    t.Eq(names, "health,world,members,list,list (typed options),list all,get,backlinks,changes,changes head",
+    t.Eq(names, "health,world,members,list,list (typed options),list all,get,backlinks,draught,changes,changes head",
          "the health pulse, the world reads, the roster and the feed sent; /me refused");
     for (const Sent& s : all) {
         if (SentWithNone(t, s)) continue;
@@ -280,7 +282,7 @@ OW_TEST(client_keyless_reader_sends_no_credential_and_world) {
     std::vector<Sent> all = Sweep(t, "", "1234", "w1");
     std::string names;
     for (const Sent& s : all) names += (names.empty() ? "" : ",") + s.name;
-    t.Eq(names, "health,world,list,list (typed options),list all,get,backlinks",
+    t.Eq(names, "health,world,list,list (typed options),list all,get,backlinks,draught",
          "the health pulse and the world reads; the roster has no public reader");
     for (const Sent& s : all) {
         t.Eq(HeaderNames(s.request), "", s.name + ": no credential");
@@ -329,9 +331,9 @@ OW_TEST(client_account_token_without_world_refuses_the_world_reads) {
 
 // The refusals name every world read (the TypeScript SDK 4.235.1's test/world-reads.test.mjs matchers): every refusal
 // that lists the reads a client with no key, or an account token, makes with a world set lists them whole, Backlinks
-// included. Written out here, not read from the client, so a read left out of the list fails.
+// and the draught included. Written out here, not read from the client, so a read left out of the list fails.
 OW_TEST(client_the_refusals_name_every_world_read) {
-    const std::string reads = "List, ListAll, Get, GetWorld and Backlinks";
+    const std::string reads = "List, ListAll, Get, GetWorld, Draught and Backlinks";
     auto names = [&](const std::string& m) { return m.find(reads) != std::string::npos; };
     auto fake = Fake(Answer);
     // No key, a world set, a write: refused, naming the reads it may make.
@@ -354,7 +356,7 @@ OW_TEST(client_the_refusals_name_every_world_read) {
     for (const ReadCall& call : Calls()) {
         std::string n = call.name;
         if (n != "world" && n != "list" && n != "list (typed options)" && n != "list all" && n != "get" &&
-            n != "backlinks")
+            n != "backlinks" && n != "draught")
             continue;
         OWClient c = Make(fake, "ow_a_acct", "");
         Outcome o = call.run(c);

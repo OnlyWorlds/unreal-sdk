@@ -42,7 +42,7 @@ using StatePtr = std::shared_ptr<OWClient::State>;
 using Query = std::vector<std::pair<std::string, std::string>>;
 
 // The reads that send world=<id>, as the refusals name them.
-const char* const WorldReads = "List, ListAll, Get, GetWorld and Backlinks";
+const char* const WorldReads = "List, ListAll, Get, GetWorld, Draught and Backlinks";
 const char* const NothingSent = " Nothing was sent.";
 
 // RFC 3986's percent-encoding, as the Unity SDK's Uri.EscapeDataString: ASCII letters, digits and - _ . ~ kept, every
@@ -934,6 +934,42 @@ void OWClient::Backlinks(const std::string& type, const std::string& id, const O
             page.total = IntOf(body.Find("total"));
         }));
     });
+}
+
+void OWClient::Draught(const std::string& character_id, const OWDraughtPolicy& policy, OWHandler<OWJsonValue> done) {
+    if (!state_->error.empty()) return Refuse(done, NotBuilt(*state_));
+    for (const std::string& component : policy.components) {
+        if (component.empty() || component.find(',') != std::string::npos) {
+            return Refuse(done, "draught: each component is one section's name, not empty and without a comma; got " +
+                                    OWJson::Quote(component) + "." + NothingSent);
+        }
+    }
+    auto whole = [](const std::optional<int64_t>& n) { return n ? std::to_string(*n) : std::string(); };
+    // Each key as (name, value), in the TypeScript SDK's order; an empty value is not sent.
+    const Query typed = {
+        {"components", Joined(policy.components)},
+        {"mode", policy.mode},
+        {"as_of", whole(policy.as_of)},
+        {"undated", policy.undated},
+        {"since", policy.since},
+        {"budget", whole(policy.budget)},
+        {"depth", whole(policy.depth)},
+        // Left out, false is sent: the full packet whatever the server's own default, which turns true on 2027-05-02.
+        {"compact", policy.compact ? "true" : "false"},
+        {"lens", policy.lens},
+    };
+    Query query;
+    for (const auto& p : typed)
+        if (!p.second.empty()) query.push_back(p);
+    // The id one path segment (the server's {id}), checked and escaped: never a route or a query.
+    std::string why;
+    std::string path = "/character/" + Seg("character_id", character_id, why) + "/context";
+    if (!why.empty()) return Refuse(done, why);
+    std::string route = "GET " + path;
+    How how;
+    how.world_read = true;
+    SendRequest(state_, "GET", path, std::move(query), how,
+                [route, done](OWReply<OWJsonValue> r) { done(Object(std::move(r), route)); });
 }
 
 void OWClient::Changes(const OWChangesOptions& options, OWHandler<OWChangesPage> done) {
