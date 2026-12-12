@@ -28,7 +28,7 @@ project becomes one with its first C++ class (**Tools â†’ New C++ Class**).
 
 1. Put the plugin in the `Plugins` folder of your project's directory (beside the `.uproject`; make it if there is
    none), one of two ways:
-   - **The release zip**: `onlyworlds-unreal-0.24.0.zip`, from this repository's
+   - **The release zip**: `onlyworlds-unreal-0.25.0.zip`, from this repository's
      [Releases](https://github.com/OnlyWorlds/unreal-sdk/releases) page. It holds one folder, `OnlyWorlds/`: unpack
      it into `Plugins/`, so the plugin is at `Plugins/OnlyWorlds/OnlyWorlds.uplugin`.
    - **A clone** of this repository: copy its `Plugin/OnlyWorlds/` folder into your project as `Plugins/OnlyWorlds/`.
@@ -153,8 +153,9 @@ take an element as JSON text; `Get<Type>Json` turns a struct (`FOWCharacter`, â€
 of games you ship: a key in an asset, a config file or a Blueprint default is cooked into the package, where anyone
 with the build can read it, so read write credentials at run time.
 
-**Saving an element you read.** A patch replaces every field it sends, so send only what changed: in C++,
-`OnlyWorlds::OWEdit` holds the element as read and patches the difference.
+**Saving an element you read.** A patch replaces every field it sends, so send only what changed: on Blueprints,
+`BeginEdit` starts an edit session (`UOWEdit`) on the element a read node read and the `CommitEdit` node sends the
+difference; in C++, `OnlyWorlds::OWEdit` holds the element as read and patches the difference.
 
 ```cpp
 OWEdit edit = OWEdit::Begin(reply.value);  // right after client.Get(...)
