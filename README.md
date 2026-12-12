@@ -171,6 +171,16 @@ world records it (her element, the Events she was in, the Narratives she knows, 
 NPC speak from that alone: `OWDraughtPolicy` picks the sections (`components`), a time horizon (`as_of`) and the compact
 shape (`compact`).
 
+**The world's own settings.** `client.PatchWorld(partial, done)` changes only the keys it is given, so a simulation
+can move the world's current time or keep its own settings on the world as `x_` keys; a `GetWorld` body can be handed
+back whole, since the keys the server keeps for itself are left out. The owner's key may change any setting, a
+co-builder's all but `owner_character`.
+
+**A new world on a player's account.** `client.CreateAccountWorld(name, options, done)`, on an account token,
+makes a world and answers its write key once (`r.value.key`): keep it. The token must be one the player made on their
+account page on onlyworlds.com; a token from Sign in with OnlyWorlds reads worlds only, and the server refuses it
+here.
+
 An AI agent that writes to your world takes a seat of its own instead, an
 [agent seat](https://docs.onlyworlds.com/docs/development/agents): its own key and secret (`ow_s_…`), for one world,
 which the world's owner can remove at any time.
@@ -190,7 +200,9 @@ share, a file to hand to someone else: an element marked `hidden` is left out, a
 that the reader could not read as one element; the result names each, hidden apart from unread (`hidden_left_out`,
 `unread_left_out`). Either way, who wrote each element does not travel: the five author fields (`created_by`,
 `changed_by`, `changed_via`, `changed_client`, `doors`) are left out of every element file that is one JSON object,
-since a `.owworld` is a file handed on (in C++, `include_author_fields` keeps them). This repository
+since a `.owworld` is a file handed on (in C++, `include_author_fields` keeps them). A game that keeps its world in a
+folder takes an element out in C++ with `world->Remove(id)` (the world in memory) and
+`OnlyWorlds::OWWorld::DeleteElement(folder, id)` (its file, in whichever type folder holds it). This repository
 carries a small example world, Hyperion, at `codegen/schema-dist/example/hyperion`.
 
 **A player link** (`https://www.onlyworlds.com/join#ow_j_…`, made by a world's owner for one Character) needs no

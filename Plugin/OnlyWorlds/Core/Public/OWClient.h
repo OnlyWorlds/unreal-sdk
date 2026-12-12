@@ -435,6 +435,9 @@ struct OWAccountWorldKey {
     std::string last4;  // its last four characters, to tell keys apart
     std::string scope;  // READ or WRITE
     bool revoked = false;
+    // True for a key that is not kept and whose sign-in token has reached its end (it answers 401 key_revoked); revoked
+    // keeps its own meaning. Mirrors the Unity SDK's OWAccountWorldKey.Ended.
+    bool ended = false;
 };
 
 // One world of the account (OWClient::ListAccountWorlds): one it owns, or one it is a member of. Mirrors the Unity SDK's
@@ -448,6 +451,31 @@ struct OWAccountWorld {
     // The keys the account may see on it, last four characters only. Absent, as the server leaves it out, for a token that
     // reads worlds only (a game's sign-in): absent never means the world has none.
     std::optional<std::vector<OWAccountWorldKey>> keys;
+};
+
+// A new world on the account's options (OWClient::CreateAccountWorld), each sent only when given, in the server's
+// spelling. Mirrors the TypeScript SDK's `OwCreateAccountWorldInput` and the Unity SDK's OWAccountWorldCreate.
+struct OWCreateAccountWorldOptions {
+    // The account PIN, 4 digits. An account with no PIN yet must send one (1000 to 9999): it becomes the account PIN and
+    // the write wall on every world of the account; left out, a 422 whose param is pin, and nothing made. An account with
+    // a PIN may send it to have it checked first (a wrong one is a 401 whose param is pin, nothing made, counted toward
+    // the PIN's lockout), or leave it out. So a game that holds the player's PIN can always send it.
+    std::optional<std::string> pin;
+    // The world's write key's name, as the key list on onlyworlds.com shows it: 1 to 80 characters once the server trims
+    // it, sent as given (a blank or longer one is the server's 422, naming key_name). Absent: no name.
+    std::optional<std::string> key_name;
+    // The folder format's provenance lines (section 4.2: source {server, world, at}, producer {tool, version, input}), from
+    // a tool that makes the world from a folder: each a JSON object, or null, sent as given; the server keeps them on
+    // the world and GetWorld serves them back under origin. Anything else is refused, nothing sent.
+    std::optional<OWJsonValue> source;
+    std::optional<OWJsonValue> producer;
+};
+
+// OWClient::CreateAccountWorld's 201: the world's row as ListAccountWorlds lists it (role "owner", public_read false,
+// its one write key by name and last four in `keys`), and the full ow_w_ write key once, in `key`: keep it, it is never
+// shown again. Mirrors the Unity SDK's OWAccountWorldCreated.
+struct OWAccountWorldCreated : OWAccountWorld {
+    std::string key;
 };
 
 // How an account token sends a route the server declares it on beside the world key (a raw request's,
@@ -528,6 +556,31 @@ public:
     // them). On a client with a world set it reads that world (world=<id>). World-settings edits are not in the change
     // feed: compare updated_at. Mirrors the TypeScript SDK's `getWorld`.
     void GetWorld(OWHandler<OWJsonValue> done);
+    // PATCH /world/: change the world's own settings, only the keys sent, answering the world as the server holds it
+    // after (the body as served). A simulation moves the world's now (time_range_current, in time_basic_unit) or keeps
+    // its own settings on the world as extension keys (x_*, atlas_*, shadow_*: kept as given at the top level of the
+    // world's body, at most 64 KB in all; null removes one). The world's origin is written as the plain keys source and
+    // producer (each an object, or null to clear it; the folder format's provenance lines) and served back under origin.
+    //
+    // `partial` is a JSON object, never changed here, and a GetWorld body can be sent back whole: the server-managed keys
+    // (ReadOnlyFields) and the world's own read-only ones (WorldReadOnlyFields) are left out, and everything else is
+    // sent as given, null included. Sent with the key and its PIN, as every write is, and without X-OW-Agent or
+    // X-OW-Client, which the server reads on element writes only. A world-settings edit is not in the change feed:
+    // compare GetWorld's updated_at.
+    //
+    // Who may change what is the server's rule, and the client sends what it is given: the owner's key any key PATCH
+    // takes; a co-builder's every one of them but owner_character, plus source, producer and extension keys; any other
+    // member's key nothing. A key sent beyond that is a 403 (OWApiError::IsOwnerOnly); a key PATCH does not take, or a
+    // bad value, a 422 naming it in param. Refused, nothing sent: a body that is not a JSON object, an account token and
+    // a keyless client (a world key's call), a body JSON cannot carry (a NaN, an infinity, nested past 256). Mirrors the
+    // TypeScript SDK's `patchWorld` and the Unity SDK's PatchWorldAsync.
+    //
+    //   OWJsonValue now = OWJsonValue::Object();
+    //   now.Set("time_range_current", OWJsonValue::Number(int64_t(1204)));
+    //   client.PatchWorld(now, [](OWReply<OWJsonValue> r) {
+    //       if (r.Ok()) Show(r.value.Find("time_range_current"));   // the world's now, as kept
+    //   });
+    void PatchWorld(const OWJsonValue& partial, OWHandler<OWJsonValue> done);
     // GET /me/: who this world key is, the body as served: {world, scope, kind, role, membership, character, lenses,
     // name?, kept_cursor, front_door, reading_aids}; OWCharter::Served(reply.value) reads its reading aids (the Charter,
     // the Guide, the Domains, the strand). kept_cursor is this key's kept place as an ordinary cursor (KeepMyPlace), null
@@ -638,6 +691,29 @@ public:
     // and its rows carry no keys. A row that is not an object is left out. Refused, nothing sent: any key but an account
     // token (ow_a_). Mirrors the Unity SDK's ListAccountWorldsAsync.
     void ListAccountWorlds(OWHandler<std::vector<OWAccountWorld>> done);
+    // POST /account/worlds: make a new world on the account, with its one write key: a "new campaign" on a player's own
+    // account. Answers the 201 as OWAccountWorldCreated: the world's row as ListAccountWorlds lists it, and the full
+    // ow_w_ write key in `key`, shown in this answer only. Write to the world with a client whose api_key is that key and
+    // whose api_pin is the account PIN.
+    //
+    // `name` is the world's name, 1 to 255 characters, not blank (the server trims it, and answers a bad one with a 422
+    // naming it), sent as given. The body is {name} and each option given, in the server's order (pin, key_name, source,
+    // producer); OWCreateAccountWorldOptions says what each is.
+    //
+    // An account token only (ow_a_) that reaches the whole account: one the player made on their account page on
+    // onlyworlds.com. A token from Sign in with OnlyWorlds (OWSignIn.h) reads worlds only, and the server answers it 403
+    // permission_error, nothing made. Sent as its Bearer, never with the PIN header or world=, and without X-OW-Agent,
+    // X-OW-Client or an Idempotency-Key: if the answer is lost, the world is on ListAccountWorlds without its key.
+    // Refused, nothing sent: any other key, a source or producer that is neither a JSON object nor null, one JSON cannot
+    // carry. Mirrors the TypeScript SDK's `createAccountWorld` and the Unity SDK's CreateAccountWorldAsync.
+    //
+    //   OWCreateAccountWorldOptions options;
+    //   options.pin = player_pin;
+    //   account.CreateAccountWorld("The Long Winter", options, [](OWReply<OWAccountWorldCreated> r) {
+    //       if (r.Ok()) Keep(r.value.id, r.value.key);   // the write key, shown this once
+    //   });
+    void CreateAccountWorld(const std::string& name, const OWCreateAccountWorldOptions& options,
+                            OWHandler<OWAccountWorldCreated> done);
     // DELETE /account/tokens/{token_id}: end an account token, with the token itself as the Bearer, as a game signs out
     // (a sign-in's OWSignInResult::token_id). Answers null on the server's 204; the token then reads nothing. Refused, nothing
     // sent: any key but an account token, an empty id, an id that is not one path segment. Mirrors the Unity SDK's
@@ -870,6 +946,13 @@ public:
     // created_at, updated_at, change_seq, known_of. A blacklist that must never become a whitelist: extension keys
     // (x_*) pass through every write untouched. Mirrors the TypeScript SDK's `READ_ONLY_FIELDS`.
     static const std::vector<std::string>& ReadOnlyFields();
+    // The keys a world read carries that PatchWorld leaves out on top of ReadOnlyFields, so a GetWorld body can be sent
+    // back: id, the public page's two (slug, public_page) and the owner's switches (public_read, agent_narrator_rule,
+    // agent_writes_proposed), each set on the world's page on onlyworlds.com, never by this route; origin (served, and
+    // written as source and producer); counts (on a world read only). Each would be a 422 or a 403. owner_character is
+    // taken and stays in. Mirrors the TypeScript SDK's `WORLD_READ_ONLY_FIELDS` and the Unity SDK's
+    // OWPayload.WorldReadOnlyFields.
+    static const std::vector<std::string>& WorldReadOnlyFields();
     // True for a known-of stub (known_of is the JSON true), never a whole element: absent, false or any other value is
     // a whole element. Mirrors the TypeScript SDK's `isKnownOf`.
     static bool IsKnownOf(const OWJsonValue& body);

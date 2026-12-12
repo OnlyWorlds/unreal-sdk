@@ -26,6 +26,8 @@ OW_API bool IsDir(const std::string& path);
 OW_API std::vector<std::string> List(const std::string& dir, bool dirs);
 // Remove a folder and everything in it (a scratch folder); true when nothing is left.
 OW_API bool RemoveTree(const std::string& dir);
+// Remove one file (never a folder); true when it was a file and is gone.
+OW_API bool Remove(const std::string& path);
 // Move (rename) a file or a folder to a path that is not there; true when it moved. On one volume only.
 OW_API bool Move(const std::string& from, const std::string& to);
 // The path as an absolute, normalised one with '/' separators.

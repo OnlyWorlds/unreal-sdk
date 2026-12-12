@@ -18,6 +18,34 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Added
+
+- **A world's own settings, from C++.** `OWClient::PatchWorld(partial, done)` sends `PATCH /world/` with only the keys
+  given and answers the world as the server holds it after, so a game can move the world's current time
+  (`time_range_current`) or keep its own `x_` settings on the world. A `GetWorld` body can be handed back whole: the
+  keys the server keeps for itself (`OWClient::WorldReadOnlyFields`, beside `ReadOnlyFields`) are left out, and
+  everything else is sent as given, null included. It goes with the key and its PIN, never `X-OW-Agent` or
+  `X-OW-Client`; an account token, a keyless client and a body that is no JSON object are refused before anything is
+  sent. Who may change which setting stays the server's rule (the owner any, a co-builder all but `owner_character`).
+  The same call as the TypeScript SDK's `patchWorld` and the Unity and Godot SDKs'.
+- **A new world on a player's account, from C++.** `OWClient::CreateAccountWorld(name, options, done)` sends
+  `POST /account/worlds` with the account token as its Bearer and answers an `OWAccountWorldCreated`: the world's row
+  as `ListAccountWorlds` lists it, and its full write key once, in `key`. `OWCreateAccountWorldOptions` carries the
+  account PIN (`pin`, which an account with none must send with its first world), the key's name (`key_name`) and the
+  folder format's provenance lines (`source`, `producer`), each sent only when given. The token must reach the whole
+  account (one the person made on their account page): a token from Sign in with OnlyWorlds reads worlds only, and
+  the server refuses it here. The same call as the TypeScript SDK's `createAccountWorld` and the Unity and Godot
+  SDKs'.
+- **An element taken out of a world, from C++.** `OWWorld::Remove(id)` takes an element out of a world held in
+  memory, under every type that holds the id, so the writers no longer write it; the static
+  `OWWorld::DeleteElement(path, id, error)` removes its file from the world folder on disk, in whichever type folder
+  holds it, searching only the folders and files the folder reader reads, and refusing a folder whose `elements/`,
+  `spatial/` or `world.json` is spelled in another case. A game that keeps its world in a folder removes the creature
+  that died with the two. The same as the Unity SDK's `OWFolderWriter.DeleteElement` and the Godot SDK's
+  `OWWorld.remove_element` and `delete_element`.
+- `OWAccountWorldKey::ended`: a key that is not kept and whose sign-in token has ended, as the server serves it on
+  each key of an account world.
+
 ## [0.24.0] - 2026-12-12
 
 A minor release because it adds public C++ API: the calendar's second half (a typed date read back to a step with
