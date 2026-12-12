@@ -4,12 +4,12 @@ Notable changes to the OnlyWorlds SDK for Unreal. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Where it stands.** 0.22.0 is the latest release. `onlyworlds-unreal-0.22.0.zip`, on the repository's Releases page,
+**Where it stands.** 0.23.0 is the latest release. `onlyworlds-unreal-0.23.0.zip`, on the repository's Releases page,
 holds the plugin folder to drop into a project's `Plugins/`, as source the project compiles; the [README](README.md)
 has the install and a first run. What a game can do with it: open a world on disk (a world folder, an `.owworld`
 file, or the one-file export onlyworlds.com hands a world's owner) and read its elements of all 22 types as Blueprint structs; read and write a world over the onlyworlds.com API
 from Blueprint nodes, which answer JSON text, and from C++; let a player sign in with their OnlyWorlds account and
-read their own worlds; hold a world from the API and keep it current by the change feed; open an `ow://` link clicked
+read their own worlds; hold a world from the API and keep it current by the change feed, or let the server keep its place in that feed; open an `ow://` link clicked
 outside the game inside it while it runs; let a player join a world by an invite link, on Blueprints too; propose changes the world's owner accepts or declines in the game; set an element's image and attach files to it; ask what links to an element; tell a world's own fields from the keys the server adds; and read a world it holds without a
 server (as a graph, as
 map geometry, by its own calendar, as one reader may see it), each reader giving the same answers as the other
@@ -17,6 +17,14 @@ OnlyWorlds SDKs on a shared set of test cases. Built and tested on Unreal Engine
 the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
+
+## [0.23.0] - 2026-12-12
+
+A minor release because it adds public API: the server can keep a key's place in the change feed, read by `Changes`
+from `OWKept::Place` and moved with `OWClient::KeepMyPlace` (and the `KeepMyPlace` Blueprint node), and a tools-list
+row may name the only worlds it opens (`OWToolOpen::worlds`). It also follows the standard through serials 157, 158
+and 159, so folder exports now stamp `format_version` 0.3.31, and says what `FOWFileRow::AddedByName` holds for a
+reader who sees no usernames.
 
 ### Added
 
