@@ -3,7 +3,7 @@
 // The reads (Health, GetWorld, Me, Members, Get, List, ListAll, Backlinks, Changes, ChangesHead), the kept place (KeepMyPlace), the element writes (Create,
 // Upsert, Patch, Delete, EditLinks, Bulk) and the proposed change (Propose, the two lists, AcceptProposal,
 // DeclineProposal, WithdrawProposal, and ReviewNewElement as two nodes, AcceptNewElement and DeclineNewElement), an edit session's commit
-// (CommitEdit, OWEditObject.h), the draught (ReadDraught) and the raw request (SendRequest). The core does the work: the credential rules, what a key may send at all
+// (CommitEdit, OWEditObject.h), the world's own settings (PatchWorld), the draught (ReadDraught) and the raw request (SendRequest). The core does the work: the credential rules, what a key may send at all
 // (refused here, nothing sent), the cursor walk, a write's body cleaned and its id minted, the server's error envelope.
 // Each node builds its own client from an FOWClientConfig and sends through FOWHttpTransport (Unreal's HTTP), so it
 // answers later, on the game thread; a refusal answers at once, inside the node's activation.
@@ -1117,7 +1117,8 @@ private:
 };
 
 /**
- * The element writes that answer one element: create, upsert, patch, delete, a link edit. Each goes with the PIN and
+ * The element writes that answer one element: create, upsert, patch, delete, a link edit; and PatchWorld, the world's
+ * own settings, which answers the world in the same shape (its own headers on PatchWorld). Each goes with the PIN and
  * X-OW-Client (the config's Client), and X-OW-Agent on a config declared an agent; an account token and no key write
  * nothing (refused, nothing sent). The element goes in as JSON text, cleaned by the core before it is sent (the
  * read-only keys left out, a null string field sent as ""); a known-of stub is refused. Text that is not JSON is
@@ -1171,10 +1172,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client", meta = (BlueprintInternalUseOnly = "true"))
 	static UOWClientWrite* CommitEdit(const FOWClientConfig& Config, UOWEdit* Edit, const FString& Type);
 
+	/** PATCH /world/: change the world's own settings, only the keys PartialJson sends (a JSON object), and Json is the world as the server holds it after. A simulation moves the world's now (time_range_current); a game keeps its own settings as extension keys (x_*, atlas_*, shadow_*; null removes one); source and producer write its origin. A ReadWorld body can be sent back whole: the keys the server keeps for itself (id, slug, public_page, public_read, the agent switches, origin, counts, and the write's six) are left out, the rest sent as given, null included. Sent with the PIN and without X-OW-Agent or X-OW-Client. Who may change which key is the server's rule: the owner's key any, a co-builder's all but owner_character, another member's none (a 403, Error.Code owner_only). Not in the change feed. Refused, nothing sent: an account token, no key, a body that is not a JSON object (and, the node's own word, text that is not JSON). The core's PatchWorld. */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client", meta = (BlueprintInternalUseOnly = "true"))
+	static UOWClientWrite* PatchWorld(const FOWClientConfig& Config, const FString& PartialJson);
+
 	virtual void Activate() override;
 
 private:
-	enum class EWrite : uint8 { Create, Upsert, Patch, Delete, Links, AcceptNew, DeclineNew, Commit };
+	enum class EWrite : uint8 { Create, Upsert, Patch, Delete, Links, AcceptNew, DeclineNew, Commit, World };
 
 	/** The session CommitEdit sends, kept from the collector while the node is. */
 	UPROPERTY()

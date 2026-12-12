@@ -8,6 +8,7 @@
 #include "OWClient.h"
 #include "OWClientShared.h"
 #include "OWConvert.h"
+#include "OWJson.h"
 #include "OWSignInListener.h"
 
 #include <cstring>
@@ -49,6 +50,40 @@ namespace OWSignInNodesImpl
 		Out.Code = Str(E.code);
 		Out.RetryAfter = E.retry_after ? *E.retry_after : -1;
 		return Out;
+	}
+
+	// One world of the account as its Blueprint row: the list's and the create's.
+	void RowOf(const OnlyWorlds::OWAccountWorld& W, FOWAccountWorld& Row)
+	{
+		Row.Id = Str(W.id);
+		Row.Name = Str(W.name);
+		Row.Role = Str(W.role);
+		Row.bPublicRead = W.public_read;
+		Row.MemberRole = W.member_role ? Str(*W.member_role) : FString();
+		Row.bKeysServed = W.keys.has_value();
+		Row.Keys.Reset();
+		if (!W.keys) return;
+		for (const OnlyWorlds::OWAccountWorldKey& K : *W.keys)
+		{
+			FOWAccountWorldKey& Key = Row.Keys.AddDefaulted_GetRef();
+			Key.Name = Str(K.name);
+			Key.Last4 = Str(K.last4);
+			Key.Scope = Str(K.scope);
+			Key.bRevoked = K.revoked;
+			Key.bEnded = K.ended;
+		}
+	}
+
+	// A provenance line's JSON text as the core's option: "" not sent; text that is not JSON leaves Why saying so, the
+	// pin named, for the node to refuse. Anything that parses goes to the core, which refuses all but an object or null.
+	std::optional<OnlyWorlds::OWJsonValue> LineOf(const FString& Text, const char* Pin, std::string& Why)
+	{
+		if (Text.IsEmpty() || !Why.empty()) return std::nullopt;
+		const std::string Bytes = Utf8(Text);
+		OnlyWorlds::OWJsonParseResult Parsed = OnlyWorlds::OWJson::Parse(std::string_view(Bytes));
+		if (Parsed.ok) return std::move(Parsed.value);
+		Why = std::string("create account world: Options.") + Pin + " is not JSON text: " + Parsed.error + ". Nothing was sent.";
+		return std::nullopt;
 	}
 
 	FOWSignInResult ResultOf(const OnlyWorlds::OWSignInResult& V)
@@ -291,32 +326,63 @@ void UOWClientListAccountWorlds::Activate()
 			return;
 		}
 		TArray<FOWAccountWorld> Worlds;
-		for (const OnlyWorlds::OWAccountWorld& W : Reply.value)
-		{
-			FOWAccountWorld Row;
-			Row.Id = Str(W.id);
-			Row.Name = Str(W.name);
-			Row.Role = Str(W.role);
-			Row.bPublicRead = W.public_read;
-			Row.MemberRole = W.member_role ? Str(*W.member_role) : FString();
-			Row.bKeysServed = W.keys.has_value();
-			if (W.keys)
-			{
-				for (const OnlyWorlds::OWAccountWorldKey& K : *W.keys)
-				{
-					FOWAccountWorldKey Key;
-					Key.Name = Str(K.name);
-					Key.Last4 = Str(K.last4);
-					Key.Scope = Str(K.scope);
-					Key.bRevoked = K.revoked;
-					Row.Keys.Add(Key);
-				}
-			}
-			Worlds.Add(Row);
-		}
+		for (const OnlyWorlds::OWAccountWorld& W : Reply.value) OWSignInNodesImpl::RowOf(W, Worlds.AddDefaulted_GetRef());
 		Node->OnSuccess.Broadcast(Worlds, FOWApiError());
 		Node->Release();
 	});
+}
+
+// -- UOWClientCreateAccountWorld ---------------------------------------------------------------------------------------
+
+UOWClientCreateAccountWorld* UOWClientCreateAccountWorld::CreateAccountWorld(const FOWClientConfig& Config, const FString& Name,
+	const FOWCreateAccountWorldOptions& Options)
+{
+	UOWClientCreateAccountWorld* Node = NewObject<UOWClientCreateAccountWorld>();
+	Node->Settings = Config;
+	Node->WorldName = Name;
+	Node->WorldOptions = Options;
+	return Node;
+}
+
+void UOWClientCreateAccountWorld::Activate()
+{
+	OnlyWorlds::OWClient* C = Begin();
+	if (!C) return;
+	TWeakObjectPtr<UOWClientCreateAccountWorld> Self(this);
+	auto Done = [Self](OnlyWorlds::OWReply<OnlyWorlds::OWAccountWorldCreated> Reply)
+	{
+		UOWClientCreateAccountWorld* Node = Self.Get();
+		if (!Node || !Node->Answering()) return;
+		if (!Reply.Ok())
+		{
+			Node->OnFailure.Broadcast(FOWAccountWorldCreated(), ErrorOf(*Reply.error));
+			Node->Release();
+			return;
+		}
+		FOWAccountWorldCreated World;
+		OWSignInNodesImpl::RowOf(Reply.value, World);
+		World.Key = Str(Reply.value.key);
+		Node->OnSuccess.Broadcast(World, FOWApiError());
+		Node->Release();
+	};
+	// "" is "not sent" for each option. The two provenance lines are read here, unless the core refuses the client
+	// first (a config it would not build): its refusal then comes first, as it would in C++.
+	OnlyWorlds::OWCreateAccountWorldOptions O;
+	if (!WorldOptions.Pin.IsEmpty()) O.pin = Utf8(WorldOptions.Pin);
+	if (!WorldOptions.KeyName.IsEmpty()) O.key_name = Utf8(WorldOptions.KeyName);
+	std::string Why;
+	if (C->Error().empty())
+	{
+		O.source = OWSignInNodesImpl::LineOf(WorldOptions.SourceJson, "SourceJson", Why);
+		O.producer = OWSignInNodesImpl::LineOf(WorldOptions.ProducerJson, "ProducerJson", Why);
+	}
+	if (!Why.empty())
+	{
+		OnlyWorlds::OWReply<OnlyWorlds::OWAccountWorldCreated> Refusal;
+		Refusal.error = OnlyWorlds::OWApiError::Of(OnlyWorlds::OWApiError::Kind::Refused, Why);
+		return Done(std::move(Refusal));
+	}
+	C->CreateAccountWorld(Utf8(WorldName), O, Done);
 }
 
 // -- UOWClientRevokeAccountToken ---------------------------------------------------------------------------------------

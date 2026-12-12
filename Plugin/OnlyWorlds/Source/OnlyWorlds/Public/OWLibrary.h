@@ -1,6 +1,6 @@
 #pragma once
 // Opening a world, for Blueprints and C++: a world folder, or an .owworld file held to every reader rule of the folder
-// format (section 4.7). The core does the work; this is its door.
+// format (section 4.7); packing a folder, and an element deleted from one. The core does the work; this is its door.
 
 #include "CoreMinimal.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
@@ -116,4 +116,19 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
 	static bool PackWorldFolder(const FString& Folder, const FString& ArchivePath, FString& Error,
 		bool bIncludeAuthorFields = false, bool bAsShare = false);
+
+	/**
+	 * Remove the element with this id from the world folder on disk (the folder holding world.json; a relative path is
+	 * taken from the project's folder), wherever in it the element sits: every file holding Id as its body's id,
+	 * compared as written, in every type folder, since an element's type may have changed since it was written. Only
+	 * what OpenWorldFolder reads from is searched (a type folder under elements/, the four under spatial/, a .json file
+	 * in lower case not starting with a dot), so nothing else is removed: world.json, media/ and every other file stay.
+	 * A world opened from this folder still holds the element: UOWWorld::RemoveElement takes it out of memory.
+	 * True when a file was removed. False with Error "" when no file holds the id (a second delete), or there is no
+	 * folder. False with Error set, nothing removed: an empty Folder or Id, a folder holding world.json, elements/ or
+	 * spatial/ in another case (name_case, both spellings named). False with Error naming the file when one could not
+	 * be removed. The core's OWWorld::DeleteElement.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
+	static bool DeleteElementFromFolder(const FString& Folder, const FString& Id, FString& Error);
 };

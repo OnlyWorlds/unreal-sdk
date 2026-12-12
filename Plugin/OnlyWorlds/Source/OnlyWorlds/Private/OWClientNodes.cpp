@@ -730,6 +730,13 @@ UOWClientWrite* UOWClientWrite::CommitEdit(const FOWClientConfig& Config, UOWEdi
 	return Node;
 }
 
+UOWClientWrite* UOWClientWrite::PatchWorld(const FOWClientConfig& Config, const FString& PartialJson)
+{
+	UOWClientWrite* Node = Make(Config, EWrite::World, FString(), FString());
+	Node->BodyText = PartialJson;
+	return Node;
+}
+
 void UOWClientWrite::Activate()
 {
 	OnlyWorlds::OWClient* C = Begin();
@@ -814,6 +821,14 @@ void UOWClientWrite::Activate()
 		const std::string Refusal = Utf8(EditToCommit->GetError());
 		if (Refusal != Session->Error()) return Answer(RefusedReply<OWJsonValue>(Refusal + ". Nothing was sent."));
 		Session->Commit(*C, TypeWord, Done);
+		break;
+	}
+	case EWrite::World:
+	{
+		// "" reaches the core as null, which it refuses as no object; text that is not JSON is the node's own refusal.
+		OWJsonValue Body = bParse ? BodyOf(BodyText, "patch world", "PartialJson", Why) : OWJsonValue();
+		if (!Why.empty()) return Answer(RefusedReply<OWJsonValue>(Why));
+		C->PatchWorld(Body, Done);
 		break;
 	}
 	}

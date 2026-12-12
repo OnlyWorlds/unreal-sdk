@@ -4,7 +4,8 @@
 // browser at onlyworlds.com, where they press Continue on a page that says it cannot tell which game is asking, takes
 // the return on its listener, and trades the code for a token that reads the person's worlds and nothing else, for 30
 // days. Beside it: the account's worlds (ListAccountWorlds), the token's own revoke for sign-out (RevokeAccountToken),
-// and two pure calls for later (NeedsSignIn, IsSignInExpired).
+// and two pure calls for later (NeedsSignIn, IsSignInExpired). A new world on the account (CreateAccountWorld) is here
+// too, though it wants a token the player made on their account page: the sign-in's own token is refused there.
 //
 // Open the sign-in only on the person's own press of a button in your game: never on a timer, at the game's start, or
 // when a read answers 401. The page's one defence against a program that is no game is that the person knows they just
@@ -138,6 +139,10 @@ struct ONLYWORLDS_API FOWAccountWorldKey
 
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Sign In")
 	bool bRevoked = false;
+
+	/** A key that is not kept and whose sign-in token has reached its end (it answers 401 key_revoked); bRevoked keeps its own meaning. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Sign In")
+	bool bEnded = false;
 };
 
 /** One world of the signed-in account. The core's OWAccountWorld. */
@@ -172,10 +177,48 @@ struct ONLYWORLDS_API FOWAccountWorld
 	TArray<FOWAccountWorldKey> Keys;
 };
 
+/**
+ * A new world's options (CreateAccountWorld), each sent only when given, in the server's spelling. The core's
+ * OWCreateAccountWorldOptions: a graph has no absent string, so "" is "not sent".
+ */
+USTRUCT(BlueprintType)
+struct ONLYWORLDS_API FOWCreateAccountWorldOptions
+{
+	GENERATED_BODY()
+
+	/** The account PIN, 4 digits. An account with no PIN yet must send one (1000 to 9999): it becomes the account PIN and the write wall on every world of the account; left out, a 422 whose Param is pin, and nothing made. An account with a PIN may send it to have it checked first (a wrong one is a 401 whose Param is pin, counted toward the PIN's lockout). "" sends none. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Sign In")
+	FString Pin;
+
+	/** The world's write key's name, as the key list on onlyworlds.com shows it: 1 to 80 characters once the server trims it. "" sends none: the key has no name. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Sign In")
+	FString KeyName;
+
+	/** The folder format's provenance line source ({server, world, at}) as JSON text: an object, or null; ReadWorld serves it back under origin. "" sends none. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Sign In")
+	FString SourceJson;
+
+	/** The provenance line producer ({tool, version, input}) as JSON text: an object, or null. "" sends none. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Sign In")
+	FString ProducerJson;
+};
+
+/** CreateAccountWorld's answer: the new world's row as ListAccountWorlds lists it (Role owner, its one write key by name and last four in Keys), and the full ow_w_ write key in Key. The core's OWAccountWorldCreated. */
+USTRUCT(BlueprintType)
+struct ONLYWORLDS_API FOWAccountWorldCreated : public FOWAccountWorld
+{
+	GENERATED_BODY()
+
+	/** The world's write key, shown in this answer only: keep it (never in an asset). Write to the world with a config whose ApiKey is this key and whose ApiPin is the account PIN. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Sign In")
+	FString Key;
+};
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOWSignInListening, const FString&, Url);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOWSignInBrowserFailed);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOWSignInAnswer, const FOWSignInResult&, Result, const FOWSignInError&, Error);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOWAccountWorldsAnswer, const TArray<FOWAccountWorld>&, Worlds, const FOWApiError&, Error);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOWAccountWorldCreatedAnswer, const FOWAccountWorldCreated&, World, const FOWApiError&, Error);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOWRevokeAnswer, const FOWApiError&, Error);
 
 /** C++: opens Url in the person's browser and answers false when it could not (the default asks the platform). */
@@ -278,6 +321,41 @@ public:
 	static UOWClientListAccountWorlds* ListAccountWorlds(const FOWClientConfig& Config);
 
 	virtual void Activate() override;
+};
+
+/** A new world on the account: POST /account/worlds, with its one write key. */
+UCLASS()
+class ONLYWORLDS_API UOWClientCreateAccountWorld : public UOWClientNode
+{
+	GENERATED_BODY()
+
+public:
+	/** The new world's row and its write key (World.Key, shown this once), or an empty World and why (Error). */
+	UPROPERTY(BlueprintAssignable, Category = "OnlyWorlds|Sign In")
+	FOWAccountWorldCreatedAnswer OnSuccess;
+
+	UPROPERTY(BlueprintAssignable, Category = "OnlyWorlds|Sign In")
+	FOWAccountWorldCreatedAnswer OnFailure;
+
+	/**
+	 * Make a new world on the account, a "new campaign" on a player's own account. Name: 1 to 255 characters, not blank
+	 * (sent as given; a bad one is the server's 422 naming it). Config.ApiKey is an account token that reaches the whole
+	 * account, one the player made on their account page on onlyworlds.com: a token from SignInWithOnlyWorlds reads
+	 * worlds only, and the server answers it 403 permission_error, nothing made. Sent as its Bearer alone, never with a
+	 * PIN header, World, X-OW-Agent, X-OW-Client or an Idempotency-Key: if the answer is lost, the world is on
+	 * ListAccountWorlds without its key. Refused, nothing sent: any other key, a SourceJson or ProducerJson that is
+	 * neither a JSON object nor null (text that is not JSON is the node's own word). The core's
+	 * OWClient::CreateAccountWorld.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Sign In", meta = (BlueprintInternalUseOnly = "true", AutoCreateRefTerm = "Options"))
+	static UOWClientCreateAccountWorld* CreateAccountWorld(const FOWClientConfig& Config, const FString& Name,
+		const FOWCreateAccountWorldOptions& Options);
+
+	virtual void Activate() override;
+
+private:
+	FString WorldName;
+	FOWCreateAccountWorldOptions WorldOptions;
 };
 
 /** Sign out: the token's own revoke, DELETE /account/tokens/{TokenId}. */
