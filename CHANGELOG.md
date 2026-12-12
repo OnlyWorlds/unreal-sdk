@@ -18,6 +18,50 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Added
+
+- **A typed date read back to a step: `OWCalendar::ParseDate`, and a calendar checked for the person who builds it:
+  `OWCalendar::ValidateValue`.** `ParseDate(calendar, "12 Frostwane 454 AE", now)` answers an `OWCalendarParse`: a
+  step, or an error in the TypeScript SDK's words. A bare whole number is always the raw step; otherwise the
+  calendar's own words are matched without regard to case (its eras, intercalary days, months and weekday names), a
+  date with no year reads in the year of `now` (an error with no `now`, never a guess), and a weekday beside a whole
+  date must be that date's own. `ValidateValue` lists, in the TypeScript SDK's order and words, what is wrong with a
+  raw `atlas_calendar` object (eras that overlap, a week with too few day names, a size bound passed), where
+  `ReadValue` only refuses one; a calendar as read is checked as `ValidateValue(cal.raw)`. `AbsYearForEraYear` is
+  `DisplayYear`'s inverse. Parity with the TypeScript SDK 4.220.1 and the Unity and Godot SDKs: their shared calendar
+  vectors (`tests/data/calendar_parity.json`: 19,857 parses, 250 era years, 162 validations) and 400 seeded calendars
+  with a week (`tests/data/weekday-parse.json`, 4,000 answers), the same bytes as both SDKs' copies, replayed whole.
+  Where this SDK answers otherwise the tests name it: an abbrev that is not a string is no word to match (the
+  TypeScript SDK throws there), a number past 2^53 reads exactly and one past a 64-bit integer is unrecognized, and a
+  final capital sigma lowers to σ.
+- **A span in words: `OWCalendar::FormatDuration`, and the year's base length: `OWCalendar::ApproxYearLength`.**
+  `FormatDuration(calendar, 1095)` reads "3 years" on a calendar whose year is 365 days, "12 days" under a year (to
+  two decimals, a whole count as it is), its sign dropped; the step word is the calendar's `step_name`, else its
+  grain. `ApproxYearLength` is the year's length with leap days left out, or none on a calendar with no year, the
+  threshold an axis zooms past. Both take a missing calendar too (steps, no year). Parity with the TypeScript SDK
+  4.220.1 on the same vectors: 2,955 durations, each fraction read at its exact bits, and the 64 calendars' year
+  lengths.
+- **Each month's first step in a year: `OWCalendar::MonthStartSteps`, and each era's range: `OWCalendar::EraDomains`.**
+  `MonthStartSteps(calendar, year)` gives `OWMonthStart` rows (the month, its name, its first step) past the
+  intercalary days that fall before each month that year, found by arithmetic, never by listing the year's days: the
+  ticks of a timeline, or a date picker's month grid. `EraDomains` gives each era's `OWEraDomain` (its first step
+  and the first step past it, either absent where the range is open), in order of start, and `EraForStep` now picks
+  among them. Parity with the TypeScript SDK 4.220.1 on the same vectors: 1,280 years of month starts.
+- **A timeline's labels: `OWCalendar::FormatYearLabel` and `OWCalendar::FormatMidLabel`.** The year label is the
+  compact tick of an axis zoomed wide ("454 AE": the era's year and its abbrev, or its name; the year alone outside
+  every era); the mid label the denser tick ("11 Greening 454", "Hearthmoot 454"), with no era word. A missing
+  calendar, or a date past the exact range, prints the bare step. Parity with the TypeScript SDK 4.220.1 on the same
+  vectors: 4,773 steps, each label read, an era word that is falsy as JavaScript reads it (an abbrev of `""`, `0` or
+  `false`) left out as the TypeScript SDK leaves it.
+- **The calendar a person chose: `OWCalendar::ResolveCalendar` and `OWCalendar::ResolveCalendarNeverChosen`.**
+  `ResolveCalendar(elements, id)` gives the calendar on the element of that id, or none for no id (`std::nullopt`,
+  a choice of none), an id no element with a calendar has (an element whose id is not a string never matches), or a
+  calendar that does not read: bare numbers, never another calendar in its place. `ResolveCalendarNeverChosen`, for a
+  person who never chose, gives the world's only calendar when asked to fall back to it. `SpeakingCalendar` is what
+  the world names; these are the person's own pick, which a tool may keep over it. Parity with the TypeScript SDK
+  4.220.1 on the same vectors: 784 resolutions over seven element lists, the 280 whose options object or number id
+  no call here takes counted apart, and two where a number id reads as `""`.
+
 ## [0.23.0] - 2026-12-12
 
 A minor release because it adds public API: the server can keep a key's place in the change feed, read by `Changes`
