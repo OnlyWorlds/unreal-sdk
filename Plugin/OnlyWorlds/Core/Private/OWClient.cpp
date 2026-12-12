@@ -818,6 +818,28 @@ void OWClient::GetWorld(OWHandler<OWJsonValue> done) {
     ObjectRequest(state_, "/world/", how, std::move(done));
 }
 
+void OWClient::PatchWorld(const OWJsonValue& partial, OWHandler<OWJsonValue> done) {
+    if (!state_->error.empty()) return Refuse(done, NotBuilt(*state_));
+    if (!partial.IsObject()) {
+        return Refuse(done, std::string("PatchWorld: the world's settings are a JSON object; got ") + KindName(partial) +
+                                "." + NothingSent);
+    }
+    // A copy, the caller's left alone: the server-managed keys and the world's own read-only ones out, everything else as
+    // given, null included (the world's body is no element type, so Sanitize's "" for a null text is not applied).
+    OWJsonValue body = partial;
+    for (const std::string& f : ReadOnlyFields()) body.Erase(f);
+    for (const std::string& f : WorldReadOnlyFields()) body.Erase(f);
+    // A world key's write: its PIN, no X-OW-* (the server reads them on element writes only); an account token and a
+    // keyless client are refused by the request's own rule, nothing sent.
+    std::string why;
+    How how;
+    how.body = BodyText(body, why);
+    if (!why.empty()) return Refuse(done, why);
+    const std::string route = "PATCH /world/";
+    SendRequest(state_, "PATCH", "/world/", {}, how,
+                [route, done](OWReply<OWJsonValue> r) { done(Object(std::move(r), route)); });
+}
+
 void OWClient::Me(OWHandler<OWJsonValue> done) { ObjectRequest(state_, "/me/", How{}, std::move(done)); }
 
 void OWClient::Members(OWHandler<OWJsonValue> done) {
@@ -1297,6 +1319,12 @@ bool OWClient::Agent() const { return state_->agent; }
 
 const std::vector<std::string>& OWClient::ReadOnlyFields() {
     static const std::vector<std::string> fields = {"world", "type", "created_at", "updated_at", "change_seq", "known_of"};
+    return fields;
+}
+
+const std::vector<std::string>& OWClient::WorldReadOnlyFields() {
+    static const std::vector<std::string> fields = {"id", "slug", "public_page", "public_read", "agent_narrator_rule",
+                                                    "agent_writes_proposed", "origin", "counts"};
     return fields;
 }
 

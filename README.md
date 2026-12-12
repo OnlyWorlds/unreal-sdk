@@ -171,6 +171,11 @@ world records it (her element, the Events she was in, the Narratives she knows, 
 NPC speak from that alone: `OWDraughtPolicy` picks the sections (`components`), a time horizon (`as_of`) and the compact
 shape (`compact`).
 
+**The world's own settings.** `client.PatchWorld(partial, done)` changes only the keys it is given, so a simulation
+can move the world's current time or keep its own settings on the world as `x_` keys; a `GetWorld` body can be handed
+back whole, since the keys the server keeps for itself are left out. The owner's key may change any setting, a
+co-builder's all but `owner_character`.
+
 An AI agent that writes to your world takes a seat of its own instead, an
 [agent seat](https://docs.onlyworlds.com/docs/development/agents): its own key and secret (`ow_s_…`), for one world,
 which the world's owner can remove at any time.

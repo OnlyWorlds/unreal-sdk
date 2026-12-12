@@ -528,6 +528,31 @@ public:
     // them). On a client with a world set it reads that world (world=<id>). World-settings edits are not in the change
     // feed: compare updated_at. Mirrors the TypeScript SDK's `getWorld`.
     void GetWorld(OWHandler<OWJsonValue> done);
+    // PATCH /world/: change the world's own settings, only the keys sent, answering the world as the server holds it
+    // after (the body as served). A simulation moves the world's now (time_range_current, in time_basic_unit) or keeps
+    // its own settings on the world as extension keys (x_*, atlas_*, shadow_*: kept as given at the top level of the
+    // world's body, at most 64 KB in all; null removes one). The world's origin is written as the plain keys source and
+    // producer (each an object, or null to clear it; the folder format's provenance lines) and served back under origin.
+    //
+    // `partial` is a JSON object, never changed here, and a GetWorld body can be sent back whole: the server-managed keys
+    // (ReadOnlyFields) and the world's own read-only ones (WorldReadOnlyFields) are left out, and everything else is
+    // sent as given, null included. Sent with the key and its PIN, as every write is, and without X-OW-Agent or
+    // X-OW-Client, which the server reads on element writes only. A world-settings edit is not in the change feed:
+    // compare GetWorld's updated_at.
+    //
+    // Who may change what is the server's rule, and the client sends what it is given: the owner's key any key PATCH
+    // takes; a co-builder's every one of them but owner_character, plus source, producer and extension keys; any other
+    // member's key nothing. A key sent beyond that is a 403 (OWApiError::IsOwnerOnly); a key PATCH does not take, or a
+    // bad value, a 422 naming it in param. Refused, nothing sent: a body that is not a JSON object, an account token and
+    // a keyless client (a world key's call), a body JSON cannot carry (a NaN, an infinity, nested past 256). Mirrors the
+    // TypeScript SDK's `patchWorld` and the Unity SDK's PatchWorldAsync.
+    //
+    //   OWJsonValue now = OWJsonValue::Object();
+    //   now.Set("time_range_current", OWJsonValue::Number(int64_t(1204)));
+    //   client.PatchWorld(now, [](OWReply<OWJsonValue> r) {
+    //       if (r.Ok()) Show(r.value.Find("time_range_current"));   // the world's now, as kept
+    //   });
+    void PatchWorld(const OWJsonValue& partial, OWHandler<OWJsonValue> done);
     // GET /me/: who this world key is, the body as served: {world, scope, kind, role, membership, character, lenses,
     // name?, kept_cursor, front_door, reading_aids}; OWCharter::Served(reply.value) reads its reading aids (the Charter,
     // the Guide, the Domains, the strand). kept_cursor is this key's kept place as an ordinary cursor (KeepMyPlace), null
@@ -870,6 +895,13 @@ public:
     // created_at, updated_at, change_seq, known_of. A blacklist that must never become a whitelist: extension keys
     // (x_*) pass through every write untouched. Mirrors the TypeScript SDK's `READ_ONLY_FIELDS`.
     static const std::vector<std::string>& ReadOnlyFields();
+    // The keys a world read carries that PatchWorld leaves out on top of ReadOnlyFields, so a GetWorld body can be sent
+    // back: id, the public page's two (slug, public_page) and the owner's switches (public_read, agent_narrator_rule,
+    // agent_writes_proposed), each set on the world's page on onlyworlds.com, never by this route; origin (served, and
+    // written as source and producer); counts (on a world read only). Each would be a 422 or a 403. owner_character is
+    // taken and stays in. Mirrors the TypeScript SDK's `WORLD_READ_ONLY_FIELDS` and the Unity SDK's
+    // OWPayload.WorldReadOnlyFields.
+    static const std::vector<std::string>& WorldReadOnlyFields();
     // True for a known-of stub (known_of is the JSON true), never a whole element: absent, false or any other value is
     // a whole element. Mirrors the TypeScript SDK's `isKnownOf`.
     static bool IsKnownOf(const OWJsonValue& body);

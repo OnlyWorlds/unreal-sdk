@@ -18,6 +18,17 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Added
+
+- **A world's own settings, from C++.** `OWClient::PatchWorld(partial, done)` sends `PATCH /world/` with only the keys
+  given and answers the world as the server holds it after, so a game can move the world's current time
+  (`time_range_current`) or keep its own `x_` settings on the world. A `GetWorld` body can be handed back whole: the
+  keys the server keeps for itself (`OWClient::WorldReadOnlyFields`, beside `ReadOnlyFields`) are left out, and
+  everything else is sent as given, null included. It goes with the key and its PIN, never `X-OW-Agent` or
+  `X-OW-Client`; an account token, a keyless client and a body that is no JSON object are refused before anything is
+  sent. Who may change which setting stays the server's rule (the owner any, a co-builder all but `owner_character`).
+  The same call as the TypeScript SDK's `patchWorld` and the Unity and Godot SDKs'.
+
 ## [0.24.0] - 2026-12-12
 
 A minor release because it adds public C++ API: the calendar's second half (a typed date read back to a step with
