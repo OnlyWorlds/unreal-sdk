@@ -4,7 +4,7 @@ Notable changes to the OnlyWorlds SDK for Unreal. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Where it stands.** 0.26.0 is the latest release. `onlyworlds-unreal-0.26.0.zip`, on the repository's Releases page,
+**Where it stands.** 0.27.0 is the latest release. `onlyworlds-unreal-0.27.0.zip`, on the repository's Releases page,
 holds the plugin folder to drop into a project's `Plugins/`, as source the project compiles; the [README](README.md)
 has the install and a first run. What a game can do with it: open a world on disk (a world folder, an `.owworld`
 file, or the one-file export onlyworlds.com hands a world's owner) and read its elements of all 22 types as Blueprint structs; read and write a world over the onlyworlds.com API
@@ -12,11 +12,22 @@ from Blueprint nodes, which answer JSON text, and from C++; let a player sign in
 read their own worlds; change a world's own settings, and make a new world on an account with a token that reaches the whole account (a game's own sign-in reads worlds only, and the server refuses it there); hold a world from the API and keep it current by the change feed, or let the server keep its place in that feed; open an `ow://` link clicked
 outside the game inside it while it runs; let a player join a world by an invite link, on Blueprints too; propose changes the world's owner accepts or declines in the game; save an element it read, sending only the fields that changed; set an element's image and attach files to it; ask what links to an element; tell a world's own fields from the keys the server adds; and read a world it holds without a
 server (as a graph, as
-map geometry, by its own calendar, as one reader may see it), each reader giving the same answers as the other
+map geometry, by its own calendar, as one reader may see it; its best first view, the names of its elements in a line
+of prose, a Character's recorded game runs), each reader giving the same answers as the other
 OnlyWorlds SDKs on a shared set of test cases. Built and tested on Unreal Engine 5.8, Win64. The entries below are in
 the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
+
+## [0.27.0] - 2026-12-13
+
+A minor release because it adds public API: four readers the C++ core already held now have their Blueprint nodes,
+so a Blueprint maker can open a game on a world's best first view (`UOWLanding::LandingOf`: its most-linked Characters
+with what each reaches, the world's gaps, and whether to draw the gaps or the graph first) and show its most linked
+elements of each type (`MostLinkedOf`), both over the graph one reader may see; link the names a line of dialogue, a
+quest log or a tooltip mentions to the elements they belong to (`UOWNameFinder`, its offsets in the `FString`'s own
+characters, so `Mid` cuts each name as written); read the game runs a Character took part in, as the world records
+them (`UOWRecords`); and draw a type's colour group and icon (`UOWPresentation`). The C++ core is unchanged.
 
 ### Added
 
