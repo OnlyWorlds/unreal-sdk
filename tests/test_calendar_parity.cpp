@@ -433,3 +433,28 @@ OW_TEST(calendar_parity_month_start_steps) {
     });
     Replay(t, "monthStartSteps", records, 1280);
 }
+
+// -- an axis's labels --------------------------------------------------------------------------------------------------
+
+namespace {
+
+std::vector<Record> LabelRecords(size_t column, const std::string& call, std::string (*label)(const OWCalendarConfig&, int64_t)) {
+    std::vector<Record> records;
+    EachRow("labels", [&](const Calendar& c, const OWJsonValue& row) {
+        int64_t step = Int(row.Items()[0]);
+        const OWCalendarConfig* cal = &c.cal;
+        records.push_back({c.name, call + "(" + std::to_string(step) + ")", row.Items()[column],
+                           [cal, step, label] { return Text(label(*cal, step)); }, row});
+    });
+    return records;
+}
+
+}  // namespace
+
+OW_TEST(calendar_parity_format_year_label) {
+    Replay(t, "formatYearLabel", LabelRecords(1, "FormatYearLabel", &OWCalendar::FormatYearLabel), 4773);
+}
+
+OW_TEST(calendar_parity_format_mid_label) {
+    Replay(t, "formatMidLabel", LabelRecords(2, "FormatMidLabel", &OWCalendar::FormatMidLabel), 4773);
+}

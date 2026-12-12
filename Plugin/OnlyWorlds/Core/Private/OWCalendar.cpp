@@ -1599,5 +1599,43 @@ std::vector<OWMonthStart> MonthStartSteps(const std::optional<OWCalendarConfig>&
     return cal ? MonthStartSteps(*cal, year) : std::vector<OWMonthStart>();
 }
 
+namespace {
+
+std::string YearLabel(const OWCalendarConfig* cal, int64_t step) {
+    if (!cal || IsPastExactRange(*cal, step)) return std::to_string(step);
+    int era = EraForStep(*cal, step);
+    std::string year = std::to_string(DisplayYear(*cal, step, era));
+    if (era < 0) return year;
+    // The word: the abbrev, else the name, left out when falsy as JavaScript reads the value as written (an abbrev of
+    // "", 0 or false); a calendar made in code has no value, and its word is left out when empty.
+    const OWCalendarEra& e = cal->eras[static_cast<size_t>(era)];
+    std::string word = EraLabel(e);
+    const OWJsonValue* raw = RawEra(*cal, static_cast<size_t>(era));
+    const OWJsonValue* abbrev = raw ? Prop(raw, "abbrev") : nullptr;
+    bool shown = raw && !Nullish(abbrev) ? Truthy(abbrev) : !word.empty();
+    return shown ? year + " " + word : year;
+}
+
+std::string MidLabel(const OWCalendarConfig* cal, int64_t step) {
+    if (!cal) return std::to_string(step);
+    OWCalendarBreakdown b = Breakdown(*cal, step);
+    if (!b.year) return std::to_string(step);  // past the exact range: a plain number
+    if (b.intercalary) return *b.intercalary + " " + std::to_string(*b.year);
+    if (b.month_name && b.day) return std::to_string(*b.day) + " " + *b.month_name + " " + std::to_string(*b.year);
+    return YearLabel(cal, step);
+}
+
+}  // namespace
+
+std::string FormatYearLabel(const OWCalendarConfig& cal, int64_t step) { return YearLabel(&cal, step); }
+std::string FormatYearLabel(const std::optional<OWCalendarConfig>& cal, int64_t step) {
+    return YearLabel(cal ? &*cal : nullptr, step);
+}
+
+std::string FormatMidLabel(const OWCalendarConfig& cal, int64_t step) { return MidLabel(&cal, step); }
+std::string FormatMidLabel(const std::optional<OWCalendarConfig>& cal, int64_t step) {
+    return MidLabel(cal ? &*cal : nullptr, step);
+}
+
 }  // namespace OWCalendar
 }  // namespace OnlyWorlds

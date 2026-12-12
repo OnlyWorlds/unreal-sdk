@@ -324,3 +324,54 @@ OW_TEST(calendar_era_domains) {
     t.Eq(OWCalendar::EraForStep(overlap, 7), 1, "past X's end: Y");
     t.Eq(OWCalendar::EraForStep(overlap, -1), -1, "before both: none");
 }
+
+// -- an axis's labels (Godot test_a_null_calendar_reads_bare_numbers,
+// test_a_date_past_the_exact_range_is_a_plain_number_in_every_label, test_an_abbrev_not_a_string; Unity
+// YearBase_IsZeroOrOne_AsNpmReadsIt) ------------------------------------------------------------------------------------
+
+OW_TEST(calendar_labels_with_no_calendar_are_the_bare_step) {
+    std::optional<OWCalendarConfig> none;
+    t.Eq(OWCalendar::FormatYearLabel(none, -5), std::string("-5"), "year label");
+    t.Eq(OWCalendar::FormatMidLabel(none, 7), std::string("7"), "mid label");
+    std::optional<OWCalendarConfig> two = Two();
+    t.Eq(OWCalendar::FormatYearLabel(two, 25), std::string("2 AG"), "a calendar held: year label");
+    t.Eq(OWCalendar::FormatMidLabel(two, 25), std::string("6 Frost 2"), "a calendar held: mid label, no era word");
+}
+
+OW_TEST(calendar_labels_read_the_era_word_as_the_typescript_sdk_does) {
+    t.Eq(OWCalendar::FormatYearLabel(Two(), -1), std::string("-1"), "outside every era, the year alone");
+    OWCalendarConfig named = Cal(R"({"version":1,"grain":"year","eras":[{"name":"Long Peace","start":0}]})");
+    t.Eq(OWCalendar::FormatYearLabel(named, 4), std::string("5 Long Peace"), "no abbrev: the name");
+    OWCalendarConfig five = Cal(R"({"version":1,"grain":"year","eras":[{"name":"Fifth","abbrev":5,"start":0}]})");
+    t.Eq(OWCalendar::FormatYearLabel(five, 2), std::string("3 5"), "an abbrev that is a number prints as String() does");
+    for (const char* falsy : {R"("")", "0", "false"}) {
+        OWCalendarConfig cal = Cal(std::string(R"({"version":1,"grain":"year","eras":[{"name":"Quiet","abbrev":)") + falsy + R"(,"start":0}]})");
+        t.Eq(OWCalendar::FormatYearLabel(cal, 2), std::string("3"), std::string("a falsy abbrev, the year alone: ") + falsy);
+    }
+    OWCalendarConfig down = Cal(R"({"version":1,"grain":"year","eras":[{"name":"Before","abbrev":"BG","start":0,"direction":"down"},{"name":"After","abbrev":"AG","start":0}]})");
+    t.Eq(OWCalendar::FormatYearLabel(down, -1), std::string("1 BG"), "a down era counts back");
+    t.Eq(OWCalendar::FormatYearLabel(down, 0), std::string("1 AG"), "its pivot opens the up era");
+    // year_base is 0 or 1 (the profile, with its fixture case refuse-year-base-five).
+    auto era = [](const char* yb) {
+        return std::string(R"({"version":1,"grain":"year","eras":[{"name":"Age","start":0,"year_base":)") + yb + "}]}";
+    };
+    t.Eq(OWCalendar::FormatYearLabel(Cal(era("0")), 0), std::string("0 Age"), "year_base 0");
+    t.Eq(OWCalendar::FormatYearLabel(Cal(era("1")), 0), std::string("1 Age"), "year_base 1");
+}
+
+OW_TEST(calendar_labels_past_the_exact_range_are_the_plain_step) {
+    // An era starting at -(2^53 - 1): step 0 shows year 2^53 there.
+    OWCalendarConfig longer = Cal(R"({"version":1,"grain":"year","eras":[{"name":"Long","abbrev":"L","start":-9007199254740991}]})");
+    t.Ok(OWCalendar::IsPastExactRange(longer, 0), "step 0 is past the range");
+    t.Eq(OWCalendar::FormatYearLabel(longer, 0), std::string("0"), "the year label is the plain step, never a rounded year");
+    t.Eq(OWCalendar::FormatMidLabel(longer, 0), std::string("0"), "the mid label too");
+    t.Eq(OWCalendar::FormatYearLabel(longer, -9007199254740991LL), std::string("1 L"), "the era's first year is worded");
+    // A leap rule's offset at the line: year 0 plus it is inside, year 1 plus it past.
+    OWCalendarConfig leap = Cal(R"({"version":2,"grain":"day","bundles":{"months":{"names":["A"],"lengths":[1]}},)"
+                                R"("intercalary":[{"name":"Leap","after_month":1,"every_years":1,"offset":9007199254740991}]})");
+    t.Eq(OWCalendar::FormatMidLabel(leap, 0), std::string("1 A 0"), "a day of year 0");
+    t.Eq(OWCalendar::FormatMidLabel(leap, 1), std::string("Leap 0"), "the leap day of year 0");
+    t.Eq(OWCalendar::FormatMidLabel(leap, 2), std::string("2"), "a day of year 1: the plain step");
+    t.Eq(OWCalendar::FormatYearLabel(leap, 3), std::string("3"), "its leap day's year label too");
+    t.Eq(OWCalendar::FormatYearLabel(Two(), INT64_MAX), std::to_string(INT64_MAX), "a step past 2^53 - 1");
+}

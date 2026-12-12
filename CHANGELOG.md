@@ -47,6 +47,12 @@ the detail a maintainer needs; the history before this file is in the git log.
   ticks of a timeline, or a date picker's month grid. `EraDomains` gives each era's `OWEraDomain` (its first step
   and the first step past it, either absent where the range is open), in order of start, and `EraForStep` now picks
   among them. Parity with the TypeScript SDK 4.220.1 on the same vectors: 1,280 years of month starts.
+- **A timeline's labels: `OWCalendar::FormatYearLabel` and `OWCalendar::FormatMidLabel`.** The year label is the
+  compact tick of an axis zoomed wide ("454 AE": the era's year and its abbrev, or its name; the year alone outside
+  every era); the mid label the denser tick ("11 Greening 454", "Hearthmoot 454"), with no era word. A missing
+  calendar, or a date past the exact range, prints the bare step. Parity with the TypeScript SDK 4.220.1 on the same
+  vectors: 4,773 steps, each label read, an era word that is falsy as JavaScript reads it (an abbrev of `""`, `0` or
+  `false`) left out as the TypeScript SDK leaves it.
 
 ## [0.23.0] - 2026-12-12
 

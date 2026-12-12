@@ -259,5 +259,18 @@ OW_API std::vector<OWMonthStart> MonthStartSteps(const std::optional<OWCalendarC
 // from its end, or from the beginning, to its pivot. EraForStep picks among the ranges that hold a step.
 OW_API std::vector<OWEraDomain> EraDomains(const OWCalendarConfig& cal);
 
+// The compact year label for an axis tick zoomed wide: the era's year and its abbrev, or its name when it has no
+// abbrev ("454 AE"); outside every era, or when that word is falsy as JavaScript reads the value ("", 0, false), the
+// year alone. An abbrev that is not a string prints as JavaScript's String() writes it. With no calendar, or a date
+// past the exact range, the bare step.
+OW_API std::string FormatYearLabel(const OWCalendarConfig& cal, int64_t step);
+OW_API std::string FormatYearLabel(const std::optional<OWCalendarConfig>& cal, int64_t step);
+
+// The mid-rung label for dense axis ticks: day, month and the era's year with no era word ("11 Greening 454"), an
+// intercalary day's name and year ("Hearthmoot 454"), and on a calendar with no months FormatYearLabel. With no
+// calendar, or a date past the exact range, the bare step.
+OW_API std::string FormatMidLabel(const OWCalendarConfig& cal, int64_t step);
+OW_API std::string FormatMidLabel(const std::optional<OWCalendarConfig>& cal, int64_t step);
+
 }  // namespace OWCalendar
 }  // namespace OnlyWorlds
