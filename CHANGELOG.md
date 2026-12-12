@@ -28,9 +28,20 @@ the detail a maintainer needs; the history before this file is in the git log.
   list does today, so `OWTools::All()` is unchanged). Parity with the TypeScript SDK 4.250.0, its test vector ported:
   the shared openers fixture at 125 cases, the same bytes as the TypeScript SDK's, the Python package's and the Unity
   SDK's.
+- **The kept place: the server keeps a key's place in the change feed, for a session that keeps nothing itself.**
+  `Changes` with `since` set to `OWKept::Place` (`"kept"`) reads from it, and each such page carries
+  `OWChangesPage::kept` (an `OWKept`: `from`, `why`, `token`), absent on any other read. Once a walk's changes are
+  taken in, `OWClient::KeepMyPlace(cursor)` sends the cursor of its last page to `POST /me/kept` and answers an
+  `OWKeptMove` (`moved`, `why`, `kept_cursor`); `moved` false is an answer with its `why`, never an error. A read key
+  is enough; a write key sends its PIN. An empty cursor, an account token and a keyless client are refused before
+  anything is sent. `Me`'s body now carries `kept_cursor`, the place as an ordinary cursor. On Blueprints:
+  `FOWChangesPage` gains `bHasKept` and `Kept` (`FOWKept`), and the `KeepMyPlace` node (`UOWClientKeepPlace`) answers
+  an `FOWKeptMove`. Parity with the TypeScript SDK 4.251.0, its test vector ported.
 
 ### Documented
 
+- **The API document re-vendored for the kept place**: `POST /api/v2/me/kept`, a change feed page's `kept`, and
+  `kept_cursor` on `GET /me`; the wire test holds the new call and both answers to it, every key both ways.
 - **`FOWFileRow::AddedByName` says what a reader who sees no usernames is served.** On onlyworlds.com a reader the
   world's member list shows no usernames (anyone but the owner and the co-builders) reads "a member" for a person
   member's file and "the owner" for the owner's own, since 2026-12-11. `AddedByMembership` and `bAddedByOwner` say

@@ -438,6 +438,15 @@ void FeedPage(const OWJsonValue& body, OWReply<OWChangesPage>& r) {
     page.head = IntOf(body.Find("head")).value_or(0);
     page.epoch = IntOf(body.Find("epoch"));
     if (const OWJsonValue* why = body.Find("epoch_reason"); why && why->IsString()) page.epoch_reason = why->Text();
+    // A walk's page: where it started. Absent, or anything but an object, on any other read.
+    if (const OWJsonValue* kept = body.Find("kept"); kept && kept->IsObject()) {
+        OWKept k;
+        k.from = TextOf(kept->Find("from")).value_or("");
+        k.why = TextOf(kept->Find("why"));
+        const OWJsonValue* token = kept->Find("token");
+        k.token = token && token->IsBool() && token->AsBool();
+        page.kept = std::move(k);
+    }
     const OWJsonValue* rows = body.Find("changes");
     if (!rows || rows->IsNull()) return;
     if (!rows->IsArray()) return Bad(r, "GET /changes/ answered changes that are not a list");
@@ -723,7 +732,16 @@ const std::vector<std::string>& OWBacklinkCount::Keys() {
     return keys;
 }
 const std::vector<std::string>& OWChangesPage::Keys() {
-    static const std::vector<std::string> keys = {"cursor", "changes", "has_more", "head", "epoch", "epoch_reason"};
+    static const std::vector<std::string> keys = {"cursor", "changes", "has_more", "head", "epoch", "epoch_reason", "kept"};
+    return keys;
+}
+const char* const OWKept::Place = "kept";
+const std::vector<std::string>& OWKept::Keys() {
+    static const std::vector<std::string> keys = {"from", "why", "token"};
+    return keys;
+}
+const std::vector<std::string>& OWKeptMove::Keys() {
+    static const std::vector<std::string> keys = {"moved", "why", "kept_cursor"};
     return keys;
 }
 
@@ -964,6 +982,27 @@ void OWClient::ChangesHead(OWHandler<OWChangesPage> done) {
             s->head_held = std::move(keep);
         }
         done(std::move(r));
+    });
+}
+
+void OWClient::KeepMyPlace(const std::string& cursor, OWHandler<OWKeptMove> done) {
+    if (!state_->error.empty()) return Refuse(done, NotBuilt(*state_));
+    if (cursor.empty()) {
+        return Refuse(done, std::string("KeepMyPlace: cursor is the cursor of the last page of a walk, a non-empty "
+                                        "string.") + NothingSent);
+    }
+    // A world key's write: its PIN, no X-OW-* (no element is written); an account token and a keyless client are
+    // refused by the request's own rule, nothing sent.
+    How how;
+    how.body = "{\"cursor\":" + OWJson::Quote(cursor) + "}";
+    const std::string route = "POST /me/kept";
+    Request(state_, "POST", "/me/kept", {}, how, [route, done](OWReply<OWJsonValue> raw) {
+        done(Then<OWKeptMove>(Object(std::move(raw), route), [](OWJsonValue& body, OWReply<OWKeptMove>& r) {
+            const OWJsonValue* moved = body.Find("moved");
+            r.value.moved = moved && moved->IsBool() && moved->AsBool();
+            r.value.why = TextOf(body.Find("why"));
+            r.value.kept_cursor = TextOf(body.Find("kept_cursor"));
+        }));
     });
 }
 

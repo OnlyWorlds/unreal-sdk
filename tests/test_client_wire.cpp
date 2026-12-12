@@ -406,6 +406,8 @@ const std::vector<OWRequest>& RecordAll() {
         OWChangesOptions feed;
         feed.since = "4:069620b9-0794-708d-8000-42b0ea685f38";
         feed.after = "2026-10-22T00:00:00Z";
+        OWChangesOptions kept;
+        kept.since = OWKept::Place;
         for (auto [key, pin] : std::vector<std::pair<std::string, std::string>>{
                  {"ow_w_test", "0000"}, {"0123456789", "0000"}, {"ow_r_test", ""}, {"ow_w_seat", "ow_s_x"}}) {
             auto c = make(key, pin, std::nullopt, key == "ow_w_seat");
@@ -430,6 +432,10 @@ const std::vector<OWRequest>& RecordAll() {
             c->Backlinks("location", "l1", BacklinksEveryOption(), Ignore<OWBacklinks>());
             fake->body = "{\"changes\":[],\"has_more\":false,\"head\":0,\"cursor\":\"0\"}";
             c->Changes(feed, Ignore<OWChangesPage>());
+            c->Changes(kept, Ignore<OWChangesPage>());  // a walk from the kept place: since=kept
+            fake->body = "{\"moved\":true,\"why\":null,\"kept_cursor\":\"c\"}";
+            c->KeepMyPlace("c", Ignore<OWKeptMove>());
+            fake->body = "{\"changes\":[],\"has_more\":false,\"head\":0,\"cursor\":\"0\"}";
             fake->headers = {{"etag", "W/\"0:-\""}};
             c->ChangesHead(Ignore<OWChangesPage>());
             c->ChangesHead(Ignore<OWChangesPage>());  // sends If-None-Match
@@ -457,6 +463,7 @@ const std::vector<OWRequest>& RecordAll() {
             Writes(*c, *fake);     // refused, nothing sent: neither writes
             Proposals(*c, *fake);  // refused, nothing sent: neither proposes nor reads the queue
             Files(*c, *fake);      // refused, nothing sent: neither asks for a ticket nor reads a file
+            c->KeepMyPlace("c", Ignore<OWKeptMove>());  // refused, nothing sent: neither keeps a place
         }
         // Joining is keyless, so it is not on the client; the same transport records it. The redeem passes every
         // option. A person's join goes on an account token.
@@ -644,21 +651,23 @@ OW_TEST(client_wire_every_body_key_is_one_keel_declares) {
             ++checked;
         }
     }
-    t.Eq(checked, size_t(4 * (6 + 2 + 4 + 4) + 3),
-         "six bodies, two bulk items, four proposal bodies and four ticket bodies on each world key, and the three "
+    t.Eq(checked, size_t(4 * (7 + 2 + 4 + 4) + 3),
+         "seven bodies (the kept place's among them), two bulk items, four proposal bodies and four ticket bodies on "
+         "each world key, and the three "
          "joins");
 }
 
 OW_TEST(client_wire_the_recording_covers_every_read_and_write) {
     // An empty recording would pass the checks above with nothing checked.
     const std::vector<OWRequest>& calls = Record();
-    t.Eq(calls.size(), size_t(4 * (14 + 7 + 9 + 10) + 9 + 6 + 3),
-         "14 reads (two backlinks), 7 writes, 9 proposal calls and 10 image and file calls on each world key (ListAll "
-         "one page), 9 reads on an account token, 6 on no key (its roster and feed refused); neither writes, proposes "
-         "nor asks for a ticket; the keyless preview and redeem, and a person's join on an account token");
+    t.Eq(calls.size(), size_t(4 * (15 + 8 + 9 + 10) + 9 + 6 + 3),
+         "15 reads (two backlinks, a walk from the kept place), 8 writes (the kept place moved), 9 proposal calls and "
+         "10 image and file calls on each world key (ListAll one page), 9 reads on an account token, 6 on no key (its "
+         "roster and feed refused); neither writes, keeps a place, proposes nor asks for a ticket; the keyless preview "
+         "and redeem, and a person's join on an account token");
     std::set<std::string> paths;
     size_t world = 0, agent_pin_reads = 0;
-    bool tag = false, pin = false, bearer = false, head = false, after = false;
+    bool tag = false, pin = false, bearer = false, head = false, after = false, kept = false;
     for (const OWRequest& c : calls) {
         paths.insert(c.method + " " + KeelPath(c));
         if (c.url.find("world=") != std::string::npos) ++world;
@@ -667,6 +676,7 @@ OW_TEST(client_wire_the_recording_covers_every_read_and_write) {
         bearer = bearer || c.Header("Authorization");
         head = head || c.url.find("head=true") != std::string::npos;
         after = after || c.url.find("after=") != std::string::npos;
+        kept = kept || c.url.find("since=kept") != std::string::npos;
         if (c.method == "GET" && c.Header("API-Pin") && c.Header("API-Key") && *c.Header("API-Key") == "ow_w_seat")
             ++agent_pin_reads;
     }
@@ -683,7 +693,7 @@ OW_TEST(client_wire_the_recording_covers_every_read_and_write) {
                           "GET /api/v2/character/c1/files", "GET /api/v2/world/files",
                           "POST /api/v2/character/c1/files",
                           "GET /api/v2/character/c1/files/f1/download", "DELETE /api/v2/character/c1/files/f1",
-                          "GET /api/v2/location/l1/backlinks"})
+                          "GET /api/v2/location/l1/backlinks", "POST /api/v2/me/kept"})
         t.Ok(paths.count(p) == 1, std::string(p) + " is recorded");
     for (const char* h : {"If-Match", "Idempotency-Key", "X-OW-Client", "X-OW-Agent", "Content-Type"})
         t.Ok(std::any_of(calls.begin(), calls.end(), [&](const OWRequest& c) { return c.Header(h) != nullptr; }),
@@ -695,6 +705,7 @@ OW_TEST(client_wire_the_recording_covers_every_read_and_write) {
     t.Ok(bearer, "a Bearer is recorded");
     t.Ok(head, "a tip read is recorded");
     t.Ok(after, "a feed page's after is recorded");
+    t.Ok(kept, "a walk from the kept place is recorded");
     size_t create_only = 0;
     for (const OWRequest& c : calls) {
         if (c.method != "POST" || KeelPath(c) != "/api/v2/bulk" || !c.body) continue;
@@ -820,6 +831,25 @@ OW_TEST(client_wire_the_changes_page_reads_what_keel_serves_and_every_key_of_a_r
     std::sort(rows.begin(), rows.end());
     std::sort(read.begin(), read.end());
     t.Eq(Joined(read), Joined(rows), "OWChange reads every key of a row, and only those");
+}
+
+// The kept place, both ways (the TypeScript SDK 4.251.0's wire gate holds OwKept and OwKeptMove to the document): a
+// walk's kept block and POST /me/kept's answer, every key keel serves read and none other.
+OW_TEST(client_wire_the_kept_place_is_read_whole_both_ways) {
+    struct Model {
+        const std::vector<std::string>* read;
+        std::vector<std::string> served;
+        const char* name;
+    };
+    for (const Model& m :
+         std::vector<Model>{{&OWKept::Keys(), Below(Response("/api/v2/changes", "GET"), "kept."), "OWKept"},
+                            {&OWKeptMove::Keys(), Top(Response("/api/v2/me/kept", "POST")), "OWKeptMove"}}) {
+        std::vector<std::string> read = *m.read, served = m.served;
+        std::sort(read.begin(), read.end());
+        std::sort(served.begin(), served.end());
+        t.Ok(!served.empty(), std::string(m.name) + ": keel serves its keys");
+        t.Eq(Joined(read), Joined(served), std::string(m.name) + " reads every key keel serves, and only those");
+    }
 }
 
 OW_TEST(client_wire_the_bulk_result_reads_what_keel_serves_and_every_key_of_a_slot) {
@@ -973,7 +1003,8 @@ OW_TEST(client_wire_the_members_and_me_answers_serve_what_their_docs_name) {
     for (const char* k : {"id", "kind", "role", "character", "status", "lenses", "lenses_from", "name"})
         t.Ok(Has(rows, k), std::string("GET /members serves data[].") + k);
     std::vector<std::string> me = Top(Response("/api/v2/me", "GET"));
-    for (const char* k : {"world", "scope", "kind", "role", "membership", "character", "lenses", "reading_aids", "front_door"})
+    for (const char* k : {"world", "scope", "kind", "role", "membership", "character", "lenses", "kept_cursor",
+                          "reading_aids", "front_door"})
         t.Ok(Has(me, k), std::string("GET /me serves ") + k);
 }
 

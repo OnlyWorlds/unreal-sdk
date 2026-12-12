@@ -298,7 +298,9 @@ struct OW_API OWBacklinks {
 // A change feed page's options. Mirrors the TypeScript SDK's `changes` options.
 struct OWChangesOptions {
     // The previous page's cursor, passed back as is; "" starts from the beginning. Persist the cursor, not a number:
-    // a guest key's feed answers a bare change_seq with 409 resync_required.
+    // a guest key's feed answers a bare change_seq with 409 resync_required. OWKept::Place ("kept") reads from the place
+    // the server keeps for this key, for a session that keeps nothing itself: each such page carries kept, and
+    // OWClient::KeepMyPlace moves the place once a walk is taken in (the server's of 2026-12-12).
     std::string since;
     // Only the changes made at or after this time, an ISO 8601 date and time sent as given ("2026-10-22T00:00:00Z"):
     // a filter, not a position, so walk the window by passing each page's cursor back with the same `after`.
@@ -339,6 +341,44 @@ struct OW_API OWChange {
     static const std::vector<std::string>& Keys();
 };
 
+// Where a walk from the kept place started (OWChangesPage::kept). The server keeps a key's place in the change feed for
+// a session that keeps nothing itself: Changes with since OWKept::Place reads from it, each page's cursor goes back as
+// the next since as usual, and once a walk is taken in, OWClient::KeepMyPlace moves the place to its last page's
+// cursor. A reader that keeps its own copy of a world keeps a plain cursor of its own instead. Mirrors the TypeScript
+// SDK's OwKept (4.251.0).
+struct OW_API OWKept {
+    // The since that reads from the kept place: "kept", sent as since=kept.
+    static const char* const Place;
+
+    // "kept": after the kept place. "walk": where the token sent as since left off, or where its walk started if the
+    // view changed since. "newest": from the world's newest change, with why saying why.
+    std::string from;
+    // Said on each page that started at the newest change or found the view changed, absent (null) on the others:
+    // "nothing_kept" (the key kept no place), "past_head" (the place or the token was beyond the newest change), "role"
+    // or "view" (the key's role or view changed since the place was kept or the token was made: rows may have come into
+    // the view that these pages do not show, and what left it has no row, so beside these pages read the world as it
+    // stands).
+    std::optional<std::string> why;
+    // True when the page's cursor is a token, false on a read with after, whose cursor is ordinary and cannot move the
+    // place.
+    bool token = false;
+
+    static const std::vector<std::string>& Keys();
+};
+
+// POST /me/kept's answer (OWClient::KeepMyPlace). moved false is an answer, not an error: why says which fact held.
+// Mirrors the TypeScript SDK's OwKeptMove (4.251.0).
+struct OW_API OWKeptMove {
+    bool moved = false;  // whether the kept place moved to the cursor sent
+    // Absent (null) when the place moved; else "nothing_past_kept", "overtaken" (since the walk began the place moved past
+    // where it reached), "walk_not_from_kept", "view_moved" (walk again), "key_revoked" or "past_head" (walk again).
+    std::optional<std::string> why;
+    // The kept place now, as an ordinary cursor; absent (null) when none is kept or the view changed since it was.
+    std::optional<std::string> kept_cursor;
+
+    static const std::vector<std::string>& Keys();
+};
+
 // A page of the change feed, or its tip (ChangesHead). World-settings edits are not in the feed: poll GetWorld's
 // updated_at for them.
 struct OW_API OWChangesPage {
@@ -350,6 +390,9 @@ struct OW_API OWChangesPage {
     int64_t head = 0;                        // the world's current change_seq; a position past it means a rewind
     std::optional<int64_t> epoch;            // a guest's or a contributor's view epoch; absent for other keys
     std::optional<std::string> epoch_reason; // why the epoch last moved (role or view), or absent
+    // Only on a walk (a read from OWKept::Place, or from a token one of its pages gave): where this page started.
+    // Absent on any other read. The server's of 2026-12-12.
+    std::optional<OWKept> kept;
     // On a tip read: the server answered 304 to the tag this client held, so head, cursor and epoch are the last 200's. False
     // on every 200. Never on the wire.
     bool unchanged = false;
@@ -413,8 +456,10 @@ public:
     // feed: compare updated_at. Mirrors the TypeScript SDK's `getWorld`.
     void GetWorld(OWHandler<OWJsonValue> done);
     // GET /me/: who this world key is, the body as served: {world, scope, kind, role, membership, character, lenses,
-    // name?, front_door, reading_aids}; OWCharter::Served(reply.value) reads its reading aids (the Charter, the Guide,
-    // the Domains, the strand). The one read sent with the PIN, so a wrong PIN shows on this call first, which makes it
+    // name?, kept_cursor, front_door, reading_aids}; OWCharter::Served(reply.value) reads its reading aids (the Charter,
+    // the Guide, the Domains, the strand). kept_cursor is this key's kept place as an ordinary cursor (KeepMyPlace), null
+    // when it keeps none or its view changed since the place was kept (a classic ten-digit key keeps none; the server's
+    // of 2026-12-12). The one read sent with the PIN, so a wrong PIN shows on this call first, which makes it
     // the connection test for a key that can write; beside a key that cannot (a read key, a player's), onlyworlds.com
     // never reads a PIN. A world key's call: an account token and a keyless client are refused, nothing sent. Mirrors
     // the TypeScript SDK's `me`.
@@ -455,7 +500,9 @@ public:
     // reads its own world's feed; an account token the feed of the one `world` names (world=<id>, the server's of
     // 2026-12-01), as the person's own access there: a guest's or a contributor's slice as for their key, a world they
     // cannot read a 404; refused without a world; a keyless client is refused. Keep a cursor and a tag per world and
-    // per signed-in person, never shared. Mirrors the TypeScript SDK's `changes` (4.229.0).
+    // per signed-in person, never shared. since OWKept::Place reads from the place the server keeps for this key (each
+    // such page carries kept; KeepMyPlace moves the place). Mirrors the TypeScript SDK's `changes` (4.229.0, the kept
+    // place 4.251.0).
     void Changes(const OWChangesOptions& options, OWHandler<OWChangesPage> done);
     // GET /changes/?head=true: where the feed is now, with no page: head (the world's change_seq), cursor (a position to
     // pass as `since` that re-sends nothing at the head), epoch (a guest's or a contributor's view epoch). Conditional:
@@ -466,6 +513,15 @@ public:
     // 304 while nothing is held is an error of kind Api with status 304: the client never makes up a head. On an
     // account token it names its world as Changes does. Mirrors the TypeScript SDK's `changesHead`.
     void ChangesHead(OWHandler<OWChangesPage> done);
+    // POST /me/kept: move this key's kept place to the cursor of a walk's last page, once its changes are taken in: the
+    // next walk from OWKept::Place starts after it. The cursor as it was served (OWChangesPage::cursor). Answers whether
+    // the place moved and where it stands (OWKeptMove); moved false is an answer with its why, never an error. A read key
+    // is enough; a write key sends its PIN, as on every write. Sent without X-OW-Agent or X-OW-Client, which the API
+    // document declares on neither. Refused, nothing sent: an empty cursor, an account token (it keeps no place) and a
+    // keyless client. The server answers 422 (invalid_request) for a cursor it cannot read or one made for another key or
+    // world, a classic ten-digit key, or the practice world's key: those keep no place. A reader that keeps its own copy
+    // of a world keeps a plain cursor of its own instead. Mirrors the TypeScript SDK's `keepMyPlace` (4.251.0).
+    void KeepMyPlace(const std::string& cursor, OWHandler<OWKeptMove> done);
 
     // -- Joining by link --------------------------------------------------------------------------------------------
 

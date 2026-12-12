@@ -226,6 +226,13 @@ namespace
 		Out.bHasEpoch = P.epoch.has_value();
 		Out.Epoch = P.epoch.value_or(0);
 		Out.EpochReason = TextOr(P.epoch_reason);
+		Out.bHasKept = P.kept.has_value();
+		if (P.kept)
+		{
+			Out.Kept.From = Str(P.kept->from);
+			Out.Kept.Why = TextOr(P.kept->why);
+			Out.Kept.bToken = P.kept->token;
+		}
 		Out.bUnchanged = P.unchanged;
 		for (const OnlyWorlds::OWChange& C : P.changes)
 		{
@@ -528,6 +535,38 @@ void UOWClientChanges::Answer(OnlyWorlds::OWReply<OnlyWorlds::OWChangesPage> Rep
 	if (Reply.Ok()) OnSuccess.Broadcast(PageOf(Reply.value), FOWApiError());
 	else OnFailure.Broadcast(FOWChangesPage(), ErrorOf(*Reply.error));
 	Release();
+}
+
+// -- UOWClientKeepPlace -----------------------------------------------------------------------------------------------
+
+UOWClientKeepPlace* UOWClientKeepPlace::KeepMyPlace(const FOWClientConfig& Config, const FString& Cursor)
+{
+	UOWClientKeepPlace* Node = NewObject<UOWClientKeepPlace>();
+	Node->Settings = Config;
+	Node->CursorText = Cursor;
+	return Node;
+}
+
+void UOWClientKeepPlace::Activate()
+{
+	OnlyWorlds::OWClient* C = Begin();
+	if (!C) return;
+	TWeakObjectPtr<UOWClientKeepPlace> Self(this);
+	C->KeepMyPlace(Utf8(CursorText), [Self](OnlyWorlds::OWReply<OnlyWorlds::OWKeptMove> Reply)
+	{
+		UOWClientKeepPlace* Node = Self.Get();
+		if (!Node || !Node->Answering()) return;
+		if (Reply.Ok())
+		{
+			FOWKeptMove Move;
+			Move.bMoved = Reply.value.moved;
+			Move.Why = TextOr(Reply.value.why);
+			Move.KeptCursor = TextOr(Reply.value.kept_cursor);
+			Node->OnSuccess.Broadcast(Move, FOWApiError());
+		}
+		else Node->OnFailure.Broadcast(FOWKeptMove(), ErrorOf(*Reply.error));
+		Node->Release();
+	});
 }
 
 // -- UOWClientBacklinks -----------------------------------------------------------------------------------------------

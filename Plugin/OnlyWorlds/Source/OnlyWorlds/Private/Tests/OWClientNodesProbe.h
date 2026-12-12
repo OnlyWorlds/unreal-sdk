@@ -26,6 +26,7 @@ public:
 	bool bMore = false;
 	FString Cursor;
 	FOWChangesPage Page;
+	FOWKeptMove Move;
 	FOWBacklinks Links;
 	FOWApiError Error;
 
@@ -53,6 +54,28 @@ public:
 	{
 		Node->OnSuccess.AddDynamic(this, &UOWClientNodesProbe::ChangesSucceeded);
 		Node->OnFailure.AddDynamic(this, &UOWClientNodesProbe::ChangesFailed);
+	}
+
+	void Watch(UOWClientKeepPlace* Node)
+	{
+		Node->OnSuccess.AddDynamic(this, &UOWClientNodesProbe::KeepSucceeded);
+		Node->OnFailure.AddDynamic(this, &UOWClientNodesProbe::KeepFailed);
+	}
+
+	UFUNCTION()
+	void KeepSucceeded(const FOWKeptMove& InMove, const FOWApiError& InError)
+	{
+		++Successes;
+		Move = InMove;
+		Error = InError;
+	}
+
+	UFUNCTION()
+	void KeepFailed(const FOWKeptMove& InMove, const FOWApiError& InError)
+	{
+		++Failures;
+		Move = InMove;
+		Error = InError;
 	}
 
 	void Watch(UOWClientBacklinks* Node)

@@ -1007,6 +1007,107 @@ OW_TEST(client_changes_head_304_with_nothing_held_is_an_error) {
     t.Ok(g.reply.error && g.reply.error->status == 304, "a feed page sent no tag: a 304 is keel's error");
 }
 
+// -- The kept place (the TypeScript SDK 4.251.0's v2-client.test.mjs keepMyPlace, and world-reads.test.mjs's refused
+// row) ---------------------------------------------------------------------------------------------------------------------
+
+OW_TEST(client_keep_my_place_sends_post_me_kept_the_cursor_with_the_pin_and_answers_the_move_as_served) {
+    auto fake = Fake("{\"moved\":false,\"why\":\"nothing_past_kept\",\"kept_cursor\":\"k1\"}");
+    Got<OWKeptMove> g;
+    Make(fake, "ow_w_test", "1234").KeepMyPlace("t.abc", g.H());
+    t.Ok(!g.reply.error, "answered (" + (g.reply.error ? g.reply.error->ToString() : std::string()) + ")");
+    t.Eq(g.calls, 1, "the handler called once");
+    t.Ok(!g.reply.value.moved, "moved false, an answer");
+    t.Eq(g.reply.value.why.value_or("<absent>"), "nothing_past_kept", "its why");
+    t.Eq(g.reply.value.kept_cursor.value_or("<absent>"), "k1", "where the place stands");
+    t.Eq(fake->calls.size(), size_t(1), "one request");
+    if (fake->calls.size() != 1) return;
+    const OWRequest& r = fake->Last();
+    t.Eq(r.method, "POST", "a POST");
+    t.Eq(PathOf(r.url), "/me/kept", "POST /me/kept");
+    t.Eq(QueryOf(r.url), "", "no query");
+    t.Eq(r.body.value_or("<none>"), "{\"cursor\":\"t.abc\"}", "the body: the cursor as given");
+    t.Eq(HeaderNames(r), "API-Key,API-Pin,Content-Type", "the key, the PIN, the media type: no X-OW-*");
+    t.Eq(HeaderOr(r, "API-Key"), "ow_w_test", "the key");
+    t.Eq(HeaderOr(r, "API-Pin"), "1234", "the PIN, as on every write");
+    // A read key is enough; a move with no why and no place reads as absent.
+    fake->body = "{\"moved\":true,\"why\":null,\"kept_cursor\":null}";
+    Make(fake, "ow_r_test", "").KeepMyPlace("t.def", g.H());
+    t.Ok(!g.reply.error && g.reply.value.moved, "moved");
+    t.Ok(!g.reply.value.why && !g.reply.value.kept_cursor, "null why and kept_cursor read as absent");
+    t.Eq(HeaderNames(fake->Last()), "API-Key,Content-Type", "a read key with no PIN: the key alone");
+    // An agent seat declares nothing here: keel declares neither header on POST /me/kept.
+    OWClientConfig seat;
+    seat.api_key = "ow_w_seat";
+    seat.api_pin = "ow_s_x";
+    seat.agent = true;
+    seat.client = "my-game";
+    seat.base_url = Base;
+    seat.transport = fake;
+    OWClient(seat).KeepMyPlace("t.ghi", g.H());
+    t.Eq(HeaderOr(fake->Last(), "X-OW-Agent") + " " + HeaderOr(fake->Last(), "X-OW-Client"), "<absent> <absent>",
+         "an agent seat: no X-OW-Agent, no X-OW-Client");
+}
+
+OW_TEST(client_keep_my_place_with_no_cursor_on_an_account_token_or_no_key_is_refused_nothing_sent) {
+    struct Case {
+        const char* key;
+        std::optional<std::string> world;
+        const char* cursor;
+        const char* says;
+    };
+    const Case cases[] = {
+        {"ow_w_test", std::nullopt, "", "cursor of the last page of a walk"},
+        {"ow_r_test", std::nullopt, "", "cursor of the last page of a walk"},
+        {"ow_a_acct", std::string("w1"), "t.abc", "needs a world key"},
+        {"ow_a_acct", std::nullopt, "t.abc", "needs a world key"},
+        {"", std::string("w1"), "t.abc", "needs a key"},
+        {"", std::nullopt, "t.abc", "needs a key"},
+    };
+    for (const Case& c : cases) {
+        auto fake = Fake("{\"moved\":true,\"why\":null,\"kept_cursor\":\"k1\"}");
+        Got<OWKeptMove> g;
+        Make(fake, c.key, "1234", c.world).KeepMyPlace(c.cursor, g.H());
+        std::string n = std::string(c.key[0] ? c.key : "no key") + (c.world ? " with a world" : "") + ", cursor '" +
+                        c.cursor + "'";
+        t.Eq(g.calls, 1, n + ": answered once");
+        t.Ok(g.Refused(), n + ": refused");
+        t.Eq(fake->calls.size(), size_t(0), n + ": nothing sent");
+        if (g.reply.error) {
+            const std::string& m = g.reply.error->message;
+            t.Ok(m.find(c.says) != std::string::npos, n + ": " + m);
+            t.Ok(m.size() >= 17 && m.compare(m.size() - 17, 17, "Nothing was sent.") == 0, n + ": says so");
+        }
+    }
+}
+
+OW_TEST(client_changes_from_the_kept_place_sends_since_kept_and_reads_the_pages_kept) {
+    t.Eq(std::string(OWKept::Place), "kept", "the kept form's since");
+    auto fake = Fake(
+        "{\"changes\":[],\"cursor\":\"t.1\",\"has_more\":false,\"head\":42,"
+        "\"kept\":{\"from\":\"newest\",\"why\":\"nothing_kept\",\"token\":true}}");
+    OWChangesOptions o;
+    o.since = OWKept::Place;
+    Got<OWChangesPage> g;
+    Make(fake, "ow_r_test", "").Changes(o, g.H());
+    t.Eq(fake->Last().url, Base + "/changes/?since=kept&limit=100", "since=kept, the page size");
+    t.Ok(!g.reply.error, "answered");
+    t.Eq(g.reply.value.cursor, "t.1", "the page's cursor, a token");
+    t.Ok(g.reply.value.kept.has_value(), "the page carries kept");
+    if (g.reply.value.kept) {
+        const OWKept& k = *g.reply.value.kept;
+        t.Eq(k.from + " " + k.why.value_or("<absent>"), "newest nothing_kept", "from and why");
+        t.Ok(k.token, "token");
+    }
+    fake->body = "{\"changes\":[],\"cursor\":\"9\",\"has_more\":false,\"head\":9,"
+                 "\"kept\":{\"from\":\"kept\",\"why\":null,\"token\":false}}";
+    Make(fake, "ow_r_test", "").Changes(o, g.H());
+    t.Ok(g.reply.value.kept && g.reply.value.kept->from == "kept" && !g.reply.value.kept->why && !g.reply.value.kept->token,
+         "after the kept place, no why, an ordinary cursor");
+    fake->body = "{\"changes\":[],\"cursor\":\"9\",\"has_more\":false,\"head\":9}";
+    Make(fake, "ow_r_test", "").Changes({}, g.H());
+    t.Ok(!g.reply.value.kept, "any other read: no kept");
+}
+
 OW_TEST(client_resync_required_drops_the_tag) {
     const char* resync =
         "{\"error\":{\"type\":\"conflict\",\"code\":\"resync_required\",\"message\":\"walk again\",\"reason\":\"role\"}}";

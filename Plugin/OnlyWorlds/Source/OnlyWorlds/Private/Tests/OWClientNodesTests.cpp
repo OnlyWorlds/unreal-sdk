@@ -319,6 +319,107 @@ bool FOWClientNodesRequestsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// -- the kept place (the TypeScript SDK 4.251.0's keepMyPlace vector, and a walk's page) ----------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FOWClientNodesKeptTest, "OnlyWorlds.Client.Nodes.Kept", OWTestFlags)
+bool FOWClientNodesKeptTest::RunTest(const FString& Parameters)
+{
+	const FMake MakeKeep = [](const FOWClientConfig& C, UOWClientNodesProbe* P) -> UOWClientNode*
+	{
+		UOWClientKeepPlace* N = UOWClientKeepPlace::KeepMyPlace(C, TEXT("t.abc"));
+		P->Watch(N);
+		return N;
+	};
+	const FMake MakeKeepEmpty = [](const FOWClientConfig& C, UOWClientNodesProbe* P) -> UOWClientNode*
+	{
+		UOWClientKeepPlace* N = UOWClientKeepPlace::KeepMyPlace(C, TEXT(""));
+		P->Watch(N);
+		return N;
+	};
+	const FMake MakeWalk = [](const FOWClientConfig& C, UOWClientNodesProbe* P) -> UOWClientNode*
+	{
+		UOWClientChanges* N = UOWClientChanges::ReadChanges(C, TEXT("kept"), TEXT(""));
+		P->Watch(N);
+		return N;
+	};
+
+	// A write key: POST /me/kept, the cursor as the body, its PIN; the move as served.
+	{
+		auto Run = std::make_shared<FRun>();
+		Run->Fake->Fallback = Ok(R"({"moved": false, "why": "nothing_past_kept", "kept_cursor": "k1"})");
+		Start(MakeKeep, Config(TEXT("ow_w_test"), TEXT("1234")), Run);
+		if (TestEqual(TEXT("KeepMyPlace: one request"), static_cast<int32>(Run->Fake->Sent.size()), 1))
+		{
+			const OWRequest& R = Run->Fake->Sent[0];
+			TestEqual(TEXT("KeepMyPlace: POST"), Str(R.method), FString(TEXT("POST")));
+			TestEqual(TEXT("KeepMyPlace: the URL and the headers"), Shown(R),
+				FString(TEXT("/me/kept|API-Key=ow_w_test; API-Pin=1234; Content-Type=application/json")));
+			TestEqual(TEXT("KeepMyPlace: the body"), Str(R.body.value_or("")), FString(TEXT("{\"cursor\":\"t.abc\"}")));
+		}
+		UOWClientNodesProbe& P = *Run->Probe;
+		TestEqual(TEXT("KeepMyPlace: OnSuccess once"), P.Successes, 1);
+		TestFalse(TEXT("KeepMyPlace: bMoved"), P.Move.bMoved);
+		TestEqual(TEXT("KeepMyPlace: Why"), P.Move.Why, FString(TEXT("nothing_past_kept")));
+		TestEqual(TEXT("KeepMyPlace: KeptCursor"), P.Move.KeptCursor, FString(TEXT("k1")));
+	}
+	// A move with no why and no place: "" for each.
+	{
+		auto Run = std::make_shared<FRun>();
+		Run->Fake->Fallback = Ok(R"({"moved": true, "why": null, "kept_cursor": null})");
+		Start(MakeKeep, Config(TEXT("ow_r_test")), Run);
+		UOWClientNodesProbe& P = *Run->Probe;
+		TestTrue(TEXT("a read key: moved"), P.Successes == 1 && P.Move.bMoved);
+		TestTrue(TEXT("a read key: Why and KeptCursor \"\""), P.Move.Why.IsEmpty() && P.Move.KeptCursor.IsEmpty());
+	}
+	// Refused, nothing sent: an empty cursor, an account token with or without a world, no key.
+	struct FRefused
+	{
+		const TCHAR* What;
+		FMake Make;
+		FOWClientConfig Cfg;
+		const TCHAR* Says;
+	};
+	const FRefused Refusals[] = {
+		{ TEXT("an empty cursor"), MakeKeepEmpty, Config(TEXT("ow_w_test"), TEXT("1234")), TEXT("cursor of the last page of a walk") },
+		{ TEXT("an account token with a world"), MakeKeep, Config(TEXT("ow_a_test"), TEXT(""), TEXT("w1")), TEXT("needs a world key") },
+		{ TEXT("an account token without one"), MakeKeep, Config(TEXT("ow_a_test")), TEXT("needs a world key") },
+		{ TEXT("no key, a world"), MakeKeep, Config(TEXT(""), TEXT(""), TEXT("w1")), TEXT("needs a key") },
+	};
+	for (const FRefused& F : Refusals)
+	{
+		auto Run = std::make_shared<FRun>();
+		Run->Fake->Fallback = Ok(R"({"moved": true})");
+		Start(F.Make, F.Cfg, Run);
+		UOWClientNodesProbe& P = *Run->Probe;
+		const FString What = FString(TEXT("KeepMyPlace, ")) + F.What;
+		TestEqual(What + TEXT(": nothing sent"), static_cast<int32>(Run->Fake->Sent.size()), 0);
+		TestEqual(What + TEXT(": OnFailure once"), P.Failures, 1);
+		TestTrue(What + TEXT(": a refusal"), P.Error.Kind == EOWApiErrorKind::Refused);
+		TestTrue(What + TEXT(": the core's words, got ") + P.Error.Message, P.Error.Message.Contains(F.Says));
+	}
+	// A walk: since=kept, and the page's Kept.
+	{
+		auto Run = std::make_shared<FRun>();
+		Run->Fake->Fallback = Ok(R"({"cursor": "t.1", "has_more": false, "head": 42, "changes": [],
+			"kept": {"from": "newest", "why": "nothing_kept", "token": true}})");
+		Start(MakeWalk, ReadKey(), Run);
+		if (TestEqual(TEXT("a walk: one request"), static_cast<int32>(Run->Fake->Sent.size()), 1))
+			TestEqual(TEXT("a walk: since=kept"), Shown(Run->Fake->Sent[0]), FString(TEXT("/changes/?since=kept&limit=100|API-Key=ow_r_test")));
+		const FOWChangesPage& Page = Run->Probe->Page;
+		TestTrue(TEXT("a walk: bHasKept"), Page.bHasKept);
+		TestEqual(TEXT("a walk: Kept.From"), Page.Kept.From, FString(TEXT("newest")));
+		TestEqual(TEXT("a walk: Kept.Why"), Page.Kept.Why, FString(TEXT("nothing_kept")));
+		TestTrue(TEXT("a walk: Kept.bToken"), Page.Kept.bToken);
+	}
+	{
+		auto Run = std::make_shared<FRun>();
+		Run->Fake->Fallback = Ok(R"({"cursor": "9", "has_more": false, "head": 9, "changes": []})");
+		Start(&MakeChanges, ReadKey(), Run);
+		TestFalse(TEXT("any other read: no bHasKept"), Run->Probe->Page.bHasKept);
+	}
+	return true;
+}
+
 // -- what links to an element: its options and its page ---------------------------------------------------------------
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FOWClientNodesBacklinksTest, "OnlyWorlds.Client.Nodes.Backlinks", OWTestFlags)
@@ -1180,6 +1281,8 @@ bool FOWClientNodesPinsTest::RunTest(const FString& Parameters)
 		{ UOWClientChanges::StaticClass(), TEXT("ReadChanges"),
 			{ ConfigPin, { TEXT("Since"), PinString, nullptr, false }, { TEXT("After"), PinString, nullptr, false } }, { PagePin, ErrorPin } },
 		{ UOWClientChanges::StaticClass(), TEXT("ReadChangesHead"), { ConfigPin }, { PagePin, ErrorPin } },
+		{ UOWClientKeepPlace::StaticClass(), TEXT("KeepMyPlace"), { ConfigPin, { TEXT("Cursor"), PinString, nullptr, false } },
+			{ { TEXT("Move"), PinStruct, FOWKeptMove::StaticStruct(), false }, ErrorPin } },
 	};
 
 	auto Check = [this](const FString& What, const UEdGraphPin* Pin, const FPin& Want)

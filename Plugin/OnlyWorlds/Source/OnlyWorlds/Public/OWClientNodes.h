@@ -1,6 +1,6 @@
 #pragma once
 // The API client on Blueprints: one async node per call of the core's OWClient, each with OnSuccess and OnFailure.
-// The reads (Health, GetWorld, Me, Members, Get, List, ListAll, Backlinks, Changes, ChangesHead), the element writes (Create,
+// The reads (Health, GetWorld, Me, Members, Get, List, ListAll, Backlinks, Changes, ChangesHead), the kept place (KeepMyPlace), the element writes (Create,
 // Upsert, Patch, Delete, EditLinks, Bulk) and the proposed change (Propose, the two lists, AcceptProposal,
 // DeclineProposal, WithdrawProposal, and ReviewNewElement as two nodes, AcceptNewElement and DeclineNewElement). The core does the work: the credential rules, what a key may send at all
 // (refused here, nothing sent), the cursor walk, a write's body cleaned and its id minted, the server's error envelope.
@@ -323,6 +323,49 @@ struct ONLYWORLDS_API FOWChange
 	FString Reason;
 };
 
+/**
+ * Where a walk from the kept place started (FOWChangesPage::Kept, when bHasKept). The server keeps a key's place in the
+ * change feed for a session that keeps nothing itself: ReadChanges with Since "kept" reads from it, each page's Cursor
+ * goes back as the next Since as usual, and once a walk is taken in, KeepMyPlace moves the place to its last page's
+ * Cursor. The core's OWKept.
+ */
+USTRUCT(BlueprintType)
+struct ONLYWORLDS_API FOWKept
+{
+	GENERATED_BODY()
+
+	/** "kept": after the kept place. "walk": where the token sent as Since left off, or where its walk started if the view changed since. "newest": from the world's newest change, with Why saying why. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	FString From;
+
+	/** Said on each page that started at the newest change or found the view changed, "" on the others: "nothing_kept", "past_head", "role" or "view" (the key's role or view changed: beside these pages read the world as it stands). */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	FString Why;
+
+	/** True when the page's Cursor is a token, false on a read with After, whose cursor is ordinary and cannot move the place. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	bool bToken = false;
+};
+
+/** What KeepMyPlace answers: whether the kept place moved and where it stands. bMoved false is an answer, not an error: Why says which fact held. The core's OWKeptMove. */
+USTRUCT(BlueprintType)
+struct ONLYWORLDS_API FOWKeptMove
+{
+	GENERATED_BODY()
+
+	/** Whether the kept place moved to the cursor sent. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	bool bMoved = false;
+
+	/** "" when the place moved; else "nothing_past_kept", "overtaken", "walk_not_from_kept", "view_moved" (walk again), "key_revoked" or "past_head" (walk again). */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	FString Why;
+
+	/** The kept place now, as an ordinary cursor; "" when none is kept or the view changed since it was. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	FString KeptCursor;
+};
+
 /** A page of the change feed, or its tip (ReadChangesHead). World-settings edits are not in the feed: compare ReadWorld's updated_at. */
 USTRUCT(BlueprintType)
 struct ONLYWORLDS_API FOWChangesPage
@@ -353,6 +396,13 @@ struct ONLYWORLDS_API FOWChangesPage
 	/** Why the epoch last moved (role or view), or "". */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	FString EpochReason;
+
+	/** Only on a walk (a read from Since "kept", or from a token one of its pages gave): where this page started, in Kept. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	bool bHasKept = false;
+
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
+	FOWKept Kept;
 
 	/** On a tip read: the server answered 304 to the tag the client held. A node is its own client and holds no tag, so it is always false here. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
@@ -710,6 +760,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOWProposalPageAnswer, const FOWPro
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FOWPageAnswer, const TArray<FString>&, Elements, bool, bHasMore, const FString&, NextCursor, const FOWApiError&, Error);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOWElementsAnswer, const TArray<FString>&, Elements, const FOWApiError&, Error);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOWChangesAnswer, const FOWChangesPage&, Page, const FOWApiError&, Error);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOWKeptMoveAnswer, const FOWKeptMove&, Move, const FOWApiError&, Error);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOWBacklinksAnswer, const FOWBacklinks&, Page, const FOWApiError&, Error);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOWBulkAnswer, const FOWBulkResult&, Outcome, const FOWApiError&, Error);
 
@@ -867,7 +918,7 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "OnlyWorlds|Client")
 	FOWChangesAnswer OnFailure;
 
-	/** GET /changes/: one page of the world's feed, from Since (a page's Cursor; "" the beginning), at most the page size (1000), only the changes at or after After (an ISO 8601 time, "" for all). The core's Changes. */
+	/** GET /changes/: one page of the world's feed, from Since (a page's Cursor; "" the beginning; "kept" the place the server keeps for this key, each such page carrying Kept), at most the page size (1000), only the changes at or after After (an ISO 8601 time, "" for all). The core's Changes. */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client", meta = (BlueprintInternalUseOnly = "true"))
 	static UOWClientChanges* ReadChanges(const FOWClientConfig& Config, const FString& Since, const FString& After);
 
@@ -883,6 +934,29 @@ private:
 	bool bHead = false;
 	FString SinceCursor;
 	FString AfterTime;
+};
+
+/** The kept place: moved to a walk's last page once its changes are taken in. A world key's call: an account token (it keeps no place) and no key are refused. */
+UCLASS()
+class ONLYWORLDS_API UOWClientKeepPlace : public UOWClientNode
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(BlueprintAssignable, Category = "OnlyWorlds|Client")
+	FOWKeptMoveAnswer OnSuccess;
+
+	UPROPERTY(BlueprintAssignable, Category = "OnlyWorlds|Client")
+	FOWKeptMoveAnswer OnFailure;
+
+	/** POST /me/kept: move this key's kept place to Cursor, the Cursor of a walk's last page (a walk is ReadChanges from Since "kept"), as it was served: the next walk from "kept" starts after it. A read key is enough; a write key sends its PIN. An empty Cursor is refused, nothing sent. The core's KeepMyPlace. */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client", meta = (BlueprintInternalUseOnly = "true"))
+	static UOWClientKeepPlace* KeepMyPlace(const FOWClientConfig& Config, const FString& Cursor);
+
+	virtual void Activate() override;
+
+private:
+	FString CursorText;
 };
 
 /** What links to an element, one page. A world read: on a config with World (an account token or no key) it reads that world, as ListElements does. */
