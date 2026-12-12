@@ -18,6 +18,17 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Added
+
+- **A tools-list row can name the only worlds it opens: `OWToolOpen::worlds`**, read from the row's `open.worlds`, a
+  list of world ids in lower case. The Open with menu offers such a row only on those worlds and their elements, on a
+  member's menu and a public page alike; absent or `null`, it opens any world. A `worlds` that is not `null` or a
+  non-empty list of distinct world ids in lower case is refused by name, before the row's rung is read; an id with a
+  trailing newline is no id. `codegen/generate_tools.py` bakes the key when a row carries it (no row of the pinned
+  list does today, so `OWTools::All()` is unchanged). Parity with the TypeScript SDK 4.250.0, its test vector ported:
+  the shared openers fixture at 125 cases, the same bytes as the TypeScript SDK's, the Python package's and the Unity
+  SDK's.
+
 ### Documented
 
 - **`FOWFileRow::AddedByName` says what a reader who sees no usernames is served.** On onlyworlds.com a reader the

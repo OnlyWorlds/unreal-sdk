@@ -60,30 +60,32 @@ def row(t: dict[str, Any]) -> str:
     elif isinstance(o, dict):
         parts = [text(o.get(k), f"row {rid!r} open.{k}", True) for k in ("world", "element", "needs")]
         skips = o.get("element_skips")
-        if skips is not None:
-            # A list of words (open.element_skips), in the list's own order; absent or null bakes none.
-            if not (isinstance(skips, list) and all(isinstance(v, str) for v in skips)):
-                die(f"row {rid!r} open.element_skips is {skips!r}; this generator bakes a list of words or null")
-            parts.append("{" + ", ".join(json.dumps(v) for v in skips) + "}")
+        # A list of words (open.element_skips), in the list's own order; absent or null bakes none.
+        if skips is not None and not (isinstance(skips, list) and all(isinstance(v, str) for v in skips)):
+            die(f"row {rid!r} open.element_skips is {skips!r}; this generator bakes a list of words or null")
         types = o.get("element_types")
-        if types is not None:
-            # The type words the element door opens (open.element_types), in the list's own order; absent or null
-            # bakes none (every type), so a row without the key bakes as before.
-            if not (isinstance(types, list) and all(isinstance(v, str) for v in types)):
-                die(f"row {rid!r} open.element_types is {types!r}; this generator bakes a list of words or null")
-            if skips is None:
-                parts.append("{}")
-            parts.append("std::vector<std::string>{" + ", ".join(json.dumps(v) for v in types) + "}")
-        if "opens_public" in o:
-            # open.opens_public, baked only when the row carries it, so a row without the key bakes as before; the
-            # aggregate's earlier members are filled in first.
-            if not isinstance(o["opens_public"], bool):
-                die(f"row {rid!r} open.opens_public is {o['opens_public']!r}; true or false")
-            if skips is None and types is None:
-                parts.append("{}")
-            if types is None:
-                parts.append("std::nullopt")
-            parts.append("true" if o["opens_public"] else "false")
+        # The type words the element door opens (open.element_types), in the list's own order; absent or null bakes
+        # none (every type).
+        if types is not None and not (isinstance(types, list) and all(isinstance(v, str) for v in types)):
+            die(f"row {rid!r} open.element_types is {types!r}; this generator bakes a list of words or null")
+        if "opens_public" in o and not isinstance(o["opens_public"], bool):
+            die(f"row {rid!r} open.opens_public is {o['opens_public']!r}; true or false")
+        worlds = o.get("worlds")
+        # The only worlds the links open (open.worlds), in the list's own order; absent or null bakes none (any world).
+        if worlds is not None and not (isinstance(worlds, list) and all(isinstance(v, str) for v in worlds)):
+            die(f"row {rid!r} open.worlds is {worlds!r}; this generator bakes a list of world ids or null")
+        # The aggregate's members after needs, in its order, each written up to the last the row carries (an earlier
+        # one the row lacks as its default), so a row without the newer keys bakes as before.
+        tail = [
+            ("{" + ", ".join(json.dumps(v) for v in skips) + "}" if skips is not None else "{}", skips is not None),
+            ("std::vector<std::string>{" + ", ".join(json.dumps(v) for v in types) + "}" if types is not None
+             else "std::nullopt", types is not None),
+            ("true" if o.get("opens_public") is True else "false", "opens_public" in o),
+            ("std::vector<std::string>{" + ", ".join(json.dumps(v) for v in worlds) + "}" if worlds is not None
+             else "std::nullopt", worlds is not None),
+        ]
+        last = max((i for i, (_, carried) in enumerate(tail) if carried), default=-1)
+        parts += [baked for baked, _ in tail[: last + 1]]
         door = "OWToolOpen{" + ", ".join(parts) + "}"
     else:
         die(f"row {rid!r} open is {o!r}; an object or null")

@@ -630,6 +630,135 @@
      "opens_public": true
     }
    }
+  ],
+  "worlds": [
+   {
+    "id": "kite",
+    "name": "Kite",
+    "url": "https://kite.example",
+    "client": null,
+    "rung": "listed",
+    "open": {
+     "world": "https://kite.example/?world={world}",
+     "element": "https://kite.example/?world={world}&element={id}",
+     "needs": null,
+     "element_skips": [],
+     "element_types": null,
+     "worlds": [
+      "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+      "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e2b"
+     ]
+    }
+   }
+  ],
+  "worlds-null": [
+   {
+    "id": "kite",
+    "name": "Kite",
+    "url": "https://kite.example",
+    "client": null,
+    "rung": "listed",
+    "open": {
+     "world": "https://kite.example/?world={world}",
+     "element": "https://kite.example/?world={world}&element={id}",
+     "needs": null,
+     "element_skips": [],
+     "element_types": null,
+     "worlds": null
+    }
+   }
+  ],
+  "worlds-empty": [
+   {
+    "id": "kite",
+    "name": "Kite",
+    "url": "https://kite.example",
+    "client": null,
+    "rung": "listed",
+    "open": {
+     "world": "https://kite.example/?world={world}",
+     "element": "https://kite.example/?world={world}&element={id}",
+     "needs": null,
+     "element_skips": [],
+     "element_types": null,
+     "worlds": []
+    }
+   }
+  ],
+  "worlds-repeated": [
+   {
+    "id": "kite",
+    "name": "Kite",
+    "url": "https://kite.example",
+    "client": null,
+    "rung": "listed",
+    "open": {
+     "world": "https://kite.example/?world={world}",
+     "element": "https://kite.example/?world={world}&element={id}",
+     "needs": null,
+     "element_skips": [],
+     "element_types": null,
+     "worlds": [
+      "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+      "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+     ]
+    }
+   }
+  ],
+  "worlds-other-case": [
+   {
+    "id": "kite",
+    "name": "Kite",
+    "url": "https://kite.example",
+    "client": null,
+    "rung": "listed",
+    "open": {
+     "world": "https://kite.example/?world={world}",
+     "element": "https://kite.example/?world={world}&element={id}",
+     "needs": null,
+     "element_skips": [],
+     "element_types": null,
+     "worlds": [
+      "0199C3A1-7B2E-7C3D-8E4F-5A6B7C8D9E0F"
+     ]
+    }
+   }
+  ],
+  "worlds-not-an-id": [
+   {
+    "id": "kite",
+    "name": "Kite",
+    "url": "https://kite.example",
+    "client": null,
+    "rung": "listed",
+    "open": {
+     "world": "https://kite.example/?world={world}",
+     "element": "https://kite.example/?world={world}&element={id}",
+     "needs": null,
+     "element_skips": [],
+     "element_types": null,
+     "worlds": [
+      "sikelia"
+     ]
+    }
+   }
+  ],
+  "worlds-not-a-list": [
+   {
+    "id": "kite",
+    "name": "Kite",
+    "url": "https://kite.example",
+    "client": null,
+    "rung": "listed",
+    "open": {
+     "world": "https://kite.example/?world={world}",
+     "element": "https://kite.example/?world={world}&element={id}",
+     "needs": null,
+     "element_skips": [],
+     "element_types": null,
+     "worlds": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+    }
+   }
   ]
  },
  "cases": [
@@ -4519,6 +4648,337 @@
    "refuse": {
     "error": "type",
     "names": "opens_public",
+    "kind": "bad_value"
+   }
+  },
+  {
+   "name": "worlds-names-the-world",
+   "why": "a row whose open.worlds names this world is there",
+   "tools": "worlds",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    },
+    {
+     "id": "kite",
+     "name": "Kite",
+     "href": "https://kite.example/?world=0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "worlds-names-the-second-world",
+   "why": "any world of the list, not only the first",
+   "tools": "worlds",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e2b"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e2b",
+     "state": null
+    },
+    {
+     "id": "kite",
+     "name": "Kite",
+     "href": "https://kite.example/?world=0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e2b",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "worlds-leaves-out-another-world",
+   "why": "a row whose open.worlds does not name this world is not there: the tool cannot open it",
+   "tools": "worlds",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e3c"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e3c",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "worlds-element-on-a-named-world",
+   "why": "an element of a named world opens through the element door",
+   "tools": "worlds",
+   "kind": "element",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+    "type": "character",
+    "id": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/character/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    },
+    {
+     "id": "kite",
+     "name": "Kite",
+     "href": "https://kite.example/?world=0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f&element=0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "worlds-element-on-another-world",
+   "why": "an element of a world the list does not name is no door either",
+   "tools": "worlds",
+   "kind": "element",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e3c",
+    "type": "character",
+    "id": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e3c/character/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "worlds-on-the-public-page",
+   "why": "a public page offers the row on a named world as a live row (needs nothing)",
+   "tools": "worlds",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "public"
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    },
+    {
+     "id": "kite",
+     "name": "Kite",
+     "href": "https://kite.example/?world=0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "worlds-public-page-of-another-world",
+   "why": "and leaves it out on a public world the list does not name",
+   "tools": "worlds",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e3c"
+   },
+   "surface": {
+    "audience": "public"
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e3c",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "worlds-address-in-upper-case",
+   "why": "the address's world is read in either case, so an upper-case address of a named world finds the row",
+   "tools": "worlds",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199C3A1-7B2E-7C3D-8E4F-5A6B7C8D9E0F"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    },
+    {
+     "id": "kite",
+     "name": "Kite",
+     "href": "https://kite.example/?world=0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "worlds-null-opens-any",
+   "why": "open.worlds null reads as any world, as a row without the key does",
+   "tools": "worlds-null",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e3c"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e3c",
+     "state": null
+    },
+    {
+     "id": "kite",
+     "name": "Kite",
+     "href": "https://kite.example/?world=0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e3c",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "worlds-empty-list",
+   "why": "an empty open.worlds opens no world: a row that is not one (null for any world)",
+   "tools": "worlds-empty",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "refuse": {
+    "error": "type",
+    "names": "worlds",
+    "kind": "bad_value"
+   }
+  },
+  {
+   "name": "worlds-repeated-id",
+   "why": "a world named twice is a row that is not one",
+   "tools": "worlds-repeated",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "refuse": {
+    "error": "type",
+    "names": "worlds",
+    "kind": "bad_value"
+   }
+  },
+  {
+   "name": "worlds-id-in-another-case",
+   "why": "a world id is a UUID in lower case, as keel serves it",
+   "tools": "worlds-other-case",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "refuse": {
+    "error": "type",
+    "names": "worlds",
+    "kind": "bad_value"
+   }
+  },
+  {
+   "name": "worlds-not-an-id",
+   "why": "a slug is not a world's id",
+   "tools": "worlds-not-an-id",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "refuse": {
+    "error": "type",
+    "names": "worlds",
+    "kind": "bad_value"
+   }
+  },
+  {
+   "name": "worlds-not-a-list",
+   "why": "a single id, not in a list, is a row that is not one",
+   "tools": "worlds-not-a-list",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "refuse": {
+    "error": "type",
+    "names": "worlds",
     "kind": "bad_value"
    }
   }

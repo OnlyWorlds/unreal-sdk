@@ -168,6 +168,27 @@ std::string Words(const std::vector<std::string>& words) {
     return "[" + out + "]";
 }
 
+// A world's id as keel serves it, in open.worlds: a UUID in lower case, 36 characters exactly (the npm SDK's
+// /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, whose end is the string's end: no final newline).
+bool IsWorldId(const std::string& s) {
+    if (s.size() != 36) return false;
+    for (size_t k = 0; k < s.size(); ++k) {
+        const char c = s[k];
+        if (k == 8 || k == 13 || k == 18 || k == 23) {
+            if (c != '-') return false;
+        } else if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The tools list's refusal of a worlds that is not one: got is what the row holds, as written.
+OWOpenersResult WorldsMistake(const std::string& row, const std::string& got) {
+    return Mistake("tool " + row + ": open.worlds is null or a non-empty list of distinct world ids (UUIDs in lower "
+                   "case); got " + got);
+}
+
 bool IsTypeWord(const std::string& word) {
     for (const char* t : OWAddress::TypeWords)
         if (word == t) return true;
@@ -220,7 +241,19 @@ OWOpenersResult Rows(const std::vector<OWTool>& tools, bool element, const std::
         }
         if (!o.element && o.element_types)
             return Mistake("tool " + r.id + ": open.element_types names what an element door opens, and the row has none");
+        // A list of world ids, each once, or absent for any world; never an empty list. Checked before the rung, so a
+        // row that is not offered is still refused for it, as the npm SDK refuses it.
+        if (o.worlds) {
+            const std::vector<std::string>& ids = *o.worlds;
+            bool fits = !ids.empty();
+            for (size_t k = 0; fits && k < ids.size(); ++k)
+                fits = IsWorldId(ids[k]) && std::find(ids.begin(), ids.begin() + k, ids[k]) == ids.begin() + k;
+            if (!fits) return WorldsMistake(r.id, Words(ids));
+        }
         if (r.rung != Listed) continue;
+        // A tool that opens only the worlds it lists is no door on another world, nor on an element of one (the
+        // address's world is already in lowercase).
+        if (o.worlds && std::find(o.worlds->begin(), o.worlds->end(), world) == o.worlds->end()) continue;
         // The public is the signed-out reader: a visitor's device holds no world of this one's, so a row that needs the
         // device is not there; a row that needs an account is, and says so.
         const bool visitor = surface.audience == Public;
@@ -503,6 +536,21 @@ OWOpenersResult OpenersForJson(const OWJsonValue& tools, std::string_view kind, 
                     }
                 if (!words) return TypesMistake(tool.id, Show(*v));
                 door.element_types = std::move(types);
+            }
+            // A list of strings, absent or null for any world; which ids, and each once, is Rows' check.
+            if (const OWJsonValue* v = o->Find("worlds"); v && !v->IsNull()) {
+                std::vector<std::string> ids;
+                bool words = v->IsArray();
+                if (words)
+                    for (const OWJsonValue& listed : v->Items()) {
+                        if (!listed.IsString()) {
+                            words = false;
+                            break;
+                        }
+                        ids.push_back(listed.Text());
+                    }
+                if (!words) return WorldsMistake(tool.id, Show(*v));
+                door.worlds = std::move(ids);
             }
             tool.open = door;
         }

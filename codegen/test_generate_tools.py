@@ -65,5 +65,30 @@ class CheckTest(unittest.TestCase):
         self.assertIn("DRIFT", run.stderr)
 
 
+class RowTest(unittest.TestCase):
+    """A row's open.worlds is baked, so a repinned list that names worlds is not offered on every world."""
+
+    def row(self, **open_keys: object) -> str:
+        sys.path.insert(0, str(ROOT / "codegen"))
+        try:
+            import generate_tools
+        finally:
+            sys.path.pop(0)
+        door = {"world": "https://kite.example/{world}", "element": None, "needs": None, **open_keys}
+        return generate_tools.row({"id": "kite", "name": "Kite", "url": "https://kite.example", "client": None,
+                                   "rung": "listed", "open": door})
+
+    def test_worlds_is_baked_after_opens_public(self) -> None:
+        w = "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+        self.assertIn(f'std::nullopt, {{}}, std::nullopt, false, std::vector<std::string>{{"{w}"}}}}}},\n',
+                      self.row(worlds=[w]))
+        self.assertIn(f'"account", {{}}, std::nullopt, true, std::vector<std::string>{{"{w}"}}}}}},\n',
+                      self.row(worlds=[w], needs="account", opens_public=True))
+
+    def test_a_row_without_worlds_bakes_as_before(self) -> None:
+        self.assertTrue(self.row().endswith('std::nullopt, std::nullopt}},\n'))
+        self.assertTrue(self.row(worlds=None).endswith('std::nullopt, std::nullopt}},\n'))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -101,8 +101,8 @@ public:
 	 * The rows for an element of the world (by its id and its type), or for the world itself when ElementId is "". An
 	 * element's menu reads the element itself (ServedElement): a tool whose element door skips a mark it carries
 	 * (room, hidden, proposed, map space, a reading aid: the list's element_skips) is not there, nor is a tool whose
-	 * element door opens other types (the list's element_types: Tactical Tangle opens Characters), world door and all.
-	 * An element whose own id is held in upper case is one no address can name: true, with no rows (a surface still
+	 * element door opens other types (the list's element_types: Tactical Tangle opens Characters), world door and all,
+	 * nor a tool that opens only other worlds than this one (the list's worlds). An element whose own id is held in upper case is one no address can name: true, with no rows (a surface still
 	 * draws its mark), as the core answers it.
 	 */
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Open with")

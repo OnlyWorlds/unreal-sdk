@@ -17,7 +17,9 @@
 // reads it: MarksOf) is not there: its door cannot open it. A world door alone opens the world, so it stays. On an
 // element's menu, a row whose open.element_types is a list that does not hold the address's type word is not there
 // either, world door or not: the tool opens other kinds of element, so its world is not offered from this one (the
-// type is read from the address, so no element body is needed; a world's menu reads no element types). For the
+// type is read from the address, so no element body is needed; a world's menu reads no element types). A row whose
+// open.worlds is a list that does not hold the address's world (read in lowercase) is not there, on a world's menu or
+// an element's: the tool opens only the worlds it lists. For the
 // public audience (the signed-out reader) a row whose needs is "device" is not there, since a visitor's device holds no
 // world of this one's, and a row whose needs is "account" is there and says it needs one, unless its open.opens_public
 // is true: its links open a public world with nothing signed in, so on a public page it needs nothing and reads as a
@@ -41,8 +43,9 @@
 // asked of an address with no element, an unknown key on the address, the surface or the options, a missing or unknown
 // audience, a surface value of the wrong type, an element given for a world's menu or naming another element than the
 // address, a tools row that is not one (a needs, an element_skips or an element_types word outside the list's format,
-// an empty or repeating element_types, skips or element_types on a row with no element door, or an opens_public that
-// is not true or false or is true beside a needs other than "account", included). An element whose own id is held in
+// an empty or repeating element_types, skips or element_types on a row with no element door, an opens_public that
+// is not true or false or is true beside a needs other than "account", or a worlds that is not null or a non-empty
+// list of distinct world ids in lower case, included). An element whose own id is held in
 // upper case, the address's lowercase id otherwise its own, is no refusal: no address can name it, so the answer is ok
 // with no rows, given only after every other check (a surface draws its mark with an empty menu).
 
@@ -68,6 +71,9 @@ namespace OnlyWorlds {
 // door, and never an empty list. opens_public is true when the links open a public world for someone not signed in,
 // though needs is "account" for a private one: a public page offers the row live instead of "Needs an account", and
 // anywhere else the row reads as needs says. False when absent, and on a list older than the key; only beside "account".
+// worlds is the only worlds the links open, as world ids (UUIDs in lower case, each once), for a tool that carries a
+// few worlds of its own: a menu offers the row only on those worlds and their elements. Absent (the list's null, or a
+// list older than the key) when it opens any world; never an empty list.
 struct OWToolOpen {
     std::optional<std::string> world;
     std::optional<std::string> element;
@@ -75,6 +81,7 @@ struct OWToolOpen {
     std::vector<std::string> element_skips = {};
     std::optional<std::vector<std::string>> element_types = std::nullopt;
     bool opens_public = false;
+    std::optional<std::vector<std::string>> worlds = std::nullopt;
 };
 
 // The keys of one tools list row that OpenersFor reads; the list's other keys are not kept.

@@ -521,10 +521,11 @@ bool FOWOpenersAddressTest::RunTest(const FString& Parameters)
 		}
 		if (ExecutionInfo.GetErrorTotal() > ErrorsBefore) ++Failed;
 	}
-	// The fixture at 111 cases (its two id-case cases carry the element as served, so neither is carried; the held-upper
-	// one now wants no rows where it wanted a refusal, which moves only its not-carried reason).
-	TestEqual(TEXT("111 cases"), static_cast<int32>(Cases->Items().size()), 111);
-	TestEqual(TEXT("the row cases carried"), RowCases, 50);
+	// The fixture at 125 cases (its two id-case cases carry the element as served, so neither is carried; the held-upper
+	// one now wants no rows where it wanted a refusal, which moves only its not-carried reason; of its fourteen worlds
+	// cases the nine with rows are carried, the baked list naming no worlds, and the five refusals of a tools row not).
+	TestEqual(TEXT("125 cases"), static_cast<int32>(Cases->Items().size()), 125);
+	TestEqual(TEXT("the row cases carried"), RowCases, 59);
 	TestEqual(TEXT("the address refusals carried"), Refusals, 6);
 	TestEqual(TEXT("cases failed"), Failed, 0);
 	AddInfo(FString::Printf(TEXT("openers fixture: %d row cases and %d address refusals through the Blueprint path; not carried (%d): %s"),

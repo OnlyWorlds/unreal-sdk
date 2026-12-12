@@ -21,11 +21,12 @@ using owtest::P;
 
 namespace {
 
-// The npm SDK's test/fixtures/openers.fixture.json at 111 cases (4.161.0; the Python package 0.122.0 holds the same
-// bytes): its id-case cases, an element held in upper case under a lowercase address (no rows: no address can name
-// it) and a lowercase element under an upper-case address (the rows).
-const char* const FixtureSha256 = "8af6f6daded20444184303a66c73ce72b76a5aa111f639ffc4a9e9072fb07c74";
-const size_t CaseCount = 111;
+// The npm SDK's test/fixtures/openers.fixture.json at 125 cases (4.250.0, 794cf41; the Python package's copy at
+// 6e21418 and the Unity SDK's hold the same bytes): its id-case cases, an element held in upper case under a lowercase
+// address (no rows: no address can name it) and a lowercase element under an upper-case address (the rows); its
+// worlds cases, a row offered only on the worlds its open.worlds lists.
+const char* const FixtureSha256 = "df0e062ea79b2039a42116f3694995e9fc47f58fe405fd7844c3bd88f8622ccc";
+const size_t CaseCount = 125;
 
 const std::string World = "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f";
 const std::string Element = "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a";
@@ -966,4 +967,57 @@ OW_TEST(openers_a_held_upper_element_is_refused_for_a_bad_tools_row_behind_a_goo
     OWOpenersResult j = OWOpeners::OpenersForJson(tools.value, OWOpeners::Element, address.value, surface.value, &opts);
     t.Ok(!j.ok && j.message.find("open.needs") != std::string::npos,
          "the JSON door, a good row then a bad one, a held-upper element: refused for the bad row ('" + j.message + "')");
+}
+
+// -- worlds beside the fixture ------------------------------------------------------------------------------------------
+
+// A row built in code with worlds gives the rows the JSON door gives for the same row, on a listed world and on
+// another; an id that is not one is refused through either door, a world id with a final newline included (a pattern
+// whose end matches before a final newline would let it through), and an upper-case id the address would match.
+OW_TEST(openers_worlds_a_row_built_in_code_gives_the_json_doors_rows_and_an_id_with_a_final_newline_is_refused) {
+    const std::string other = "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e3c";
+    auto kite = [](std::optional<std::vector<std::string>> worlds) {
+        OWTool x = Kite(std::nullopt);
+        x.open->worlds = std::move(worlds);
+        return x;
+    };
+    auto at = [](const std::string& w) {
+        OWAddressParts p;
+        p.form = OWAddress::Human;
+        p.world = w;
+        return p;
+    };
+    auto json = [&](const std::string& worlds, const std::string& w) {
+        OWJsonParseResult tools = OWJson::Parse(
+            "[{\"id\": \"kite\", \"name\": \"Kite\", \"url\": \"https://kite.example\", \"client\": \"kite\", \"rung\": "
+            "\"listed\", \"open\": {\"world\": \"https://kite.example/{world}\", \"element\": "
+            "\"https://kite.example/{world}/{id}\", \"needs\": null, \"worlds\": " + worlds + "}}]");
+        OWJsonParseResult address = OWJson::Parse("{\"form\": \"human\", \"world\": \"" + w + "\"}");
+        OWJsonParseResult surface = OWJson::Parse("{\"audience\": \"member\", \"signed_in\": true}");
+        return OWOpeners::OpenersForJson(tools.value, OWOpeners::World, address.value, surface.value);
+    };
+    const std::vector<std::string> listed{World};
+    for (const std::string& w : {World, other}) {
+        OWOpenersResult typed = OWOpeners::OpenersFor({kite(listed)}, OWOpeners::World, at(w), Member(true));
+        OWOpenersResult j = json("[\"" + World + "\"]", w);
+        t.Ok(typed.ok && j.ok, w + ": both read (" + typed.message + j.message + ")");
+        t.Eq(Ids(typed).size(), size_t(w == World ? 2 : 1), w + ": Kite only on the world it lists");
+        t.Ok(Ids(typed) == Ids(j), w + ": the same rows through either door");
+    }
+    OWOpenersResult any = OWOpeners::OpenersFor({kite(std::nullopt)}, OWOpeners::World, at(other), Member(true));
+    t.Eq(Ids(any).size(), size_t(2), "no worlds: Kite on any world");
+    std::string upper = World;
+    for (char& c : upper)
+        if (c >= 'a' && c <= 'f') c = char(c - 'a' + 'A');
+    for (const std::string& bad : {World + "\n", upper, World + " ", std::string(World, 0, 35)}) {
+        OWOpenersResult typed = OWOpeners::OpenersFor({kite(std::vector<std::string>{bad})}, OWOpeners::World, at(World),
+                                                      Member(true));
+        t.Ok(!typed.ok && typed.reason.empty() && typed.message.find("tool kite: open.worlds") != std::string::npos,
+             OWJson::Quote(bad) + ", built in code: refused (" + typed.message + ")");
+        OWOpenersResult j = json("[" + OWJson::Quote(bad) + "]", World);
+        t.Ok(!j.ok && j.reason.empty() && j.message.find("tool kite: open.worlds") != std::string::npos,
+             OWJson::Quote(bad) + ", through JSON: refused (" + j.message + ")");
+    }
+    OWOpenersResult empty = OWOpeners::OpenersFor({kite(std::vector<std::string>{})}, OWOpeners::World, at(World), Member(true));
+    t.Ok(!empty.ok && empty.message.find("tool kite: open.worlds") != std::string::npos, "an empty list: refused");
 }
