@@ -150,6 +150,19 @@ extern OW_API const char* const WorldKey;  // "x_calendar": the World's key that
 // or null): the world's only calendar, or none when it holds several. A tool may keep its person's own pick over this.
 OW_API std::optional<OWWorldCalendar> SpeakingCalendar(const OWJsonValue& world, const std::vector<OWJsonValue>& elements);
 
+// The calendar a person chose among a world's elements (the TypeScript SDK's resolveCalendar with a string or null
+// id): WorldCalendars' entry whose element id is `activeId`, the first of that id; none (bare numbers) for no id
+// (std::nullopt, an explicit "no calendar") or an empty one, an id no element with a calendar has (only an element
+// whose id is a string can match, as JavaScript's === compares), or an element whose calendar does not read.
+OW_API std::optional<OWWorldCalendar> ResolveCalendar(const std::vector<OWJsonValue>& elements,
+                                                      const std::optional<std::string>& activeId);
+
+// When no calendar was ever chosen (resolveCalendar with no id): with `fallbackToOnly` and exactly one calendar in the
+// world, that one; with several nothing is guessed; without the flag, none. SpeakingCalendar is what the world itself
+// names; a tool keeps its person's own pick over it, and this is that pick's reading.
+OW_API std::optional<OWWorldCalendar> ResolveCalendarNeverChosen(const std::vector<OWJsonValue>& elements,
+                                                                 bool fallbackToOnly = false);
+
 // Euclidean floor division and its modulo (b > 0).
 OW_API int64_t FloorDiv(int64_t a, int64_t b);
 OW_API int64_t FloorMod(int64_t a, int64_t b);

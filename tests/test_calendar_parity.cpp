@@ -458,3 +458,56 @@ OW_TEST(calendar_parity_format_year_label) {
 OW_TEST(calendar_parity_format_mid_label) {
     Replay(t, "formatMidLabel", LabelRecords(2, "FormatMidLabel", &OWCalendar::FormatMidLabel), 4773);
 }
+
+// -- choosing a calendar -----------------------------------------------------------------------------------------------
+
+OW_TEST(calendar_parity_resolve_calendar) {
+    const OWJsonValue* sets = Vectors().Find("element_sets");
+    const OWJsonValue* rows = Vectors().Find("resolve");
+    t.Ok(sets && rows && rows->IsArray(), "the element sets and the resolve rows");
+    if (!sets || !rows) return;
+    std::vector<Record> records;
+    for (const OWJsonValue& row : rows->Items()) {
+        std::string set = Str(row.Find("set"));
+        const OWJsonValue* list = sets->Find(set);
+        std::vector<OWJsonValue> elements = list ? list->Items() : std::vector<OWJsonValue>();
+        const OWJsonValue* active = row.Find("active");
+        const OWJsonValue* options = row.Find("options");
+        const OWJsonValue* flag = options ? options->Find("fallbackToOnly") : nullptr;
+        // JavaScript's truthiness of the option's value.
+        bool fallback = flag && !flag->IsNull() &&
+                        (flag->IsBool() ? flag->AsBool() : flag->IsNumber() ? flag->AsDouble() != 0 : flag->IsString() ? !flag->Text().empty() : true);
+        std::optional<OWJsonValue> chosen = active ? std::optional<OWJsonValue>(*active) : std::nullopt;
+        records.push_back({set, "resolve(active " + Show(active) + ", options " + Show(options) + ")", *row.Find("answer"),
+                           [elements, chosen, fallback] {
+                               std::optional<OWWorldCalendar> c;
+                               if (!chosen) c = OWCalendar::ResolveCalendarNeverChosen(elements, fallback);
+                               else if (chosen->IsString()) c = OWCalendar::ResolveCalendar(elements, chosen->Text());
+                               else c = OWCalendar::ResolveCalendar(elements, std::nullopt);
+                               if (!c) return OWJsonValue::Null();
+                               OWJsonValue o = OWJsonValue::Object();
+                               o.Set("id", Text(c->id));
+                               o.Set("name", Text(c->name));
+                               return o;
+                           },
+                           row});
+    }
+    Replay(t, "resolveCalendar", records, 784,
+           {{"no-options-object",
+             "ResolveCalendarNeverChosen takes fallbackToOnly as a bool, so a misspelt option is a compile error, never a "
+             "run-time refusal; npm's TypeError on an unknown key has no call here to replay",
+             196, true,
+             [](const Record& r) {
+                 const OWJsonValue* o = r.input.Find("options");
+                 if (!o) return false;
+                 for (const std::string& k : o->Keys())
+                     if (k != "fallbackToOnly") return true;
+                 return false;
+             }},
+            {"a-number-for-an-id", "ResolveCalendar takes the chosen id as a string; npm's number id (5, 0) has no call here",
+             84, true, [](const Record& r) { const OWJsonValue* a = r.input.Find("active"); return a && a->IsNumber(); }},
+            {"an-id-is-text",
+             "OWWorldCalendar::id is a string, and WorldCalendars gives an element whose id is the number 5 the id \"\" "
+             "where npm hands the number back",
+             2, false, [](const Record& r) { const OWJsonValue* id = r.want.Find("id"); return id && id->IsNumber(); }}});
+}

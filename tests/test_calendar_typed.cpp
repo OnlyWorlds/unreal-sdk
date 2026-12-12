@@ -375,3 +375,29 @@ OW_TEST(calendar_labels_past_the_exact_range_are_the_plain_step) {
     t.Eq(OWCalendar::FormatYearLabel(leap, 3), std::string("3"), "its leap day's year label too");
     t.Eq(OWCalendar::FormatYearLabel(Two(), INT64_MAX), std::to_string(INT64_MAX), "a step past 2^53 - 1");
 }
+
+// -- choosing a calendar (Godot test_resolve_never_chosen_is_its_own_value; Unity OWCalendarLens.ResolveCalendar) --
+
+OW_TEST(calendar_resolve_never_chosen_is_apart_from_a_choice_of_none) {
+    std::vector<OWJsonValue> one = J(R"([{"id":"c1","name":"Imperial","atlas_calendar":{"version":1,"grain":"day"}}])").Items();
+    std::vector<OWJsonValue> two = J(R"([{"id":"c1","name":"Imperial","atlas_calendar":{"version":1,"grain":"day"}},)"
+                                     R"({"id":"c2","name":"","atlas_calendar":"{\"version\":1,\"grain\":\"year\"}"},)"
+                                     R"({"id":"c3","name":"Broken","atlas_calendar":{"version":9,"grain":"day"}},)"
+                                     R"({"id":5,"name":"Numbered","atlas_calendar":{"version":1,"grain":"day"}},)"
+                                     R"({"id":"","name":"Blank","atlas_calendar":{"version":1,"grain":"day"}}])").Items();
+    t.Ok(!OWCalendar::ResolveCalendarNeverChosen(one).has_value(), "never chosen, no fallback");
+    std::optional<OWWorldCalendar> only = OWCalendar::ResolveCalendarNeverChosen(one, true);
+    t.Eq(only ? only->id : std::string("none"), std::string("c1"), "never chosen: the only one");
+    t.Ok(!OWCalendar::ResolveCalendarNeverChosen(two, true).has_value(), "never chosen among several: none guessed");
+    t.Ok(!OWCalendar::ResolveCalendar(one, std::nullopt).has_value(), "a choice of none stays none");
+    t.Ok(!OWCalendar::ResolveCalendar(two, std::string()).has_value(), "an empty id is none, even beside an element whose id is empty");
+    std::optional<OWWorldCalendar> c1 = OWCalendar::ResolveCalendar(one, std::string("c1"));
+    t.Eq(c1 ? c1->calendar.grain : std::string("none"), std::string("day"), "the calendar read");
+    std::optional<OWWorldCalendar> c2 = OWCalendar::ResolveCalendar(two, std::string("c2"));
+    t.Eq(c2 ? c2->name + " " + c2->calendar.grain : std::string("none"), std::string("(unnamed calendar) year"),
+         "a calendar held as a JSON string, its element unnamed");
+    t.Ok(!OWCalendar::ResolveCalendar(two, std::string("C1")).has_value(), "the id in another letter case: none");
+    t.Ok(!OWCalendar::ResolveCalendar(two, std::string("c3")).has_value(), "a calendar that does not read: none");
+    t.Ok(!OWCalendar::ResolveCalendar(two, std::string("5")).has_value(), "a number id is not its text");
+    t.Ok(!OWCalendar::ResolveCalendar(two, std::string("c9")).has_value(), "an id no element has: none");
+}

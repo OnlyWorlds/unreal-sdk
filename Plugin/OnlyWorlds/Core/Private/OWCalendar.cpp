@@ -532,23 +532,47 @@ std::vector<OWWorldCalendar> WorldCalendars(const std::vector<OWJsonValue>& elem
 
 const char* const WorldKey = "x_calendar";
 
-std::optional<OWWorldCalendar> SpeakingCalendar(const OWJsonValue& world, const std::vector<OWJsonValue>& elements) {
-    const OWJsonValue* named = Prop(&world, WorldKey);
-    if (Nullish(named)) {
-        std::vector<OWWorldCalendar> all = WorldCalendars(elements);
-        if (all.size() == 1) return std::move(all[0]);
-        return std::nullopt;
-    }
-    if (!named->IsString()) return std::nullopt;
-    // Only an element whose id is that string, as written: WorldCalendars gives a non-string id as "".
+namespace {
+
+// The calendar of the first element whose id is `id` as written and whose calendar reads: only an element whose id is a
+// string can match (WorldCalendars gives a non-string id as "").
+std::optional<OWWorldCalendar> CalendarOfId(const std::vector<OWJsonValue>& elements, const std::string& id) {
     std::vector<OWJsonValue> holding;
     for (const OWJsonValue& el : elements) {
-        const OWJsonValue* id = Prop(&el, "id");
-        if (IsString(id) && id->Text() == named->Text()) holding.push_back(el);
+        const OWJsonValue* own = Prop(&el, "id");
+        if (IsString(own) && own->Text() == id) holding.push_back(el);
     }
     std::vector<OWWorldCalendar> found = WorldCalendars(holding);
     if (found.empty()) return std::nullopt;
     return std::move(found[0]);
+}
+
+// The world's only calendar, or none when it holds several (or none).
+std::optional<OWWorldCalendar> OnlyCalendar(const std::vector<OWJsonValue>& elements) {
+    std::vector<OWWorldCalendar> all = WorldCalendars(elements);
+    if (all.size() == 1) return std::move(all[0]);
+    return std::nullopt;
+}
+
+}  // namespace
+
+std::optional<OWWorldCalendar> SpeakingCalendar(const OWJsonValue& world, const std::vector<OWJsonValue>& elements) {
+    const OWJsonValue* named = Prop(&world, WorldKey);
+    if (Nullish(named)) return OnlyCalendar(elements);
+    if (!named->IsString()) return std::nullopt;
+    return CalendarOfId(elements, named->Text());
+}
+
+std::optional<OWWorldCalendar> ResolveCalendar(const std::vector<OWJsonValue>& elements,
+                                               const std::optional<std::string>& activeId) {
+    // `!activeId`: null and "" choose none.
+    if (!activeId || activeId->empty()) return std::nullopt;
+    return CalendarOfId(elements, *activeId);
+}
+
+std::optional<OWWorldCalendar> ResolveCalendarNeverChosen(const std::vector<OWJsonValue>& elements, bool fallbackToOnly) {
+    if (!fallbackToOnly) return std::nullopt;
+    return OnlyCalendar(elements);
 }
 
 // -- arithmetic ---------------------------------------------------------------------------------------------------

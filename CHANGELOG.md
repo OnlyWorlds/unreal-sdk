@@ -53,6 +53,14 @@ the detail a maintainer needs; the history before this file is in the git log.
   calendar, or a date past the exact range, prints the bare step. Parity with the TypeScript SDK 4.220.1 on the same
   vectors: 4,773 steps, each label read, an era word that is falsy as JavaScript reads it (an abbrev of `""`, `0` or
   `false`) left out as the TypeScript SDK leaves it.
+- **The calendar a person chose: `OWCalendar::ResolveCalendar` and `OWCalendar::ResolveCalendarNeverChosen`.**
+  `ResolveCalendar(elements, id)` gives the calendar on the element of that id, or none for no id (`std::nullopt`,
+  a choice of none), an id no element with a calendar has (an element whose id is not a string never matches), or a
+  calendar that does not read: bare numbers, never another calendar in its place. `ResolveCalendarNeverChosen`, for a
+  person who never chose, gives the world's only calendar when asked to fall back to it. `SpeakingCalendar` is what
+  the world names; these are the person's own pick, which a tool may keep over it. Parity with the TypeScript SDK
+  4.220.1 on the same vectors: 784 resolutions over seven element lists, the 280 whose options object or number id
+  no call here takes counted apart, and two where a number id reads as `""`.
 
 ## [0.23.0] - 2026-12-12
 

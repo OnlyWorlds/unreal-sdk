@@ -1497,6 +1497,8 @@
   "OnlyWorlds::OWCalendar::ReadConfig": {},
   "OnlyWorlds::OWCalendar::ReadValue": {},
   "OnlyWorlds::OWCalendar::RenderTemplate": {},
+  "OnlyWorlds::OWCalendar::ResolveCalendar": {},
+  "OnlyWorlds::OWCalendar::ResolveCalendarNeverChosen": {},
   "OnlyWorlds::OWCalendar::SpeakingCalendar": {},
   "OnlyWorlds::OWCalendar::Supertype": {},
   "OnlyWorlds::OWCalendar::ValidateValue": {},
