@@ -167,10 +167,11 @@ A cleared field goes as an explicit null, the read's `left_out_seal` goes with i
 read is kept), and nothing is sent when nothing changed. A route no typed call makes yet is
 `client.Request(method, path, options, done)`, on the client's own key, PIN and world rules.
 
-**What a Character knows.** `client.Draught(id, policy, done)` reads, in one request, what one Character knows as the
-world records it (her element, the Events she was in, the Narratives she knows, what names her), so a game can let an
-NPC speak from that alone: `OWDraughtPolicy` picks the sections (`components`), a time horizon (`as_of`) and the compact
-shape (`compact`).
+**What a Character knows.** The `ReadDraught` node (in C++, `client.Draught(id, policy, done)`) reads, in one request,
+what one Character knows as the world records it (her element, the Events she was in, the Narratives she knows, what
+names her), so a game can let an NPC speak from that alone: its policy (`FOWDraughtPolicy` on the node,
+`OWDraughtPolicy` in C++) picks the sections (`Components`, `components`), a time horizon (`AsOf`, `as_of`) and the
+compact shape (`bCompact`, `compact`).
 
 **The world's own settings.** The `PatchWorld` node (in C++, `client.PatchWorld(partial, done)`) changes only the keys
 it is given, so a simulation can move the world's current time or keep its own settings on the world as `x_` keys; a
