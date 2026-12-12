@@ -18,6 +18,23 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Added
+
+- **A typed date read back to a step: `OWCalendar::ParseDate`, and a calendar checked for the person who builds it:
+  `OWCalendar::ValidateValue`.** `ParseDate(calendar, "12 Frostwane 454 AE", now)` answers an `OWCalendarParse`: a
+  step, or an error in the TypeScript SDK's words. A bare whole number is always the raw step; otherwise the
+  calendar's own words are matched without regard to case (its eras, intercalary days, months and weekday names), a
+  date with no year reads in the year of `now` (an error with no `now`, never a guess), and a weekday beside a whole
+  date must be that date's own. `ValidateValue` lists, in the TypeScript SDK's order and words, what is wrong with a
+  raw `atlas_calendar` object (eras that overlap, a week with too few day names, a size bound passed), where
+  `ReadValue` only refuses one; a calendar as read is checked as `ValidateValue(cal.raw)`. `AbsYearForEraYear` is
+  `DisplayYear`'s inverse. Parity with the TypeScript SDK 4.220.1 and the Unity and Godot SDKs: their shared calendar
+  vectors (`tests/data/calendar_parity.json`: 19,857 parses, 250 era years, 162 validations) and 400 seeded calendars
+  with a week (`tests/data/weekday-parse.json`, 4,000 answers), the same bytes as both SDKs' copies, replayed whole.
+  Where this SDK answers otherwise the tests name it: an abbrev that is not a string is no word to match (the
+  TypeScript SDK throws there), a number past 2^53 reads exactly and one past a 64-bit integer is unrecognized, and a
+  final capital sigma lowers to σ.
+
 ## [0.23.0] - 2026-12-12
 
 A minor release because it adds public API: the server can keep a key's place in the change feed, read by `Changes`

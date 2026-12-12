@@ -101,6 +101,13 @@ struct OWWorldCalendar {
     OWCalendarConfig calendar;
 };
 
+// What OWCalendar::ParseDate answers: a step, or an error in the TypeScript SDK's words.
+struct OWCalendarParse {
+    std::optional<int64_t> step;
+    std::string error;  // empty when a step was read
+    bool IsError() const { return !step.has_value(); }
+};
+
 namespace OWCalendar {
 
 extern OW_API const char* const Field;      // "atlas_calendar": the field a reader finds a calendar by
@@ -167,6 +174,47 @@ OW_API std::string RenderTemplate(std::string_view tmpl, const OWCalendarTokens&
 
 // The name an era prints as ({era}): its abbrev, else its name.
 OW_API std::string EraLabel(const OWCalendarEra& era);
+
+// -- reading a typed date (the TypeScript SDK's parseDate, absYearForEraYear and validateCalendarConfig) ------------
+
+// The year index of `year` as era `era` (its index in OWCalendarConfig::eras) counts it, the inverse of DisplayYear: a
+// restart false era's year is the year index; an up era counts from the year its start falls in, from its year_base;
+// a down era counts back from the year holding the step before its pivot. Era -1 (or an index past the list): the
+// year itself.
+OW_API int64_t AbsYearForEraYear(const OWCalendarConfig& cal, int era, int64_t year);
+
+// A written date read to a step. A bare whole number ("-454") is always the raw step. Otherwise the words are the
+// calendar's, matched without regard to case (JavaScript's toLowerCase), commas and points read as spaces, the word
+// "year" dropped: an era (its name or a string abbrev, the longest first), then an intercalary day (the longest
+// first), else a month (in the calendar's order), then a weekday name (only on a calendar that prints one); what is
+// left must be whole numbers: a day and a year beside a month (the one that fits the month is the day, day first on a
+// tie), a year beside an intercalary day, else a year. A date with no year reads in the year of `now`, and with no now
+// is an error, never a guess. A year with no era named reads in the era holding `now`, else the latest-started era
+// not closed, else the latest-started; a date that falls outside that era reads as a year index, unless an era was
+// named and the year index lands in another era ("not a date in ..."). A weekday beside a whole date must be that
+// date's own. A partial date is the first step of its period. FormatStep(ParseDate(FormatStep(n))) is FormatStep(n);
+// the step itself is not promised back under a lossy format.
+//
+// Where this differs from the TypeScript SDK: a number past a 64-bit integer is "unrecognized" (the SDK reads it as a
+// rounded double), and one between 2^53 and 2^63 is exact; an abbrev that is not a string is no word to match (the SDK
+// throws on one); a final capital sigma lowers to σ, not ς.
+OW_API OWCalendarParse ParseDate(const OWCalendarConfig& cal, std::string_view input,
+                                 std::optional<int64_t> now = std::nullopt);
+// With no calendar only a bare step reads.
+OW_API OWCalendarParse ParseDate(const std::optional<OWCalendarConfig>& cal, std::string_view input,
+                                 std::optional<int64_t> now = std::nullopt);
+
+// What a calendar builder says is wrong with a raw `atlas_calendar` object: every message, in the TypeScript SDK's
+// order and words (validateCalendarConfig), empty when nothing is. Loud where ReadConfig is quiet: a value the reader
+// takes may still have problems here (eras that overlap, a week with too few day names, version-2 keys on version 1),
+// and the messages are for a person. The value is read as JavaScript reads it: an absent key prints "undefined" and a
+// null one "null", a value prints as String() does, a string's or a list's length is read as one, a string in place of
+// a list is its characters, mixed values compare as JavaScript's < does, and the eras are ordered for the overlap check
+// as V8's sort orders them. A JSON string is a string here, not a calendar: parse it first. A calendar as read is
+// checked through its value: ValidateValue(cal.raw). Where the SDK throws (a null value, eras or intercalary an
+// object, a number or true, a null entry), this answers: a null value or entry reads as one with no keys, and "eras
+// must be a list" or "intercalary must be a list" stands where the loop over it would start.
+OW_API std::vector<std::string> ValidateValue(const OWJsonValue& value);
 
 }  // namespace OWCalendar
 }  // namespace OnlyWorlds

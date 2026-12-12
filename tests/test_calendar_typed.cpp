@@ -1,0 +1,230 @@
+// OWCalendar's second half by hand: what the parity vectors (test_calendar_parity.cpp) cannot carry. The answers' shapes,
+// a missing calendar, numbers past JavaScript's, the lowercasing, the size bounds a builder is told of, and the
+// TypeScript SDK's own weekday tests on its Kirrowmoss and Harptos calendars (test/calendar-kernel.test.mjs, 4.220.1).
+// Each is ported from the Godot SDK's tests/test_calendar_labels.gd and tests/test_calendar_weekday.gd, and the Unity
+// SDK's Tests/Editor/OWCalendarParityTests.cs, which pin the same answers.
+
+#include "ow_test.h"
+
+#include "OWCalendar.h"
+#include "OWJson.h"
+
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+using namespace OnlyWorlds;
+
+namespace {
+
+OWJsonValue J(const std::string& text) {
+    OWJsonParseResult r = OWJson::Parse(text);
+    return r.ok ? r.value : OWJsonValue();
+}
+
+OWCalendarConfig Cal(const std::string& json) {
+    std::optional<OWCalendarConfig> c = OWCalendar::ReadValue(J(json));
+    return c ? *c : OWCalendarConfig();
+}
+
+// Frost and Thaw, ten days each, After Gate from step 0.
+OWCalendarConfig Two() {
+    return Cal(R"({"version":1,"grain":"day","bundles":{"months":{"names":["Frost","Thaw"],"lengths":[10,10]}},)"
+               R"("eras":[{"name":"After Gate","abbrev":"AG","start":0}]})");
+}
+
+std::string Answer(const OWCalendarParse& r) {
+    return r.IsError() ? "error: " + r.error : "step " + std::to_string(*r.step);
+}
+std::string Step(int64_t n) { return "step " + std::to_string(n); }
+std::string Error(const std::string& e) { return "error: " + e; }
+
+std::vector<std::string> V(std::initializer_list<const char*> items) { return std::vector<std::string>(items.begin(), items.end()); }
+
+std::string Joined(const std::vector<std::string>& v) {
+    std::string s;
+    for (const std::string& x : v) s += "[" + x + "]";
+    return s;
+}
+
+const char* const Kirrowmoss = R"({"version":1,"grain":"day","eras":[{"name":"Kingsreckoning","abbrev":"KR","start":-131400,"end":-3600,"restart":true,"closed":true},{"name":"Occupation Count","abbrev":"OC","start":-3600,"restart":true,"closed":true},{"name":"Freehold Tally","abbrev":"FT","start":0,"restart":true}],"bundles":{"months":{"names":["Sowmarch","Thistlewane","Greening","Suncrest","Longhay","Ashfall","Rootdeep","Frostwake","Bellmoot","Hearthtide","Graytide","Coldmark"],"lengths":[30,28,32,30,31,29,30,28,32,30,29,31]},"week":{"length":6,"names":["Ondel","Tresk","Mireth","Aldun","Volk","Hearth"],"mode":"free"}},"format":"{day} {month}, Year {year} {era}"})";
+const char* const Harptos = R"({"version":1,"grain":"day","eras":[{"name":"Dalereckoning","abbrev":"DR","start":0,"restart":true,"year_base":0}],"bundles":{"months":{"names":["Hammer","Alturiak","Ches","Tarsakh","Mirtul","Kythorn","Flamerule","Eleasis","Eleint","Marpenoth","Uktar","Nightal"],"lengths":[30,30,30,30,30,30,30,30,30,30,30,30]},"week":{"length":10,"names":["1st","2nd","3rd","4th","5th","6th","7th","8th","9th","10th"],"mode":"nested"}},"intercalary":[{"name":"Midwinter","after_month":1},{"name":"Greengrass","after_month":3},{"name":"Midsummer","after_month":7},{"name":"Shieldmeet","after_month":7,"every_years":4},{"name":"Highharvestide","after_month":9},{"name":"Feast of the Moon","after_month":11}],"format":"{day} {month}, {year} {era}","format_intercalary":"{intercalary}, {year} {era}"})";
+
+std::string WithFormat(const std::string& json, const std::string& format) {
+    OWJsonValue v = J(json);
+    v.Set("format", OWJsonValue::String(format));
+    return OWJson::Stringify(v);
+}
+
+}  // namespace
+
+// -- parsing (Godot test_calendar_labels.gd test_parse_answers_shape, test_a_null_calendar_reads_bare_numbers,
+// test_numbers_past_javascripts, test_an_abbrev_not_a_string, test_the_lowercasing_godot_does_not_reproduce; Unity
+// OWCalendarParityTests KnownDifference_ParseDate_*) ------------------------------------------------------------------
+
+OW_TEST(calendar_parse_answers_shape) {
+    OWCalendarConfig cal = Two();
+    OWCalendarParse ok = OWCalendar::ParseDate(cal, "3 Thaw 2 AG");
+    t.Ok(!ok.IsError(), "a date");
+    t.Eq(Answer(ok), Step(32), "3 Thaw of year 2");
+    t.Ok(ok.error.empty(), "no error beside a step");
+    OWCalendarParse bad = OWCalendar::ParseDate(cal, "3 Thaw zzz");
+    t.Eq(Answer(bad), Error("unrecognized: \"zzz\""), "an error: npm's words, the word as normalized");
+    t.Ok(bad.IsError() && !bad.step, "an error holds no step");
+    t.Eq(Answer(OWCalendar::ParseDate(cal, "Frost 3", 25)), Step(22), "now 25: year 1, Frost 3");
+    t.Eq(Answer(OWCalendar::ParseDate(cal, "Frost 3")), Error("add a year (the world clock has no now set)"), "no now");
+    t.Eq(Answer(OWCalendar::ParseDate(cal, "   ")), Error("empty date"), "white space alone");
+}
+
+OW_TEST(calendar_parse_with_no_calendar_reads_a_bare_step) {
+    std::optional<OWCalendarConfig> none;
+    t.Eq(Answer(OWCalendar::ParseDate(none, " -12 ")), Step(-12), "a bare step");
+    t.Eq(Answer(OWCalendar::ParseDate(none, "5 AE")), Error("no calendar: only a bare step reads"), "words");
+    t.Eq(Answer(OWCalendar::ParseDate(none, "")), Error("empty date"), "nothing");
+    t.Eq(Answer(OWCalendar::ParseDate(std::optional<OWCalendarConfig>(Two()), "3 Thaw 2 AG")), Step(32), "a calendar held");
+}
+
+OW_TEST(calendar_parse_numbers_past_javascripts) {
+    // npm's parseInt reads into a double ("9007199254740993" is step 9007199254740992 there); a step is an int64 here.
+    OWCalendarConfig cal = Two();
+    t.Eq(Answer(OWCalendar::ParseDate(cal, "9007199254740993")), Step(9007199254740993LL), "past 2^53, exact");
+    t.Eq(Answer(OWCalendar::ParseDate(cal, "9223372036854775807")), Step(INT64_MAX), "the largest int64");
+    t.Eq(Answer(OWCalendar::ParseDate(cal, "-9223372036854775808")), Step(INT64_MIN), "the smallest int64");
+    t.Eq(Answer(OWCalendar::ParseDate(cal, "9223372036854775808")), Error("unrecognized: \"9223372036854775808\""),
+         "past an int64 there is no step");
+    t.Eq(Answer(OWCalendar::ParseDate(cal, "-000000000000000000000012")), Step(-12), "leading zeros are no size");
+    t.Eq(Answer(OWCalendar::ParseDate(cal, "Frost 99999999999999999999")), Error("unrecognized: \"99999999999999999999\""),
+         "beside a word");
+}
+
+OW_TEST(calendar_parse_an_abbrev_not_a_string) {
+    // npm's parseDate throws a TypeError here (it lowercases the abbrev); here it is no word to match.
+    OWCalendarConfig five = Cal(R"({"version":1,"grain":"year","eras":[{"name":"Fifth","abbrev":5,"start":0}]})");
+    t.Eq(Answer(OWCalendar::ParseDate(five, "3 5")), Error("expected a year"), "two numbers, no era word");
+    t.Eq(Answer(OWCalendar::ParseDate(five, "Year 3 Fifth")), Step(2), "the name still reads");
+    OWCalendarConfig lists = Cal(R"({"version":1,"grain":"year","eras":[{"name":"More","abbrev":["a","b"],"start":0}]})");
+    t.Eq(Answer(OWCalendar::ParseDate(lists, "1 a,b")), Error("unrecognized: \"a\""), "a list's printed words are no era");
+}
+
+OW_TEST(calendar_parse_the_lowercasing_this_sdk_does_not_reproduce) {
+    // JavaScript lowers a final capital sigma to ς (it reads the next character); here to σ everywhere, as in the Godot
+    // and Unity SDKs. npm answers "σασ 5" unrecognized and "5 σας" step 4 (Node 22); here the other way round.
+    OWCalendarConfig cal = Cal(R"({"version":1,"grain":"year","eras":[{"name":"ΣΑΣ","start":0}]})");
+    t.Eq(Answer(OWCalendar::ParseDate(cal, "σασ 5")), Step(4), "the name lowers to σασ here");
+    t.Eq(Answer(OWCalendar::ParseDate(cal, "5 σας")), Error("unrecognized: \"σας\""), "a typed final sigma is not σ");
+    t.Eq(Answer(OWCalendar::ParseDate(cal, "ΣΑΣ 5")), Step(4), "the name as written reads in both");
+}
+
+OW_TEST(calendar_parse_lowercases_as_javascript_does) {
+    // toLowerCase, not case folding: İ is i and a combining dot above, ſ stays ſ, a Cherokee capital lowers to its small
+    // letter (folding goes the other way), ẞ is ß.
+    OWCalendarConfig cal = Cal(R"({"version":1,"grain":"year","eras":[{"name":"İSTAN","start":0},{"name":"ſun","start":100},)"
+                               R"({"name":"Ꭰ","start":200},{"name":"GROẞ","start":300}]})");
+    t.Eq(Answer(OWCalendar::ParseDate(cal, "i\xCC\x87stan 1")), Step(0), "İ lowers to i and U+0307");
+    t.Eq(Answer(OWCalendar::ParseDate(cal, "istan 1")), Error("unrecognized: \"istan\""), "not to a bare i");
+    t.Eq(Answer(OWCalendar::ParseDate(cal, "sun 1")), Error("unrecognized: \"sun\""), "ſ is not s");
+    t.Eq(Answer(OWCalendar::ParseDate(cal, "\xEA\xAD\xB0 1")), Step(200), "Ꭰ (U+13A0) and ꭰ (U+AB70) read alike");
+    t.Eq(Answer(OWCalendar::ParseDate(Two(), "3 Ꭰ")), Error("unrecognized: \"\xEA\xAD\xB0\""), "Ꭰ lowers to ꭰ, never the other way");
+    t.Eq(Answer(OWCalendar::ParseDate(cal, "groß 1")), Step(300), "ẞ lowers to ß");
+}
+
+// -- a weekday in a written date (Godot test_calendar_weekday.gd, the TypeScript SDK's own four tests) ----------------
+
+OW_TEST(calendar_parse_a_weekday_beside_a_whole_date) {
+    OWCalendarConfig k = Cal(Kirrowmoss);
+    std::optional<std::string> own = OWCalendar::WeekdayForStep(k, 7603);
+    t.Eq(own.value_or(""), std::string("Tresk"), "the date's own weekday");
+    for (const std::string& s : {std::string("Tresk, 14 Thistlewane, Year 22 FT"), std::string("Tresk 14 Thistlewane Year 22 FT"),
+                                 std::string("14 Thistlewane, TRESK. Year 22 FT")})
+        t.Eq(Answer(OWCalendar::ParseDate(k, s)), Step(7603), s);
+    t.Eq(Answer(OWCalendar::ParseDate(k, "Ondel, 14 Thistlewane, Year 22 FT")), Error("that date falls on Tresk, not Ondel"),
+         "another weekday, refused naming both");
+    t.Eq(Answer(OWCalendar::ParseDate(k, "Tresk, Thistlewane 14", 7900)), Step(7603), "in the now's year");
+    t.Eq(Answer(OWCalendar::ParseDate(k, "Volk, Thistlewane 14", 7900)), Error("that date falls on Tresk, not Volk"),
+         "in the now's year, refused");
+    t.Eq(Answer(OWCalendar::ParseDate(k, "Tresk, Thistlewane 14")), Error("add a year (the world clock has no now set)"),
+         "the date's own refusal first");
+}
+
+OW_TEST(calendar_parse_a_weekday_names_no_date_alone) {
+    OWCalendarConfig k = Cal(Kirrowmoss);
+    t.Ok(OWCalendar::ParseDate(k, "Tresk").IsError(), "a weekday alone");
+    t.Ok(OWCalendar::ParseDate(k, "Tresk FT").IsError(), "a weekday and an era");
+    // Harptos' week is nested in the months: Shieldmeet, between them, has no weekday.
+    OWCalendarConfig h = Cal(Harptos);
+    t.Ok(!OWCalendar::ParseDate(h, "Shieldmeet 1372").IsError(), "Shieldmeet reads");
+    t.Eq(Answer(OWCalendar::ParseDate(h, "1st, Shieldmeet 1372")), Error("that date has no weekday, not 1st"), "no weekday");
+    t.Eq(Answer(OWCalendar::ParseDate(h, "3rd, 3 Hammer 1372")), Answer(OWCalendar::ParseDate(h, "3 Hammer 1372")), "its own");
+    t.Eq(Answer(OWCalendar::ParseDate(h, "3rd Hammer 1372")), Error("that date falls on 1st, not 3rd"), "the 1st, not the 3rd");
+}
+
+OW_TEST(calendar_parse_weekday_names_are_tried_last_and_never_as_numbers) {
+    const std::string months = R"("months":{"names":["Frost","Thaw"],"lengths":[10,10]})";
+    OWCalendarConfig shared = Cal(R"({"version":1,"grain":"day","bundles":{)" + months + R"(,"week":{"length":2,"names":["Frost","Sunday"]}}})");
+    t.Eq(Answer(OWCalendar::ParseDate(shared, "3 Frost 4")), Step(4 * 20 + 2), "a month's and a weekday's word: the month");
+    OWCalendarConfig numeric = Cal(R"({"version":1,"grain":"day","bundles":{)" + months + R"(,"week":{"length":2,"names":["1","2"]}}})");
+    t.Eq(Answer(OWCalendar::ParseDate(numeric, "1 Frost 4")), Step(4 * 20), "a name that reads as a number is never tried");
+    for (const char* names : {R"(["Moonday"])", R"(["Moonday","Sunday","Starday"])"}) {
+        OWCalendarConfig ragged = Cal(R"({"version":1,"grain":"day","bundles":{)" + months + R"(,"week":{"length":2,"names":)" + names + "}}}");
+        t.Eq(Answer(OWCalendar::ParseDate(ragged, "Moonday, 1 Frost 4")), Error("unrecognized: \"moonday\""), names);
+    }
+}
+
+OW_TEST(calendar_parse_a_template_with_the_weekday_parses_back_every_step_of_three_years) {
+    size_t bad = 0;
+    for (const char* format : {"{weekday}, {day} {month}, Year {year} {era}", "{weekday} {day} {month} {year} {era}",
+                               "{day} {month} {year} {era}, {weekday}"}) {
+        OWCalendarConfig cal = Cal(WithFormat(Kirrowmoss, format));
+        for (int64_t n = 7200; n < 7200 + 3 * 360; ++n) {
+            OWCalendarParse p = OWCalendar::ParseDate(cal, OWCalendar::FormatStep(cal, n));
+            if (p.IsError() || *p.step != n) {
+                if (++bad <= 3) t.Fail(std::string(format) + " at " + std::to_string(n) + ": " + Answer(p));
+            }
+        }
+    }
+    t.Eq(bad, size_t(0), "every step parses back");
+}
+
+// -- validating (Godot test_validate_*; Unity KnownDifference_Validate_OfNoConfig) ------------------------------------
+
+OW_TEST(calendar_validate_reads_a_calendar_the_reader_takes) {
+    // The builder is loud where the reader is quiet: a value ReadConfig takes can still have problems.
+    const std::string raw = R"({"version":1,"grain":"day","bundles":{"months":{"names":["A"],"lengths":[5]},"week":{"length":3,"names":["x"]}},)"
+                            R"("eras":[{"name":"Old","start":0,"end":10},{"name":"New","start":5}]})";
+    std::optional<OWCalendarConfig> cal = OWCalendar::ReadConfig(J(raw));
+    t.Ok(cal.has_value(), "a calendar");
+    t.Eq(Joined(OWCalendar::ValidateValue(J(raw))),
+         Joined(V({"Give the week as many day names as its length", "Eras \"Old\" and \"New\" overlap"})), "two problems");
+    if (cal) t.Eq(Joined(OWCalendar::ValidateValue(cal->raw)), Joined(OWCalendar::ValidateValue(J(raw))), "the read calendar's raw value");
+    t.Eq(Joined(OWCalendar::ValidateValue(OWJsonValue::Null())), Joined(V({"Unsupported calendar version: undefined", "Grain is required"})),
+         "null (npm throws): a value with no keys");
+    t.Eq(Joined(OWCalendar::ValidateValue(J(R"({"version":1,"grain":"   "})"))), Joined(V({"Grain is required"})), "a grain of white space");
+    t.Eq(Joined(OWCalendar::ValidateValue(J(R"({"version":1,"grain":"year","eras":[{"name":"S","start":10,"end":5,"direction":"Up"}]})"))),
+         std::string(), "a direction neither up nor down is checked as neither");
+    t.Eq(Joined(OWCalendar::ValidateValue(OWJsonValue::String(raw))),
+         Joined(V({"Unsupported calendar version: undefined", "Grain is required"})), "a JSON string is a string here");
+}
+
+OW_TEST(calendar_validate_names_the_size_bound_past_its_line_and_not_at_it) {
+    auto eras_of = [](int n) {
+        std::string eras;
+        for (int i = 0; i < n; ++i)
+            eras += std::string(i ? "," : "") + R"({"name":"E)" + std::to_string(i) + R"(","start":)" + std::to_string(i * 10) +
+                    R"(,"end":)" + std::to_string(i * 10 + 5) + "}";
+        return J(R"({"version":1,"grain":"year","eras":[)" + eras + "]}");
+    };
+    auto year_of = [](const std::string& lengths, const std::string& names) {
+        return J(R"({"version":1,"grain":"day","bundles":{"months":{"names":)" + names + R"(,"lengths":)" + lengths + "}}}");
+    };
+    t.Eq(Joined(OWCalendar::ValidateValue(eras_of(256))), std::string(), "256 eras: at the line");
+    t.Eq(Joined(OWCalendar::ValidateValue(eras_of(257))), Joined(V({"A calendar holds at most 256 eras"})), "257 eras: past it");
+    t.Eq(Joined(OWCalendar::ValidateValue(year_of("[9007199254740991]", R"(["M0"])"))), std::string(), "a year of 2^53 - 1 steps");
+    t.Eq(Joined(OWCalendar::ValidateValue(year_of("[9007199254740991,1]", R"(["M0","M1"])"))),
+         Joined(V({"A year holds at most 2^53 - 1 steps"})), "a year one step longer");
+    // With no months a year is year.steps, held to the same line (npm 4.212.2).
+    t.Eq(Joined(OWCalendar::ValidateValue(J(R"({"version":2,"grain":"day","bundles":{"year":{"steps":9007199254740992}}})"))),
+         Joined(V({"A year holds at most 2^53 - 1 steps"})), "year.steps of 2^53: past the line");
+    t.Eq(Joined(OWCalendar::ValidateValue(J(R"({"version":2,"grain":"day","bundles":{"year":{"steps":9007199254740991}}})"))),
+         std::string(), "year.steps of 2^53 - 1: at it");
+}

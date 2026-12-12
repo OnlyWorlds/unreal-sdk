@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <functional>
+#include <memory>
 
 // A port of the TypeScript SDK's calendar kernel (@onlyworlds/sdk src/calendar/calendar.ts and index.ts, 4.102.4),
 // which the profile names as its reference. Where a line mirrors one of its rules, the comment says which.
@@ -760,6 +762,756 @@ std::string RenderTemplate(std::string_view tmpl, const OWCalendarTokens& values
     while (lo < hi && (JsSpace(b[lo]) || Sep(b[lo]))) ++lo;
     while (hi > lo && (JsSpace(b[hi - 1]) || Sep(b[hi - 1]))) --hi;
     return OWUnicode::Encode(std::u32string_view(b).substr(lo, hi - lo));
+}
+
+// -- reading a typed date (index.ts parseDate, absYearForEraYear) ---------------------------------------------------
+
+namespace {
+
+// Two's-complement arithmetic for the year sums a typed year feeds (a 64-bit year far past any calendar's): the Godot
+// and Unity SDKs' integers wrap there, and a signed overflow is no answer in C++.
+int64_t AddWrap(int64_t a, int64_t b) { return static_cast<int64_t>(static_cast<uint64_t>(a) + static_cast<uint64_t>(b)); }
+int64_t SubWrap(int64_t a, int64_t b) { return static_cast<int64_t>(static_cast<uint64_t>(a) - static_cast<uint64_t>(b)); }
+
+// JavaScript's toLowerCase, from the core's case folding (Unicode 15.1): the two agree but on the code points below
+// (measured against Node 22's toLowerCase over every code point, which differs further only on letters newer than the
+// core's tables). A lowercase letter that folds to another lowercase form, and a Cherokee small letter (which folds to
+// its capital), are left as they are; a Cherokee capital lowers to its small letter; U+0130 is i and U+0307. Final
+// sigma, the one rule that reads a neighbour, is not reproduced (nor in the Godot and Unity SDKs).
+bool LowerKeeps(char32_t c) {
+    switch (c) {
+        case 0x00B5: case 0x017F: case 0x0345: case 0x03C2: case 0x03D0: case 0x03D1: case 0x03D5: case 0x03D6:
+        case 0x03F0: case 0x03F1: case 0x03F5: case 0x1E9B: case 0x1FBE: case 0x1FD3: case 0x1FE3: case 0xFB05:
+            return true;
+        default:
+            return (c >= 0x1C80 && c <= 0x1C88) || (c >= 0x13F8 && c <= 0x13FD) || (c >= 0xAB70 && c <= 0xABBF);
+    }
+}
+
+void AppendLower(std::u32string& out, char32_t c) {
+    if (c == 0x0130) {
+        out.push_back(U'i');
+        out.push_back(0x0307);
+    } else if (c >= 0x13A0 && c <= 0x13EF) {
+        out.push_back(0xAB70 + (c - 0x13A0));
+    } else if (c >= 0x13F0 && c <= 0x13F5) {
+        out.push_back(0x13F8 + (c - 0x13F0));
+    } else {
+        out.push_back(LowerKeeps(c) ? c : OWUnicode::SimpleFold(c));
+    }
+}
+
+// String.prototype.trim: JavaScript's white space off both ends.
+std::string JsTrim(std::string_view s) {
+    std::u32string cps = OWUnicode::Decode(s);
+    size_t lo = 0, hi = cps.size();
+    while (lo < hi && JsSpace(cps[lo])) ++lo;
+    while (hi > lo && JsSpace(cps[hi - 1])) --hi;
+    return OWUnicode::Encode(std::u32string_view(cps).substr(lo, hi - lo));
+}
+
+// index.ts normalize: lowercased, commas and points to spaces, white space runs to one space, trimmed, then a space on
+// each side (so a name is matched only as a whole run of words).
+std::string Normalize(std::string_view s) {
+    std::u32string lower;
+    for (char32_t c : OWUnicode::Decode(s)) AppendLower(lower, c);
+    std::u32string out = U" ";
+    bool gap = false;
+    for (char32_t c : lower) {
+        if (c == U',' || c == U'.' || JsSpace(c)) {
+            gap = out.size() > 1;
+            continue;
+        }
+        if (gap) out.push_back(U' ');
+        gap = false;
+        out.push_back(c);
+    }
+    out.push_back(U' ');
+    return OWUnicode::Encode(out);
+}
+
+// A string's JavaScript length: UTF-16 code units, a character above U+FFFF two.
+size_t Utf16Length(std::string_view s) {
+    size_t n = 0;
+    for (char32_t c : OWUnicode::Decode(s)) n += c > 0xFFFF ? 2 : 1;
+    return n;
+}
+
+// /^-?\d+$/ with no u flag: an optional minus and ASCII digits, nothing else.
+bool IsBareInt(std::string_view s) {
+    size_t i = !s.empty() && s[0] == '-' ? 1 : 0;
+    if (i == s.size()) return false;
+    for (; i < s.size(); ++i)
+        if (s[i] < '0' || s[i] > '9') return false;
+    return true;
+}
+
+// Such a run as an int64, or none past it (the SDK reads it as a double).
+std::optional<int64_t> ParseInt(std::string_view s) {
+    bool negative = !s.empty() && s[0] == '-';
+    std::string_view digits = negative ? s.substr(1) : s;
+    size_t first = digits.find_first_not_of('0');
+    if (first == std::string_view::npos) return 0;
+    digits = digits.substr(first);
+    uint64_t n = 0;
+    const uint64_t limit = negative ? 9223372036854775808ULL : 9223372036854775807ULL;
+    for (char c : digits) {
+        uint64_t d = static_cast<uint64_t>(c - '0');
+        if (n > (limit - d) / 10) return std::nullopt;
+        n = n * 10 + d;
+    }
+    if (negative) return n == 9223372036854775808ULL ? INT64_MIN : -static_cast<int64_t>(n);
+    return static_cast<int64_t>(n);
+}
+
+// `rest` with the first match of `name`'s normalized form put out as one space, or none when it is not there. Both are
+// normalized UTF-8 opening and closing on a space, so a byte match falls on whole words.
+std::optional<std::string> Eat(const std::string& rest, std::string_view name) {
+    std::string needle = Normalize(name);
+    size_t at = rest.find(needle);
+    if (at == std::string::npos) return std::nullopt;
+    return rest.substr(0, at) + " " + rest.substr(at + needle.size());
+}
+
+// The era's own entry in the value it was read from, or nullptr for a calendar made in code.
+const OWJsonValue* RawEra(const OWCalendarConfig& cal, size_t i) {
+    const OWJsonValue* eras = Prop(&cal.raw, "eras");
+    if (!IsArray(eras) || eras->Size() != cal.eras.size()) return nullptr;
+    return &eras->Items()[i];
+}
+
+// How many steps into year `y` the intercalary day `target` falls (when given), else day `day` of month `month`; -1
+// when that year has no such day. PositionOf's walk, the other way.
+int64_t OffsetInYear(const OWCalendarConfig& cal, int64_t y, int64_t month, int64_t day, std::optional<size_t> target) {
+    int64_t pos = 0;
+    for (size_t after = 0; after <= cal.month_lengths.size(); ++after) {
+        if (after > 0) {
+            int64_t days = cal.month_lengths[after - 1];
+            if (!target && static_cast<int64_t>(after) == month) return day >= 1 && day <= days ? pos + day - 1 : -1;
+            pos += days;
+        }
+        for (size_t i = 0; i < cal.intercalary.size(); ++i) {
+            const OWCalendarIntercalary& ic = cal.intercalary[i];
+            if (ic.after_month != static_cast<int64_t>(after) || !IntercalaryInYear(cal, ic, y)) continue;
+            if (target && *target == i) return pos;
+            ++pos;
+        }
+    }
+    return -1;
+}
+
+struct DateAt {
+    std::optional<int64_t> month;
+    int64_t day = 1;
+    std::optional<size_t> intercalary;
+};
+
+OWCalendarParse Ok(int64_t step) { return {step, std::string()}; }
+OWCalendarParse Err(std::string message) { return {std::nullopt, std::move(message)}; }
+
+// The step of `at` in year index `y`, or an error: no month and no intercalary day is the year's first step.
+OWCalendarParse ResolveInYear(const OWCalendarConfig& cal, int64_t y, const DateAt& at) {
+    int64_t start = YearStartStep(cal, y);
+    if (!at.month && !at.intercalary) return Ok(start);
+    int64_t offset = OffsetInYear(cal, y, at.month.value_or(0), at.day, at.intercalary);
+    if (offset < 0) {
+        if (at.intercalary) return Err(cal.intercalary[*at.intercalary].name + " does not occur in that year");
+        return Err("that day does not exist in that month");
+    }
+    return Ok(AddWrap(start, offset));
+}
+
+// The era a year with no era named reads in: the era holding `now`, else the latest-started of the eras not closed,
+// else of them all; on a tie the first listed (the SDK's sort is stable).
+int DefaultEra(const OWCalendarConfig& cal, std::optional<int64_t> now) {
+    if (cal.eras.empty()) return -1;
+    if (now) {
+        int holder = EraForStep(cal, *now);
+        if (holder >= 0) return holder;
+    }
+    bool any_open = false;
+    for (const OWCalendarEra& e : cal.eras) any_open = any_open || !e.closed;
+    int best = -1;
+    for (size_t i = 0; i < cal.eras.size(); ++i) {
+        if (any_open && cal.eras[i].closed) continue;
+        if (best < 0 || cal.eras[i].start > cal.eras[static_cast<size_t>(best)].start) best = static_cast<int>(i);
+    }
+    return best;
+}
+
+// `r` as it is, unless `weekday` (the name read beside the date) is not its step's own: then the refusal naming both,
+// or naming none for a day outside the week. An error stays as it is.
+OWCalendarParse Checked(const OWCalendarConfig& cal, OWCalendarParse r, const std::optional<std::string>& weekday) {
+    if (!weekday || r.IsError()) return r;
+    std::optional<std::string> own = WeekdayForStep(cal, *r.step);
+    if (own == weekday) return r;
+    if (!own) return Err("that date has no weekday, not " + *weekday);
+    return Err("that date falls on " + *own + ", not " + *weekday);
+}
+
+struct Candidate {
+    std::string name;
+    size_t index;  // the era's, the day's or the weekday's
+    size_t units;  // its JavaScript length
+};
+
+// Longer first by JavaScript's length, then in list order.
+void LongestFirst(std::vector<Candidate>& c) {
+    std::stable_sort(c.begin(), c.end(), [](const Candidate& a, const Candidate& b) { return a.units > b.units; });
+}
+
+OWCalendarParse Parse(const OWCalendarConfig* cal, std::string_view input, std::optional<int64_t> now) {
+    std::string raw = JsTrim(input);
+    if (raw.empty()) return Err("empty date");
+    // A bare number is the raw stored step, always.
+    if (IsBareInt(raw)) {
+        std::optional<int64_t> bare = ParseInt(raw);
+        return bare ? Ok(*bare) : Err("unrecognized: \"" + raw + "\"");
+    }
+    if (!cal) return Err("no calendar: only a bare step reads");
+
+    // " year " dropped, every non-overlapping run, left to right.
+    std::string rest = Normalize(raw);
+    for (size_t at = rest.find(" year "); at != std::string::npos; at = rest.find(" year ", at + 1))
+        rest.replace(at, 6, " ");
+
+    // Names are eaten before numbers are read: a name may hold digits ("2 Yule").
+    int era = -1;
+    std::vector<Candidate> eras;
+    for (size_t i = 0; i < cal->eras.size(); ++i) {
+        const OWCalendarEra& e = cal->eras[i];
+        eras.push_back({e.name, i, Utf16Length(e.name)});
+        // Only an abbrev written as a string is a word (the SDK throws on any other).
+        const OWJsonValue* re = RawEra(*cal, i);
+        const OWJsonValue* a = re ? Prop(re, "abbrev") : nullptr;
+        std::optional<std::string> word = re ? (IsString(a) ? std::optional<std::string>(a->Text()) : std::nullopt) : e.abbrev;
+        if (word && !word->empty()) eras.push_back({*word, i, Utf16Length(*word)});
+    }
+    LongestFirst(eras);
+    for (const Candidate& c : eras)
+        if (std::optional<std::string> eaten = Eat(rest, c.name)) {
+            rest = std::move(*eaten);
+            era = static_cast<int>(c.index);
+            break;
+        }
+    std::optional<size_t> inter;
+    std::vector<Candidate> days;
+    for (size_t i = 0; i < cal->intercalary.size(); ++i)
+        days.push_back({cal->intercalary[i].name, i, Utf16Length(cal->intercalary[i].name)});
+    LongestFirst(days);
+    for (const Candidate& c : days)
+        if (std::optional<std::string> eaten = Eat(rest, c.name)) {
+            rest = std::move(*eaten);
+            inter = c.index;
+            break;
+        }
+    std::optional<int64_t> month;
+    if (!inter && cal->has_months)
+        for (size_t m = 0; m < cal->month_names.size(); ++m)
+            if (std::optional<std::string> eaten = Eat(rest, cal->month_names[m])) {
+                rest = std::move(*eaten);
+                month = static_cast<int64_t>(m) + 1;
+                break;
+            }
+    // A weekday name last, longest first, and only from a calendar that prints one (as many names as the week's
+    // length): a word that is a month's and a weekday's reads as the month, and a name that reads as a number is never
+    // tried. It names no date alone; the date must be whole without it, and a weekday that is not that date's own is
+    // refused (Checked), never guessed past. The SDK's parseDate since 4.220.1.
+    std::optional<std::string> weekday;
+    if (cal->has_week && cal->week_length >= 1 && static_cast<int64_t>(cal->week_names.size()) == cal->week_length) {
+        std::vector<Candidate> names;
+        for (size_t i = 0; i < cal->week_names.size(); ++i) {
+            std::string bare = JsTrim(Normalize(cal->week_names[i]));
+            if (!bare.empty() && !IsBareInt(bare)) names.push_back({cal->week_names[i], i, Utf16Length(cal->week_names[i])});
+        }
+        LongestFirst(names);
+        for (const Candidate& c : names)
+            if (std::optional<std::string> eaten = Eat(rest, c.name)) {
+                rest = std::move(*eaten);
+                weekday = c.name;
+                break;
+            }
+    }
+
+    // What is left must be whole numbers.
+    std::vector<int64_t> numbers;
+    std::string left = JsTrim(rest);
+    for (size_t i = 0; i < left.size();) {
+        size_t j = left.find(' ', i);
+        if (j == std::string::npos) j = left.size();
+        if (j > i) {
+            std::string_view p(left.data() + i, j - i);
+            std::optional<int64_t> n = IsBareInt(p) ? ParseInt(p) : std::nullopt;
+            if (!n) return Err("unrecognized: \"" + std::string(p) + "\"");
+            numbers.push_back(*n);
+        }
+        i = j + 1;
+    }
+
+    // With a month, a day and a year (the day the one that fits the month, day first on a tie); with an intercalary day,
+    // a year; else a year.
+    std::optional<int64_t> day, year;
+    if (month) {
+        int64_t days_in = cal->month_lengths[static_cast<size_t>(*month - 1)];
+        if (numbers.size() == 2) {
+            int64_t a = numbers[0], b = numbers[1];
+            if (a >= 1 && a <= days_in) {
+                day = a;
+                year = b;
+            } else if (b >= 1 && b <= days_in) {
+                day = b;
+                year = a;
+            } else {
+                return Err("no day in " + cal->month_names[static_cast<size_t>(*month - 1)] + " matches " + std::to_string(a) +
+                           "/" + std::to_string(b));
+            }
+        } else if (numbers.size() == 1) {
+            if (numbers[0] >= 1 && numbers[0] <= days_in) day = numbers[0];
+            else year = numbers[0];
+        } else if (!numbers.empty()) {
+            return Err("too many numbers");
+        }
+    } else if (inter) {
+        if (numbers.size() > 1) return Err("too many numbers");
+        if (numbers.size() == 1) year = numbers[0];
+    } else {
+        if (numbers.size() != 1) return Err("expected a year");
+        year = numbers[0];
+    }
+    DateAt at{month, day.value_or(1), inter};
+    if (!year) {
+        if (!now) return Err("add a year (the world clock has no now set)");
+        return Checked(*cal, ResolveInYear(*cal, AbsoluteYear(*cal, *now), at), weekday);
+    }
+    int target = era >= 0 ? era : DefaultEra(*cal, now);
+    if (target < 0) return Checked(*cal, ResolveInYear(*cal, *year, at), weekday);
+    // The era's reading first; a step outside the era's own range (a format may print a year index under a literal
+    // era word) falls back to the year index, so FormatStep(ParseDate(FormatStep(n))) holds.
+    OWCalendarParse via_era = ResolveInYear(*cal, AbsYearForEraYear(*cal, target, *year), at);
+    if (via_era.IsError()) return via_era;
+    if (EraForStep(*cal, *via_era.step) == target) return Checked(*cal, via_era, weekday);
+    OWCalendarParse via_abs = ResolveInYear(*cal, *year, at);
+    // A named era names the date's era: a year index that lands in an era is a date the input never named.
+    if (era >= 0 && !via_abs.IsError() && EraForStep(*cal, *via_abs.step) >= 0)
+        return Err("not a date in " + cal->eras[static_cast<size_t>(era)].name);
+    return Checked(*cal, via_abs, weekday);
+}
+
+}  // namespace
+
+int64_t AbsYearForEraYear(const OWCalendarConfig& cal, int era, int64_t year) {
+    if (era < 0 || era >= static_cast<int>(cal.eras.size())) return year;
+    const OWCalendarEra& e = cal.eras[static_cast<size_t>(era)];
+    if (!e.restart) return year;
+    if (e.down) return SubWrap(AbsoluteYear(cal, e.start - 1), SubWrap(year, e.year_base));
+    return AddWrap(AbsoluteYear(cal, e.start), SubWrap(year, e.year_base));
+}
+
+OWCalendarParse ParseDate(const OWCalendarConfig& cal, std::string_view input, std::optional<int64_t> now) {
+    return Parse(&cal, input, now);
+}
+
+OWCalendarParse ParseDate(const std::optional<OWCalendarConfig>& cal, std::string_view input, std::optional<int64_t> now) {
+    return Parse(cal ? &*cal : nullptr, input, now);
+}
+
+// -- checking a value (index.ts validateCalendarConfig) ---------------------------------------------------------------
+
+namespace {
+
+// A JavaScript value read from JSON: undefined, or a JSON value, held by pointer into the value being checked, or owned
+// when made here (a length, a string's character).
+class JsV {
+public:
+    JsV() = default;
+    JsV(const OWJsonValue* p, std::shared_ptr<OWJsonValue> keep = nullptr) : own_(std::move(keep)), p_(p) {}
+    static JsV Made(OWJsonValue v) {
+        auto own = std::make_shared<OWJsonValue>(std::move(v));
+        const OWJsonValue* p = own.get();
+        return JsV(p, std::move(own));
+    }
+    const OWJsonValue* get() const { return p_; }
+    const std::shared_ptr<OWJsonValue>& keep() const { return own_; }
+
+private:
+    std::shared_ptr<OWJsonValue> own_;
+    const OWJsonValue* p_ = nullptr;
+};
+
+bool Nullish(const JsV& v) { return Nullish(v.get()); }
+bool Truthy(const JsV& v) { return Truthy(v.get()); }
+bool IsNumber(const JsV& v) { return v.get() && v.get()->IsNumber(); }
+double Num(const JsV& v) { return JsNumber(*v.get()); }
+bool IsFinite(const JsV& v) { return IsNumber(v) && std::isfinite(Num(v)); }
+bool IsInteger(const JsV& v) { return IsInteger(v.get()); }
+bool IsSafeInteger(const JsV& v) { return IsSafeInteger(v.get()); }
+bool IsPositiveInt(const JsV& v) { return IsPositiveInt(v.get()); }
+bool IsString(const JsV& v) { return IsString(v.get()); }
+bool IsArray(const JsV& v) { return IsArray(v.get()); }
+
+// String(v), undefined included.
+std::string Str(const JsV& v) { return v.get() ? JsString(*v.get()) : std::string("undefined"); }
+
+// `o.key`: an object's own key, a string's (in UTF-16 code units) or a list's length; anything else undefined (where
+// the SDK reads a key of null it throws).
+JsV Get(const JsV& o, std::string_view key) {
+    const OWJsonValue* v = o.get();
+    if (v && v->IsObject()) return JsV(v->Find(key), o.keep());
+    if (key == "length" && v) {
+        if (v->IsString()) return JsV::Made(OWJsonValue::Number(static_cast<int64_t>(Utf16Length(v->Text()))));
+        if (v->IsArray()) return JsV::Made(OWJsonValue::Number(static_cast<int64_t>(v->Size())));
+    }
+    return JsV();
+}
+
+// What a for-of reads: a list's items, a string's characters (code points), or none where it is not iterable.
+std::optional<std::vector<JsV>> Items(const JsV& o) {
+    const OWJsonValue* v = o.get();
+    if (!v) return std::nullopt;
+    std::vector<JsV> out;
+    if (v->IsArray()) {
+        for (const OWJsonValue& x : v->Items()) out.push_back(JsV(&x, o.keep()));
+        return out;
+    }
+    if (!v->IsString()) return std::nullopt;
+    for (char32_t c : OWUnicode::Decode(v->Text())) {
+        std::string one;
+        OWUnicode::AppendUtf8(one, c);
+        out.push_back(JsV::Made(OWJsonValue::String(one)));
+    }
+    return out;
+}
+
+// `Array.isArray(v) ? v : []`.
+std::vector<JsV> ListOf(const JsV& v) {
+    if (!IsArray(v)) return {};
+    return *Items(v);
+}
+
+// Longer than 256 code points; anything that is not a string is never too long.
+bool TooLong(const JsV& v) { return IsString(v) && TooLong(std::string_view(v.get()->Text())); }
+
+// StringToNumber: trimmed of JavaScript's white space, empty is 0, a decimal (Infinity included), or 0x, 0o, 0b.
+double StringToNumber(std::string_view s) {
+    std::string t = JsTrim(s);
+    if (t.empty()) return 0;
+    std::string_view d = t;
+    size_t i = 0;
+    if (d[0] == '+' || d[0] == '-') ++i;
+    if (d.substr(i) == "Infinity") return d[0] == '-' ? -INFINITY : INFINITY;
+    // [0-9]+\.?[0-9]* | \.[0-9]+, then [eE][+-]?[0-9]+
+    size_t j = i, whole = 0, fraction = 0;
+    while (j < d.size() && d[j] >= '0' && d[j] <= '9') ++j, ++whole;
+    if (j < d.size() && d[j] == '.') {
+        ++j;
+        while (j < d.size() && d[j] >= '0' && d[j] <= '9') ++j, ++fraction;
+    }
+    bool decimal = whole > 0 || fraction > 0;
+    if (decimal && j < d.size() && (d[j] == 'e' || d[j] == 'E')) {
+        size_t k = j + 1;
+        if (k < d.size() && (d[k] == '+' || d[k] == '-')) ++k;
+        size_t digits = 0;
+        while (k < d.size() && d[k] >= '0' && d[k] <= '9') ++k, ++digits;
+        j = digits > 0 ? k : d.size() + 1;  // an exponent with no digit is no number
+    }
+    if (decimal && j == d.size()) {
+        // std::from_chars reads "1.", ".5" and "1.e3" as strtod does; it takes no plus sign.
+        return JsNumber(OWJsonValue::NumberText(std::string(d.substr(d[0] == '+' ? 1 : 0))));
+    }
+    if (d.size() > 2 && d[0] == '0') {
+        int base = (d[1] == 'x' || d[1] == 'X') ? 16 : (d[1] == 'o' || d[1] == 'O') ? 8 : (d[1] == 'b' || d[1] == 'B') ? 2 : 0;
+        if (base) {
+            double n = 0;
+            for (size_t k = 2; k < d.size(); ++k) {
+                char c = d[k];
+                int v = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : 99;
+                if (v >= base) return NAN;
+                n = n * base + v;
+            }
+            return n;
+        }
+    }
+    return NAN;
+}
+
+// A value as JavaScript's < sees it after ToPrimitive: a string (a list or an object through String()), or a number.
+struct Prim {
+    bool text = false;
+    std::string s;
+    double n = 0;
+};
+
+Prim PrimOf(const JsV& v) {
+    const OWJsonValue* p = v.get();
+    if (!p) return {false, std::string(), NAN};
+    switch (p->kind()) {
+        case OWJsonValue::Kind::Null: return {false, std::string(), 0};
+        case OWJsonValue::Kind::Bool: return {false, std::string(), p->AsBool() ? 1.0 : 0.0};
+        case OWJsonValue::Kind::Number: return {false, std::string(), JsNumber(*p)};
+        default: return {true, JsString(*p), 0};
+    }
+}
+Prim PrimOf(double n) { return {false, std::string(), n}; }
+
+double ToNumber(const Prim& p) { return p.text ? StringToNumber(p.s) : p.n; }
+double ToNumber(const JsV& v) { return ToNumber(PrimOf(v)); }
+
+// Two strings in UTF-16 code unit order.
+bool Utf16Less(std::string_view a, std::string_view b) {
+    auto units = [](std::string_view s) {
+        std::u16string u;
+        for (char32_t c : OWUnicode::Decode(s)) {
+            if (c > 0xFFFF) {
+                c -= 0x10000;
+                u.push_back(static_cast<char16_t>(0xD800 + (c >> 10)));
+                u.push_back(static_cast<char16_t>(0xDC00 + (c & 0x3FF)));
+            } else {
+                u.push_back(static_cast<char16_t>(c));
+            }
+        }
+        return u;
+    };
+    return units(a) < units(b);
+}
+
+// JavaScript's a < b: true, false, or none where it is undefined (a NaN).
+std::optional<bool> Less(const Prim& a, const Prim& b) {
+    if (a.text && b.text) return Utf16Less(a.s, b.s);
+    double x = ToNumber(a), y = ToNumber(b);
+    if (std::isnan(x) || std::isnan(y)) return std::nullopt;
+    return x < y;
+}
+
+// JavaScript's a <= b: not b < a, and false where that is undefined.
+bool LessOrEqual(const JsV& a, const JsV& b) {
+    std::optional<bool> r = Less(PrimOf(b), PrimOf(a));
+    return r && !*r;
+}
+
+// `d % prev === 0`: the remainder takes the dividend's sign, -0 is 0, NaN is not.
+bool RemainderIsZero(const JsV& d, const JsV& prev) {
+    double r = std::fmod(ToNumber(d), ToNumber(prev));
+    return !std::isnan(r) && r == 0.0;
+}
+
+// `(direction ?? 'up') === word`.
+bool DirectionIs(const JsV& direction, std::string_view word) {
+    if (Nullish(direction)) return word == "up";
+    return IsString(direction) && direction.get()->Text() == word;
+}
+
+// V8's Array.prototype.sort for fewer than 64 items (its TimSort is then one run: the leading run found, a strictly
+// descending one reversed, then binary insertion), with a comparator that may answer NaN (read as "not less"). Past 63
+// items the same insertion, which a consistent comparator sorts as V8 does.
+std::vector<JsV> V8Sort(std::vector<JsV> a, const std::function<double(const JsV&, const JsV&)>& compare) {
+    size_t n = a.size();
+    if (n < 2) return a;
+    size_t run = 2;
+    bool descending = compare(a[1], a[0]) < 0;
+    for (size_t i = 2; i < n; ++i) {
+        double order = compare(a[i], a[i - 1]);
+        if ((descending && order >= 0) || (!descending && order < 0)) break;
+        ++run;
+    }
+    if (descending) std::reverse(a.begin(), a.begin() + static_cast<std::ptrdiff_t>(run));
+    for (size_t start = run; start < n; ++start) {
+        JsV pivot = a[start];
+        size_t left = 0, right = start;
+        while (left < right) {
+            size_t mid = left + ((right - left) >> 1);
+            if (compare(pivot, a[mid]) < 0) right = mid;
+            else left = mid + 1;
+        }
+        for (size_t p = start; p > left; --p) a[p] = a[p - 1];
+        a[left] = pivot;
+    }
+    return a;
+}
+
+struct RawDomain {
+    JsV era;
+    Prim lo, hi;
+};
+
+// resolveEraDomains over the raw eras: sorted by V8's sort with (a, b) => a.start - b.start, an up era's open end the
+// next up era's start, a down era's open end -Infinity; the values as given, so the overlap check compares them as
+// JavaScript does.
+std::vector<RawDomain> RawEraDomains(const std::vector<JsV>& eras) {
+    std::vector<JsV> sorted = V8Sort(eras, [](const JsV& a, const JsV& b) {
+        return ToNumber(Get(a, "start")) - ToNumber(Get(b, "start"));
+    });
+    std::vector<RawDomain> out;
+    for (size_t i = 0; i < sorted.size(); ++i) {
+        const JsV& era = sorted[i];
+        JsV start = Get(era, "start"), end = Get(era, "end");
+        if (DirectionIs(Get(era, "direction"), "down")) {
+            out.push_back({era, Nullish(end) ? PrimOf(-INFINITY) : PrimOf(end), PrimOf(start)});
+            continue;
+        }
+        Prim hi = PrimOf(end);
+        if (Nullish(end)) {
+            hi = PrimOf(INFINITY);
+            for (size_t j = i + 1; j < sorted.size(); ++j)
+                if (DirectionIs(Get(sorted[j], "direction"), "up")) {
+                    JsV next = Get(sorted[j], "start");
+                    hi = Nullish(next) ? PrimOf(INFINITY) : PrimOf(next);
+                    break;
+                }
+        }
+        out.push_back({era, PrimOf(start), hi});
+    }
+    return out;
+}
+
+// leapRuleProblem on a raw entry: why its version-2 keys cannot be read, or "".
+std::string LeapRuleProblem(const JsV& ic) {
+    JsV ex = Get(ic, "except"), off = Get(ic, "offset");
+    if (Nullish(ex) && Nullish(off)) return std::string();
+    JsV every = Get(ic, "every_years");
+    if (Nullish(every)) return "except and offset need every_years";
+    if (!Nullish(off) && !IsSafeInteger(off)) return "offset must be a whole number";
+    if (!Nullish(ex)) {
+        if (!IsArray(ex)) return "except must be a list";
+        JsV prev = every;
+        for (const JsV& d : ListOf(ex)) {
+            if (!IsPositiveInt(d) || LessOrEqual(d, prev) || !RemainderIsZero(d, prev))
+                return "each except must be a multiple of the number before it, and larger";
+            prev = d;
+        }
+    }
+    return std::string();
+}
+
+// boundsProblem on a raw value: the first of the profile's size bounds it is past, in the SDK's order and words, or
+// "". Only lists count as lists here, only strings as names, only numbers as lengths; except counts on version 2 alone,
+// and the longest year is summed as JavaScript sums it, in doubles.
+std::string BoundsProblem(const JsV& value) {
+    JsV bundles = Get(value, "bundles"), months = Get(bundles, "months"), week = Get(bundles, "week");
+    std::vector<JsV> eras = ListOf(Get(value, "eras")), inter = ListOf(Get(value, "intercalary"));
+    std::vector<JsV> month_names = ListOf(Get(months, "names")), day_names = ListOf(Get(week, "names"));
+    if (eras.size() > MaxEras) return "A calendar holds at most " + std::to_string(MaxEras) + " eras";
+    if (month_names.size() > MaxMonths) return "A calendar holds at most " + std::to_string(MaxMonths) + " months";
+    JsV week_length = Get(week, "length");
+    if ((IsNumber(week_length) && Num(week_length) > static_cast<double>(MaxWeek)) || day_names.size() > MaxWeek)
+        return "A week holds at most " + std::to_string(MaxWeek) + " steps and " + std::to_string(MaxWeek) + " names";
+    if (inter.size() > MaxIntercalary) return "A calendar holds at most " + std::to_string(MaxIntercalary) + " festival days";
+    JsV version = Get(value, "version");
+    if (IsNumber(version) && Num(version) == 2)
+        for (const JsV& ic : inter) {
+            JsV ex = Get(ic, "except");
+            if (IsArray(ex) && ex.get()->Size() > MaxExcept)
+                return "An except list holds at most " + std::to_string(MaxExcept) + " numbers";
+        }
+    const std::string text_bound = "A name or template holds at most " + std::to_string(MaxText) + " characters";
+    for (const char* key : {"grain", "step_name", "format", "format_intercalary"})
+        if (TooLong(Get(value, key))) return text_bound;
+    for (const JsV& e : eras)
+        if (TooLong(Get(e, "name")) || TooLong(Get(e, "abbrev"))) return text_bound;
+    for (const JsV& n : month_names)
+        if (TooLong(n)) return text_bound;
+    for (const JsV& n : day_names)
+        if (TooLong(n)) return text_bound;
+    for (const JsV& ic : inter)
+        if (TooLong(Get(ic, "name"))) return text_bound;
+    JsV lengths = Get(months, "lengths");
+    if (Truthy(months) && IsArray(lengths)) {
+        double longest = static_cast<double>(inter.size());
+        for (const JsV& l : ListOf(lengths))
+            if (IsNumber(l)) longest += Num(l);
+        if (longest > MaxSafe) return "A year holds at most 2^53 - 1 steps";
+    } else if (Truthy(Get(bundles, "year"))) {
+        // With no months a year is year.steps, held to the same line (the SDK since 4.212.2).
+        JsV steps = Get(Get(bundles, "year"), "steps");
+        if (IsNumber(steps) && Num(steps) > MaxSafe) return "A year holds at most 2^53 - 1 steps";
+    }
+    return std::string();
+}
+
+}  // namespace
+
+std::vector<std::string> ValidateValue(const OWJsonValue& raw) {
+    std::vector<std::string> errors;
+    JsV value(&raw);
+    JsV version = Get(value, "version");
+    if (!IsNumber(version) || (Num(version) != 1 && Num(version) != 2))
+        errors.push_back("Unsupported calendar version: " + Str(version));
+    JsV grain = Get(value, "grain");
+    if (!IsString(grain) || OWMessage::Trim(grain.get()->Text()).empty()) errors.push_back("Grain is required");
+    JsV bundles = Get(value, "bundles"), months = Get(bundles, "months"), year = Get(bundles, "year");
+    if (Truthy(months)) {
+        JsV names = Get(months, "names"), lengths = Get(months, "lengths");
+        if (!IsArray(names) || !IsArray(lengths) || names.get()->Size() == 0 || names.get()->Size() != lengths.get()->Size()) {
+            errors.push_back("months.names and months.lengths must be same-length non-empty arrays");
+        } else {
+            bool bad = false;
+            for (const JsV& l : ListOf(lengths)) bad = bad || !IsInteger(l) || Num(l) < 1;
+            if (bad) errors.push_back("Every month length must be a whole number, 1 or more");
+        }
+        if (Truthy(year)) errors.push_back("year.steps is legal only when no months are defined (year length is derived from months)");
+    } else if (Truthy(year)) {
+        JsV steps = Get(year, "steps");
+        if (!IsInteger(steps) || Num(steps) < 1) errors.push_back("year.steps must be a positive integer");
+    }
+    JsV week = Get(bundles, "week");
+    if (Truthy(week)) {
+        JsV length = Get(week, "length"), names = Get(week, "names");
+        if (!IsInteger(length) || Num(length) < 1) errors.push_back("The week length must be a whole number, 1 or more");
+        else if (!IsArray(names) || static_cast<double>(names.get()->Size()) != Num(length))
+            errors.push_back("Give the week as many day names as its length");
+    }
+    JsV inter = Get(value, "intercalary");
+    if (Nullish(inter)) inter = JsV::Made(OWJsonValue::Array());
+    JsV inter_length = Get(inter, "length");
+    if (IsNumber(inter_length) && Num(inter_length) > 0 && !Truthy(months)) errors.push_back("Festival days need months");
+    JsV names_of_months = Get(months, "names");
+    double month_count = IsArray(names_of_months) ? static_cast<double>(names_of_months.get()->Size()) : 0.0;
+    std::optional<std::vector<JsV>> inter_items = Items(inter);
+    if (!inter_items) {
+        errors.push_back("intercalary must be a list");
+        inter_items.emplace();
+    }
+    for (const JsV& ic : *inter_items) {
+        std::string name = Str(Get(ic, "name"));
+        JsV after = Get(ic, "after_month");
+        if (!IsInteger(after) || Num(after) < 0 || Num(after) > month_count)
+            errors.push_back("Festival day \"" + name + "\": pick the month it follows");
+        JsV every = Get(ic, "every_years");
+        if (!Nullish(every) && (!IsInteger(every) || Num(every) < 1))
+            errors.push_back("Festival day \"" + name + "\": every N yrs must be a whole number, 1 or more");
+        std::string rule = LeapRuleProblem(ic);
+        if (!rule.empty()) errors.push_back("Festival day \"" + name + "\": " + rule);
+        if (IsNumber(version) && Num(version) == 1 && (!Nullish(Get(ic, "except")) || !Nullish(Get(ic, "offset"))))
+            errors.push_back("Festival day \"" + name + "\": except and offset need calendar version 2");
+    }
+    JsV eras = Get(value, "eras");
+    if (Nullish(eras)) eras = JsV::Made(OWJsonValue::Array());
+    std::optional<std::vector<JsV>> era_items = Items(eras);
+    if (!era_items) {
+        errors.push_back("eras must be a list");
+        return errors;
+    }
+    for (const JsV& era : *era_items) {
+        std::string name = Str(Get(era, "name"));
+        JsV start = Get(era, "start"), end = Get(era, "end"), direction = Get(era, "direction");
+        if (!Truthy(Get(era, "name"))) errors.push_back("Every era needs a name");
+        if (!IsFinite(start)) errors.push_back("Era \"" + name + "\": start must be a number");
+        if (!Nullish(end) && !IsFinite(end)) errors.push_back("Era \"" + name + "\": end must be a number");
+        if (DirectionIs(direction, "up") && !Nullish(end) && LessOrEqual(end, start))
+            errors.push_back("Era \"" + name + "\": end must be after start");
+        if (DirectionIs(direction, "down") && !Nullish(end) && LessOrEqual(start, end))
+            errors.push_back("Era \"" + name + "\": a counting-down era must end below its start");
+    }
+    std::string bound = BoundsProblem(value);
+    if (!bound.empty()) errors.push_back(bound);
+    std::vector<RawDomain> domains = RawEraDomains(*era_items);
+    for (size_t i = 0; i < domains.size(); ++i)
+        for (size_t j = i + 1; j < domains.size(); ++j) {
+            const RawDomain &a = domains[i], &b = domains[j];
+            std::optional<bool> ab = Less(a.lo, b.hi), ba = Less(b.lo, a.hi);
+            if (ab && *ab && ba && *ba)
+                errors.push_back("Eras \"" + Str(Get(a.era, "name")) + "\" and \"" + Str(Get(b.era, "name")) + "\" overlap");
+        }
+    return errors;
 }
 
 }  // namespace OWCalendar
