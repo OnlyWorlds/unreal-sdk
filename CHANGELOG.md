@@ -27,6 +27,9 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ### Changed
 
+- **Schema pin to serial 159** (`v0.34.1-dist.159`). The standard adds a presentation file, `phrases.json`: a short
+  phrase for each end of a link field, for a tool that draws links as lines. This plugin does not read it. No schema
+  file moved; the generated files changed in their serial stamp only.
 - **Schema pin to serial 158** (`v0.34.1-dist.158`) and folder exports stamp `format_version` 0.3.31. The standard
   now rules that an extension key holding `null` reads as the key left out (a reader reads the two alike; a writer may
   keep the `null` or leave the key out), and lists `date_labels`, a key the platform's MCP server adds to a body it
