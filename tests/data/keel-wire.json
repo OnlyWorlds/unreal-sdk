@@ -5,7 +5,7 @@
     "X-Session-Token",
     "Authorization"
   ],
-  "document_sha256": "f07992e7144672feb019648300d30755b143477ad8d352e13da7f9c1ddcea8d7",
+  "document_sha256": "06eda7d7417e1d6a4eebdb2013a7c3635ebb6498ad0f0971bf28fd4bb491f27e",
   "error_codes": {
     "already_member": 409,
     "already_reported": 409,
@@ -115,7 +115,7 @@
     "types_with_field",
     "unknown_fields"
   ],
-  "fetched": "2026-12-11T21:13+01:00",
+  "fetched": "2026-12-12T12:41+01:00",
   "openapi_version": "2.0",
   "paths": {
     "/api/v2/ability": {
@@ -1967,7 +1967,11 @@
           "epoch",
           "epoch_reason",
           "has_more",
-          "head"
+          "head",
+          "kept",
+          "kept.from",
+          "kept.token",
+          "kept.why"
         ]
       }
     },
@@ -10472,6 +10476,7 @@
           "front_door.my_seats",
           "front_door.sponsor",
           "front_door.sponsor_character",
+          "kept_cursor",
           "kind",
           "lenses",
           "lenses_from",
@@ -10513,6 +10518,7 @@
           "front_door.my_seats",
           "front_door.sponsor",
           "front_door.sponsor_character",
+          "kept_cursor",
           "kind",
           "lenses",
           "lenses_from",
@@ -10530,6 +10536,20 @@
           "world.id",
           "world.name",
           "x_served_trimmed"
+        ]
+      }
+    },
+    "/api/v2/me/kept": {
+      "POST": {
+        "body": [
+          "cursor"
+        ],
+        "header": [],
+        "query": [],
+        "response": [
+          "kept_cursor",
+          "moved",
+          "why"
         ]
       }
     },
@@ -10556,6 +10576,7 @@
           "front_door.my_seats",
           "front_door.sponsor",
           "front_door.sponsor_character",
+          "kept_cursor",
           "kind",
           "lenses",
           "lenses_from",
