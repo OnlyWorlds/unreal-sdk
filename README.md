@@ -28,7 +28,7 @@ project becomes one with its first C++ class (**Tools → New C++ Class**).
 
 1. Put the plugin in the `Plugins` folder of your project's directory (beside the `.uproject`; make it if there is
    none), one of two ways:
-   - **The release zip**: `onlyworlds-unreal-0.25.0.zip`, from this repository's
+   - **The release zip**: `onlyworlds-unreal-0.26.0.zip`, from this repository's
      [Releases](https://github.com/OnlyWorlds/unreal-sdk/releases) page. It holds one folder, `OnlyWorlds/`: unpack
      it into `Plugins/`, so the plugin is at `Plugins/OnlyWorlds/OnlyWorlds.uplugin`.
    - **A clone** of this repository: copy its `Plugin/OnlyWorlds/` folder into your project as `Plugins/OnlyWorlds/`.
@@ -172,13 +172,14 @@ world records it (her element, the Events she was in, the Narratives she knows, 
 NPC speak from that alone: `OWDraughtPolicy` picks the sections (`components`), a time horizon (`as_of`) and the compact
 shape (`compact`).
 
-**The world's own settings.** `client.PatchWorld(partial, done)` changes only the keys it is given, so a simulation
-can move the world's current time or keep its own settings on the world as `x_` keys; a `GetWorld` body can be handed
-back whole, since the keys the server keeps for itself are left out. The owner's key may change any setting, a
-co-builder's all but `owner_character`.
+**The world's own settings.** The `PatchWorld` node (in C++, `client.PatchWorld(partial, done)`) changes only the keys
+it is given, so a simulation can move the world's current time or keep its own settings on the world as `x_` keys; a
+`ReadWorld` body (in C++, `GetWorld`) can be handed back whole, since the keys the server keeps for itself are left
+out. The owner's key may change any setting, a co-builder's all but `owner_character`.
 
-**A new world on a player's account.** `client.CreateAccountWorld(name, options, done)`, on an account token,
-makes a world and answers its write key once (`r.value.key`): keep it. The token must be one the player made on their
+**A new world on a player's account.** The `CreateAccountWorld` node (in C++, `client.CreateAccountWorld(name, options,
+done)`), on an account token, makes a world and answers its write key once (`Key` on the node's
+`FOWAccountWorldCreated`, `r.value.key` in C++): keep it. The token must be one the player made on their
 account page on onlyworlds.com; a token from Sign in with OnlyWorlds reads worlds only, and the server refuses it
 here.
 
@@ -202,8 +203,9 @@ that the reader could not read as one element; the result names each, hidden apa
 `unread_left_out`). Either way, who wrote each element does not travel: the five author fields (`created_by`,
 `changed_by`, `changed_via`, `changed_client`, `doors`) are left out of every element file that is one JSON object,
 since a `.owworld` is a file handed on (in C++, `include_author_fields` keeps them). A game that keeps its world in a
-folder takes an element out in C++ with `world->Remove(id)` (the world in memory) and
-`OnlyWorlds::OWWorld::DeleteElement(folder, id)` (its file, in whichever type folder holds it). This repository
+folder takes an element out with `UOWWorld::RemoveElement` (the world in memory; in C++, `world->Remove(id)`) and
+`UOWLibrary::DeleteElementFromFolder` (its file, in whichever type folder holds it; in C++,
+`OnlyWorlds::OWWorld::DeleteElement(folder, id)`). This repository
 carries a small example world, Hyperion, at `codegen/schema-dist/example/hyperion`.
 
 **A player link** (`https://www.onlyworlds.com/join#ow_j_…`, made by a world's owner for one Character) needs no

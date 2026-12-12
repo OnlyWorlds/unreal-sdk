@@ -4,7 +4,7 @@ Notable changes to the OnlyWorlds SDK for Unreal. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Where it stands.** 0.25.0 is the latest release. `onlyworlds-unreal-0.25.0.zip`, on the repository's Releases page,
+**Where it stands.** 0.26.0 is the latest release. `onlyworlds-unreal-0.26.0.zip`, on the repository's Releases page,
 holds the plugin folder to drop into a project's `Plugins/`, as source the project compiles; the [README](README.md)
 has the install and a first run. What a game can do with it: open a world on disk (a world folder, an `.owworld`
 file, or the one-file export onlyworlds.com hands a world's owner) and read its elements of all 22 types as Blueprint structs; read and write a world over the onlyworlds.com API
@@ -17,6 +17,16 @@ OnlyWorlds SDKs on a shared set of test cases. Built and tested on Unreal Engine
 the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
+
+## [0.26.0] - 2026-12-12
+
+A minor release because it adds public API: what 0.25.0 added to the C++ core alone now has its Blueprint nodes. A
+world's own settings (`PatchWorld`, beside the write nodes, answering the world as `ReadWorld` does); a new world on an
+account (`CreateAccountWorld`, its options in `FOWCreateAccountWorldOptions`, answering an `FOWAccountWorldCreated`
+with the new world's row and its write key, shown once), with a token that reaches the whole account: the token from
+`SignInWithOnlyWorlds` reads worlds only, and the server refuses it there; an element taken out of a world held in
+memory (`UOWWorld::RemoveElement`) and out of a world folder on disk (`UOWLibrary::DeleteElementFromFolder`); and
+`FOWAccountWorldKey.bEnded`, a key whose sign-in token has ended, on the account worlds list's rows too.
 
 ### Added
 
