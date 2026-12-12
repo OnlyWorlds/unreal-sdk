@@ -61,6 +61,15 @@ the detail a maintainer needs; the history before this file is in the git log.
   the world names; these are the person's own pick, which a tool may keep over it. Parity with the TypeScript SDK
   4.220.1 on the same vectors: 784 resolutions over seven element lists, the 280 whose options object or number id
   no call here takes counted apart, and two where a number id reads as `""`.
+- **Saving an element you read, sending only what changed: `OWEdit`.** `OWEdit::Begin(body)` right after a read
+  holds the element; change it through `Element()`, and `Commit(client, type, done)` patches only the fields that
+  changed (`OWClient::Patch`): a field cleared to null goes as an explicit null, a key added goes, the server's own
+  keys and a key taken out never do, a text field the read held moving between null and `""` is no change, and values
+  compare deep and by value (`180` and `180.0` alike). Nothing is sent when nothing changed. A patch that sends anything
+  carries the read's `left_out_seal`, so a link hidden from you at the read is not removed by the save. After a patch
+  that lands, the session starts again from the element as it was sent, and a change made while the patch was in
+  flight stays pending; a failed commit or a proposal keeps the edits. A known-of stub is refused at `Begin`.
+  `BuildPatch`, `HasChanges`, `ChangedFields` and `Rebase` beside it. Follows the Unity and Godot SDKs' `OWEdit`.
 
 ## [0.23.0] - 2026-12-12
 
