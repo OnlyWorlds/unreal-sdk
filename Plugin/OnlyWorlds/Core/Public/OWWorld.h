@@ -113,6 +113,31 @@ public:
     // file for it, from the last body, and its names are made among the bodies left: a body dropped takes no name.
     // When the element held was read from a file (or already written), the new one keeps that file, as an edit would.
     OWElement& Add(const std::string& type, OWJsonValue body);
+    // Take the element with this id out of the world held in memory, under every type that holds it: Get and OfType
+    // serve it no more, and ToFiles, WriteFolder and Pack write it no more. True when one was taken out; false for an id
+    // the world does not hold, and for "". The id is compared as written. A pointer or reference Get, OfType or Add gave
+    // before is no longer valid, as after Add. Its file on disk stays: WriteFolder adds and writes, never removes, so a
+    // world kept in a folder deletes the file too, with DeleteElement.
+    //
+    //   world->Remove(wolf_id);                                   // the wolf that died, out of the world in memory
+    //   OWWorld::DeleteElement(world->root, wolf_id, &error);     // and out of the folder it was read from
+    bool Remove(const std::string& id);
+    // Remove the element with this id from the world folder at `path` on disk, wherever in it the element sits: every
+    // file holding `id` as its body's id, compared as written, is removed. Every type folder is searched, because an
+    // element's type may have changed since it was written, and a delete that looked only where it expects the file
+    // would leave one behind that the reader serves as a live element. Only what ReadFolder serves from is searched, so
+    // nothing else is ever removed: a type folder named by one of the 22 type words in lower case under elements/, one
+    // of map, pin, zone and marker under spatial/, and a file in it whose name ends in .json in lower case and does not
+    // start with a dot, whose body is a JSON object. The file name is not consulted for identity. world.json, media/ and
+    // every other file stay. The world in memory is Remove's.
+    //
+    // True when a file was removed. False with `error` "" when no file holds the id (a second delete of the same
+    // element), or there is no folder. False with `error` set, and nothing removed: an empty `path` or `id`; a folder
+    // holding world.json, elements/ or spatial/ in another case and not as written (FolderFault's line, naming both
+    // spellings). False with `error` naming the file when one could not be removed (those before it, in the reader's
+    // order, are gone). Mirrors the Unity SDK's OWFolderWriter.DeleteElement and the Godot SDK's
+    // OWWorld.delete_element.
+    static bool DeleteElement(const std::string& path, const std::string& id, std::string* error = nullptr);
 
     // Every file of the world by its path inside it: world.json, each element, and other_files. `only_edited` gives
     // just the files an edit changed (to write back into the folder read). A held path never gets other bytes: an

@@ -106,6 +106,13 @@ bool RemoveTree(const std::string& dir) {
     return !fs::exists(P(dir), ec);
 }
 
+bool Remove(const std::string& path) {
+    std::error_code ec;
+    if (!fs::is_regular_file(P(path), ec)) return false;
+    fs::remove(P(path), ec);
+    return !ec && !fs::exists(P(path), ec);
+}
+
 bool Move(const std::string& from, const std::string& to) {
     std::error_code ec;
     if (fs::exists(P(to), ec)) return false;

@@ -346,6 +346,62 @@ OWElement& OWWorld::Add(const std::string& type, OWJsonValue body) {
     return elements.back();
 }
 
+bool OWWorld::Remove(const std::string& id) {
+    if (id.empty()) return false;
+    // Every element with the id, under every type (one id under two types is two elements, both read), compared as
+    // written; each later index in by_id_ moves down by the elements taken out before it, as Add moves them.
+    std::vector<size_t> gone;
+    for (size_t i = 0; i < elements.size(); ++i)
+        if (elements[i].Id() == id) gone.push_back(i);
+    if (gone.empty()) return false;
+    for (size_t k = gone.size(); k-- > 0;) elements.erase(elements.begin() + static_cast<std::ptrdiff_t>(gone[k]));
+    by_id_.erase(id);
+    for (auto& [_, at] : by_id_)
+        at -= static_cast<size_t>(std::lower_bound(gone.begin(), gone.end(), at) - gone.begin());
+    return true;
+}
+
+bool OWWorld::DeleteElement(const std::string& path_in, const std::string& id, std::string* error) {
+    if (error) error->clear();
+    if (path_in.empty() || id.empty()) {
+        if (error) *error = "DeleteElement: the world folder's path and the element's id are each required; nothing removed";
+        return false;
+    }
+    std::string path = path_in;
+    std::replace(path.begin(), path.end(), '\\', '/');
+    while (!path.empty() && path.back() == '/') path.pop_back();
+    if (std::string why = FolderFault(path); !why.empty()) {
+        if (error) *error = "nothing removed from the world folder " + path + ", " + why;
+        return false;
+    }
+    // What ReadFolder serves from, and nothing else: a type folder as written under elements/ and spatial/, a file whose
+    // name ends in .json in lower case and does not start with a dot, a body that is a JSON object with the id as
+    // written. Every match is found before any is removed.
+    std::vector<std::string> held;
+    for (const char* top : ElementFolders) {
+        const std::string base = path + "/" + top;
+        if (!OWFiles::IsDir(base)) continue;
+        for (const std::string& type : OWFiles::List(base, true)) {
+            if (type[0] == '.' || !IsTypeFolder(top, type)) continue;
+            for (const std::string& name : OWFiles::List(base + "/" + type, false)) {
+                if (name[0] == '.' || !EndsWith(name, ".json")) continue;
+                const std::string rel = std::string(top) + "/" + type + "/" + name;
+                OWBytes bytes;
+                if (!OWFiles::Read(path + "/" + rel, bytes)) continue;
+                OWJsonParseResult r = OWJson::Parse(bytes);
+                if (r.ok && r.value.IsObject() && StringField(r.value, "id") == id) held.push_back(rel);
+            }
+        }
+    }
+    for (const std::string& rel : held) {
+        if (!OWFiles::Remove(path + "/" + rel)) {
+            if (error) *error = "cannot remove " + path + "/" + rel;
+            return false;
+        }
+    }
+    return !held.empty();
+}
+
 // -- writing ------------------------------------------------------------------------------------------------------------
 
 std::string OWWorld::Slugify(const std::string& name) {

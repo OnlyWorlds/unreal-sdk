@@ -36,6 +36,13 @@ the detail a maintainer needs; the history before this file is in the git log.
   account (one the person made on their account page): a token from Sign in with OnlyWorlds reads worlds only, and
   the server refuses it here. The same call as the TypeScript SDK's `createAccountWorld` and the Unity and Godot
   SDKs'.
+- **An element taken out of a world, from C++.** `OWWorld::Remove(id)` takes an element out of a world held in
+  memory, under every type that holds the id, so the writers no longer write it; the static
+  `OWWorld::DeleteElement(path, id, error)` removes its file from the world folder on disk, in whichever type folder
+  holds it, searching only the folders and files the folder reader reads, and refusing a folder whose `elements/`,
+  `spatial/` or `world.json` is spelled in another case. A game that keeps its world in a folder removes the creature
+  that died with the two. The same as the Unity SDK's `OWFolderWriter.DeleteElement` and the Godot SDK's
+  `OWWorld.remove_element` and `delete_element`.
 - `OWAccountWorldKey::ended`: a key that is not kept and whose sign-in token has ended, as the server serves it on
   each key of an account world.
 
