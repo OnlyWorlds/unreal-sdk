@@ -4,6 +4,7 @@
 
 #include "OWClientShared.h"
 #include "OWConvert.h"
+#include "OWEditObject.h"
 #include "OWHttpTransport.h"
 #include "OWJson.h"
 
@@ -68,6 +69,46 @@ namespace
 		if (Parsed.ok) return std::move(Parsed.value);
 		Why = Where + ": " + Pin + " is not JSON text: " + Parsed.error + ". Nothing was sent.";
 		return OWJsonValue();
+	}
+
+	// The draught's policy as the core's: each bHas pair an optional, each "" a key not sent (the core sends a string
+	// only when it is not empty).
+	OnlyWorlds::OWDraughtPolicy DraughtPolicyOf(const FOWDraughtPolicy& P)
+	{
+		OnlyWorlds::OWDraughtPolicy Out;
+		Out.components = Utf8s(P.Components);
+		Out.mode = Utf8(P.Mode);
+		if (P.bHasAsOf) Out.as_of = P.AsOf;
+		Out.undated = Utf8(P.Undated);
+		Out.since = Utf8(P.Since);
+		if (P.bHasBudget) Out.budget = P.Budget;
+		if (P.bHasDepth) Out.depth = P.Depth;
+		Out.compact = P.bCompact;
+		Out.lens = Utf8(P.Lens);
+		return Out;
+	}
+
+	// The raw request's options as the core's, but for the body, which the node reads (BodyOf) so that text that is not
+	// JSON is its own refusal.
+	OnlyWorlds::OWRequestOptions RequestOptionsOf(const FOWRequestOptions& O)
+	{
+		OnlyWorlds::OWRequestOptions Out;
+		Out.query = Utf8(O.Query);
+		Out.idempotency_key = Utf8(O.IdempotencyKey);
+		if (O.bHasIfMatch) Out.if_match = O.IfMatch;
+		Out.if_none_match = Utf8(O.IfNoneMatch);
+		Out.write = O.bWrite;
+		Out.element_write = O.bElementWrite;
+		Out.proposable = O.bProposable;
+		Out.world_read = O.bWorldRead;
+		switch (O.AccountToken)
+		{
+		case EOWAccountTokenRoute::None: Out.account_token = OnlyWorlds::OWAccountTokenRoute::None; break;
+		case EOWAccountTokenRoute::Path: Out.account_token = OnlyWorlds::OWAccountTokenRoute::Path; break;
+		case EOWAccountTokenRoute::World: Out.account_token = OnlyWorlds::OWAccountTokenRoute::World; break;
+		}
+		Out.auth = O.bAuth;
+		return Out;
 	}
 
 	FOWBulkResult BulkResultOf(const OnlyWorlds::OWBulkResult& R)
@@ -400,6 +441,14 @@ UOWClientRead* UOWClientRead::ReadElement(const FOWClientConfig& Config, const F
 	return Node;
 }
 
+UOWClientRead* UOWClientRead::ReadDraught(const FOWClientConfig& Config, const FString& CharacterId, const FOWDraughtPolicy& Policy)
+{
+	UOWClientRead* Node = Make(Config, ECall::Draught);
+	Node->ElementId = CharacterId;
+	Node->DraughtPolicy = Policy;
+	return Node;
+}
+
 void UOWClientRead::Activate()
 {
 	OnlyWorlds::OWClient* C = Begin();
@@ -425,6 +474,9 @@ void UOWClientRead::Activate()
 		C->Get(Utf8(ElementType), Utf8(ElementId), O, Done);
 		break;
 	}
+	case ECall::Draught:
+		C->Draught(Utf8(ElementId), DraughtPolicyOf(DraughtPolicy), Done);
+		break;
 	}
 }
 
@@ -671,6 +723,13 @@ UOWClientWrite* UOWClientWrite::DeclineNewElement(const FOWClientConfig& Config,
 	return Node;
 }
 
+UOWClientWrite* UOWClientWrite::CommitEdit(const FOWClientConfig& Config, UOWEdit* Edit, const FString& Type)
+{
+	UOWClientWrite* Node = Make(Config, EWrite::Commit, Type, FString());
+	Node->EditToCommit = Edit;
+	return Node;
+}
+
 void UOWClientWrite::Activate()
 {
 	OnlyWorlds::OWClient* C = Begin();
@@ -742,6 +801,19 @@ void UOWClientWrite::Activate()
 				if (!Out.error && Reviewed.value.element) Out.value = std::move(*Reviewed.value.element);
 				Done(std::move(Out));
 			});
+		break;
+	}
+	case EWrite::Commit:
+	{
+		// The core answers every refusal of its own (a session it refused, no type, no id, a client it would not
+		// build); the node's are the two the core cannot see: no session at all, and text BeginEdit could not parse.
+		// A 202 comes back as the core's error with IsProposed, so it is OnFailure with Error.bIsProposed, as PatchElement's.
+		OnlyWorlds::OWEdit* Session = EditToCommit ? EditToCommit->Native() : nullptr;
+		if (!Session) return Answer(RefusedReply<OWJsonValue>("commit: Edit is not a session made by BeginEdit. Nothing was sent."));
+		// GetError is the core's own reason unless BeginEdit refused text that was not JSON, whose reason stands first.
+		const std::string Refusal = Utf8(EditToCommit->GetError());
+		if (Refusal != Session->Error()) return Answer(RefusedReply<OWJsonValue>(Refusal + ". Nothing was sent."));
+		Session->Commit(*C, TypeWord, Done);
 		break;
 	}
 	}
@@ -968,4 +1040,47 @@ void UOWClientProposals::Activate()
 	const OnlyWorlds::OWProposalQuery Q = ProposalQueryOf(ListQuery);
 	if (bWorld) C->WorldProposals(Q, Done);
 	else C->ListProposals(Utf8(ElementType), Utf8(ElementId), Q, Done);
+}
+
+// -- UOWClientRequest -------------------------------------------------------------------------------------------------
+
+UOWClientRequest* UOWClientRequest::SendRequest(const FOWClientConfig& Config, const FString& Method, const FString& Path,
+	const FOWRequestOptions& Options)
+{
+	UOWClientRequest* Node = NewObject<UOWClientRequest>();
+	Node->Settings = Config;
+	Node->RequestMethod = Method;
+	Node->RequestPath = Path;
+	Node->RequestOptions = Options;
+	return Node;
+}
+
+void UOWClientRequest::Activate()
+{
+	OnlyWorlds::OWClient* C = Begin();
+	if (!C) return;
+	TWeakObjectPtr<UOWClientRequest> Self(this);
+	OnlyWorlds::OWRequestOptions O = RequestOptionsOf(RequestOptions);
+	// The body's text is read here, unless the core refuses the client before it reads anything: its refusal then
+	// comes first, as it would in C++. "" is no body.
+	if (C->Error().empty() && !RequestOptions.BodyJson.IsEmpty())
+	{
+		std::string Why;
+		OWJsonValue Body = BodyOf(RequestOptions.BodyJson, "request", "Options.BodyJson", Why);
+		if (!Why.empty()) return Answer(RefusedReply<OWJsonValue>(Why));
+		O.body = std::move(Body);
+	}
+	C->Request(Utf8(RequestMethod), Utf8(RequestPath), O, [Self](OnlyWorlds::OWReply<OWJsonValue> Reply)
+	{
+		if (UOWClientRequest* Node = Self.Get()) Node->Answer(std::move(Reply));
+	});
+}
+
+void UOWClientRequest::Answer(OnlyWorlds::OWReply<OWJsonValue> Reply)
+{
+	if (!Answering()) return;
+	const int32 Status = Reply.response ? Reply.response->status : 0;
+	if (Reply.Ok()) OnSuccess.Broadcast(JsonText(Reply.value), Status, FOWApiError());
+	else OnFailure.Broadcast(FString(), Status, ErrorOf(*Reply.error));
+	Release();
 }
