@@ -409,3 +409,27 @@ OW_TEST(calendar_parity_format_duration) {
     Replay(t, "formatDuration", records, 2955);
     t.Eq(fractions, size_t(946), "the fractions, each read at its exact bits");
 }
+
+// -- month starts ------------------------------------------------------------------------------------------------------
+
+OW_TEST(calendar_parity_month_start_steps) {
+    std::vector<Record> records;
+    EachRow("month_starts", [&](const Calendar& c, const OWJsonValue& row) {
+        int64_t year = Int(row.Items()[0]);
+        const OWCalendarConfig* cal = &c.cal;
+        records.push_back({c.name, "MonthStartSteps(" + std::to_string(year) + ")", row.Items()[1],
+                           [cal, year] {
+                               OWJsonValue out = OWJsonValue::Array();
+                               for (const OWMonthStart& m : OWCalendar::MonthStartSteps(*cal, year)) {
+                                   OWJsonValue one = OWJsonValue::Array();
+                                   one.Push(OWJsonValue::Number(m.month));
+                                   one.Push(Text(m.name));
+                                   one.Push(OWJsonValue::Number(m.step));
+                                   out.Push(std::move(one));
+                               }
+                               return out;
+                           },
+                           row});
+    });
+    Replay(t, "monthStartSteps", records, 1280);
+}

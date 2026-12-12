@@ -41,6 +41,12 @@ the detail a maintainer needs; the history before this file is in the git log.
   threshold an axis zooms past. Both take a missing calendar too (steps, no year). Parity with the TypeScript SDK
   4.220.1 on the same vectors: 2,955 durations, each fraction read at its exact bits, and the 64 calendars' year
   lengths.
+- **Each month's first step in a year: `OWCalendar::MonthStartSteps`, and each era's range: `OWCalendar::EraDomains`.**
+  `MonthStartSteps(calendar, year)` gives `OWMonthStart` rows (the month, its name, its first step) past the
+  intercalary days that fall before each month that year, found by arithmetic, never by listing the year's days: the
+  ticks of a timeline, or a date picker's month grid. `EraDomains` gives each era's `OWEraDomain` (its first step
+  and the first step past it, either absent where the range is open), in order of start, and `EraForStep` now picks
+  among them. Parity with the TypeScript SDK 4.220.1 on the same vectors: 1,280 years of month starts.
 
 ## [0.23.0] - 2026-12-12
 

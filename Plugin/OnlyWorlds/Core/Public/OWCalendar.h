@@ -101,6 +101,21 @@ struct OWWorldCalendar {
     OWCalendarConfig calendar;
 };
 
+// The first step of one month in a year (OWCalendar::MonthStartSteps).
+struct OWMonthStart {
+    int64_t month = 0;  // 1-based
+    std::string name;
+    int64_t step = 0;
+};
+
+// One era's range on the number line (OWCalendar::EraDomains): lo inclusive, hi exclusive, either absent where the
+// range is open on that side.
+struct OWEraDomain {
+    int era = -1;  // the era's index in OWCalendarConfig::eras
+    std::optional<int64_t> lo;
+    std::optional<int64_t> hi;
+};
+
 // What OWCalendar::ParseDate answers: a step, or an error in the TypeScript SDK's words.
 struct OWCalendarParse {
     std::optional<int64_t> step;
@@ -233,6 +248,16 @@ OW_API std::optional<int64_t> ApproxYearLength(const std::optional<OWCalendarCon
 // anything but exactly 1. Numbers are written as JavaScript writes them. With no calendar, steps.
 OW_API std::string FormatDuration(const OWCalendarConfig& cal, double steps);
 OW_API std::string FormatDuration(const std::optional<OWCalendarConfig>& cal, double steps);
+
+// The first step of each month of year index `year`, in order, past the intercalary days that fall before it that year.
+// Found by arithmetic, never by listing the days. Empty with no months (or no calendar).
+OW_API std::vector<OWMonthStart> MonthStartSteps(const OWCalendarConfig& cal, int64_t year);
+OW_API std::vector<OWMonthStart> MonthStartSteps(const std::optional<OWCalendarConfig>& cal, int64_t year);
+
+// Each era's range, in order of start, equal starts in list order. An up era with no end runs to the start of the next
+// up era (a down era never holds a step at or above its pivot, so it never ends one) or on with no end; a down era runs
+// from its end, or from the beginning, to its pivot. EraForStep picks among the ranges that hold a step.
+OW_API std::vector<OWEraDomain> EraDomains(const OWCalendarConfig& cal);
 
 }  // namespace OWCalendar
 }  // namespace OnlyWorlds

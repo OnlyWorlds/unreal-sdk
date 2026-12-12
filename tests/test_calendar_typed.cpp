@@ -266,3 +266,61 @@ OW_TEST(calendar_duration_many_years_prints_the_number_as_javascript_does) {
     OWCalendarConfig years = Cal(R"({"version":1,"grain":"Year"})");
     t.Eq(OWCalendar::FormatDuration(years, 19), std::string("19 Years"), "a grain of year with no year structure: each step a year");
 }
+
+// -- month starts and era domains (Godot test_month_starts_shape; the domains as the profile's step 4 reads them) ----
+
+namespace {
+
+std::string Starts(const std::vector<OWMonthStart>& v) {
+    std::string s;
+    for (const OWMonthStart& m : v) s += "[" + std::to_string(m.month) + " " + m.name + " " + std::to_string(m.step) + "]";
+    return s;
+}
+
+std::string Domains(const OWCalendarConfig& cal) {
+    std::string s;
+    for (const OWEraDomain& d : OWCalendar::EraDomains(cal))
+        s += "[" + (d.era >= 0 ? cal.eras[static_cast<size_t>(d.era)].name : std::string("?")) + " " +
+             (d.lo ? std::to_string(*d.lo) : std::string("open")) + " " + (d.hi ? std::to_string(*d.hi) : std::string("open")) + "]";
+    return s;
+}
+
+}  // namespace
+
+OW_TEST(calendar_month_starts) {
+    t.Eq(Starts(OWCalendar::MonthStartSteps(Two(), -1)), std::string("[1 Frost -20][2 Thaw -10]"), "year -1");
+    t.Eq(Starts(OWCalendar::MonthStartSteps(Two(), 3)), std::string("[1 Frost 60][2 Thaw 70]"), "year 3");
+    OWCalendarConfig harptos = Cal(Harptos);
+    std::vector<OWMonthStart> y1372 = OWCalendar::MonthStartSteps(harptos, 1372);
+    t.Eq(y1372.size(), size_t(12), "twelve months");
+    if (y1372.size() == 12) {
+        // Midwinter after Hammer; Midsummer and Shieldmeet (1372 is a leap year) after Flamerule.
+        t.Eq(y1372[1].step - y1372[0].step, int64_t(31), "Hammer and Midwinter");
+        t.Eq(y1372[7].step - y1372[6].step, int64_t(32), "Flamerule, Midsummer and Shieldmeet");
+        t.Eq(OWCalendar::FormatStep(harptos, y1372[7].step), std::string("1 Eleasis, 1372 DR"), "the first of Eleasis");
+    }
+    std::vector<OWMonthStart> y1373 = OWCalendar::MonthStartSteps(harptos, 1373);
+    t.Eq(y1373.size() == 12 ? y1373[7].step - y1373[6].step : 0, int64_t(31), "no Shieldmeet in 1373");
+    t.Ok(OWCalendar::MonthStartSteps(Cal(R"({"version":1,"grain":"year"})"), 0).empty(), "no months");
+    t.Ok(OWCalendar::MonthStartSteps(std::optional<OWCalendarConfig>(), 0).empty(), "no calendar");
+    t.Eq(Starts(OWCalendar::MonthStartSteps(std::optional<OWCalendarConfig>(Two()), 0)), std::string("[1 Frost 0][2 Thaw 10]"),
+         "a calendar held");
+}
+
+OW_TEST(calendar_era_domains) {
+    t.Eq(Domains(Cal(R"({"version":1,"grain":"year","eras":[{"name":"Second","start":100},{"name":"Late","start":50,"end":80},)"
+                     R"({"name":"New","start":0},{"name":"Old","start":-100,"direction":"down"}]})")),
+         std::string("[Old open -100][New 0 50][Late 50 80][Second 100 open]"),
+         "in order of start; an open up era ends at the next up era's start; a down era runs from the beginning to its pivot");
+    t.Eq(Domains(Cal(R"({"version":1,"grain":"year","eras":[{"name":"A","start":0},{"name":"B","start":10,"end":5,"direction":"down"},)"
+                     R"({"name":"C","start":20}]})")),
+         std::string("[A 0 20][B 5 10][C 20 open]"), "a down era between two up eras ends neither");
+    t.Eq(Domains(Cal(R"({"version":1,"grain":"year","eras":[{"name":"X","start":0,"end":5},{"name":"Y","start":0}]})")),
+         std::string("[X 0 5][Y 0 open]"), "equal starts in list order");
+    t.Eq(Domains(Cal(R"({"version":1,"grain":"year"})")), std::string(), "no eras");
+    // EraForStep picks among them: the latest start, then up over down, then the later in the list.
+    OWCalendarConfig overlap = Cal(R"({"version":1,"grain":"year","eras":[{"name":"X","start":0,"end":5},{"name":"Y","start":0}]})");
+    t.Eq(OWCalendar::EraForStep(overlap, 3), 1, "two eras from one start: the later listed");
+    t.Eq(OWCalendar::EraForStep(overlap, 7), 1, "past X's end: Y");
+    t.Eq(OWCalendar::EraForStep(overlap, -1), -1, "before both: none");
+}

@@ -589,40 +589,45 @@ int64_t AbsoluteYear(const OWCalendarConfig& cal, int64_t step) {
     return y;
 }
 
-int EraForStep(const OWCalendarConfig& cal, int64_t step) {
+std::vector<OWEraDomain> EraDomains(const OWCalendarConfig& cal) {
     const std::vector<OWCalendarEra>& eras = cal.eras;
-    if (eras.empty()) return -1;
     // resolveEraDomains: sorted by start (a stable sort, so list order within a start).
     std::vector<int> sorted(eras.size());
     for (size_t i = 0; i < eras.size(); ++i) sorted[i] = static_cast<int>(i);
     std::stable_sort(sorted.begin(), sorted.end(), [&](int a, int b) { return eras[a].start < eras[b].start; });
-    int best = -1;
+    std::vector<OWEraDomain> out;
     for (size_t k = 0; k < sorted.size(); ++k) {
         const OWCalendarEra& era = eras[sorted[k]];
-        bool holds;
         if (era.down) {
-            // [end or -infinity, pivot)
-            holds = step < era.start && (!era.end || step >= *era.end);
-        } else {
-            // [start, end or the next up era's start or infinity): a down era never ends an up one.
-            std::optional<int64_t> hi = era.end;
-            if (!hi)
-                for (size_t j = k + 1; j < sorted.size(); ++j)
-                    if (!eras[sorted[j]].down) {
-                        hi = eras[sorted[j]].start;
-                        break;
-                    }
-            holds = step >= era.start && (!hi || step < *hi);
-        }
-        if (!holds) continue;
-        // The latest start, then up over down, then the later in the list.
-        int i = sorted[k];
-        if (best < 0) {
-            best = i;
+            // [end or the beginning, pivot)
+            out.push_back({sorted[k], era.end, era.start});
             continue;
         }
-        const OWCalendarEra& b = eras[best];
-        if (era.start != b.start ? era.start > b.start : era.down != b.down ? !era.down : i > best) best = i;
+        // [start, end or the next up era's start or no end): a down era never ends an up one.
+        std::optional<int64_t> hi = era.end;
+        if (!hi)
+            for (size_t j = k + 1; j < sorted.size(); ++j)
+                if (!eras[sorted[j]].down) {
+                    hi = eras[sorted[j]].start;
+                    break;
+                }
+        out.push_back({sorted[k], era.start, hi});
+    }
+    return out;
+}
+
+int EraForStep(const OWCalendarConfig& cal, int64_t step) {
+    int best = -1;
+    for (const OWEraDomain& d : EraDomains(cal)) {
+        if ((d.lo && step < *d.lo) || (d.hi && step >= *d.hi)) continue;
+        // The latest start, then up over down, then the later in the list.
+        const OWCalendarEra& era = cal.eras[static_cast<size_t>(d.era)];
+        if (best < 0) {
+            best = d.era;
+            continue;
+        }
+        const OWCalendarEra& b = cal.eras[static_cast<size_t>(best)];
+        if (era.start != b.start ? era.start > b.start : era.down != b.down ? !era.down : d.era > best) best = d.era;
     }
     return best;
 }
@@ -1570,6 +1575,28 @@ std::string FormatDuration(const OWCalendarConfig& cal, double steps) { return D
 
 std::string FormatDuration(const std::optional<OWCalendarConfig>& cal, double steps) {
     return Duration(cal ? &*cal : nullptr, steps);
+}
+
+std::vector<OWMonthStart> MonthStartSteps(const OWCalendarConfig& cal, int64_t year) {
+    std::vector<OWMonthStart> out;
+    if (!cal.has_months) return out;
+    auto days_after = [&](int64_t month) {
+        int64_t n = 0;
+        for (const OWCalendarIntercalary& ic : cal.intercalary)
+            if (ic.after_month == month && IntercalaryInYear(cal, ic, year)) ++n;
+        return n;
+    };
+    int64_t start = YearStartStep(cal, year);
+    int64_t offset = days_after(0);
+    for (size_t m = 0; m < cal.month_names.size(); ++m) {
+        out.push_back({static_cast<int64_t>(m) + 1, cal.month_names[m], start + offset});
+        offset += cal.month_lengths[m] + days_after(static_cast<int64_t>(m) + 1);
+    }
+    return out;
+}
+
+std::vector<OWMonthStart> MonthStartSteps(const std::optional<OWCalendarConfig>& cal, int64_t year) {
+    return cal ? MonthStartSteps(*cal, year) : std::vector<OWMonthStart>();
 }
 
 }  // namespace OWCalendar
