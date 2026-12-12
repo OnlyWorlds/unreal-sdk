@@ -18,6 +18,40 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Added
+
+- **An edit session on Blueprints: `UOWEdit` and the `CommitEdit` node.** `BeginEdit(ElementJson)` starts a session
+  on an element right after a read node read it, and keeps it in a variable the graph holds. Change it with
+  `SetString`, `SetInt`, `SetNumber`, `SetBool`, `SetLink` (one id, `""` clears it), `SetIds` (a whole link list),
+  `ClearField` and `SetJson` (any value as JSON text). Or edit a struct (`FOWCharacter`, …) with Break and Make, write
+  it back with `Get<Type>Json`, and lay it over the held element with `MergeJson`, which keeps the extensions and the
+  read's seal and changes nothing the struct did not change. `CommitEdit(Config, Edit, Type)` is an async node on the
+  same config the graph's read nodes take. It patches only the fields that changed, with the read's `left_out_seal`,
+  and starts the session again from what it sent. It sends nothing when nothing changed. A failure, or a write that
+  became a proposal (`Error.bIsProposed`, as on `PatchElement`), keeps the edits pending. `BuildPatchJson`,
+  `HasChanges` and `GetChangedFields` show what a commit would send, and `Rebase` drops it. Sending a whole element
+  read a while ago undoes what anyone else wrote since. This is the Blueprint way to save an element without doing
+  that. The core's `OWEdit` does the work.
+- **The calendar's second half on Blueprints, ten pure nodes on `UOWCalendars`.** They take the same world and
+  `CalendarId` as `FormatStep`. `ParseDate` reads a typed date back to a step (`bHasNow` and `Now` for a date with no
+  year; `Error` in the TypeScript SDK's words). `AbsYearForEraYear` is the inverse of a breakdown's year.
+  `FormatDuration` and `ApproxYearLength` give a span in words. `MonthStartSteps` and `EraDomains` answer arrays of
+  the new `FOWMonthStart` and `FOWEraDomain`, an open side of a range as `bHasLo` or `bHasHi` false.
+  `FormatYearLabel` and `FormatMidLabel` give a timeline's labels. `GetSpeakingCalendar` returns the calendar the
+  world's own `x_calendar` names, else its only one. `ValidateCalendar(CalendarJson)` lists what a calendar builder
+  says is wrong with a raw `atlas_calendar` object. `CalendarId` `""` still means the world's only calendar, as it
+  did in 0.24.0. The automation test holds each node to the core on every input of the shared calendar vectors.
+- **The draught on Blueprints: `ReadDraught(Config, CharacterId, Policy)`.** It reads what one Character knows in one
+  read, for an NPC that speaks only from that. It answers the packet as JSON text, the form the other read nodes
+  answer in. `FOWDraughtPolicy` holds the sections, the mode, `AsOf`, `Budget` and `Depth` (each with its `bHas`
+  flag), `Undated`, `Since`, `bCompact` and a lens.
+- **The raw request on Blueprints: `SendRequest(Config, Method, Path, Options)`.** It sends any route of the API on
+  the config's own key, PIN, world and header rules. Use it for a route no node here makes yet. It answers the body
+  as JSON text with the HTTP `Status` beside it, so a 304 under `Options.IfNoneMatch` can be told from a 204 (both
+  answer `"null"`). `FOWRequestOptions` holds the query, a body as JSON text (sent as given, nothing cleaned),
+  `Idempotency-Key`, `If-Match`, `If-None-Match`, the write headers to ask for, and how an account token sends the
+  route (`EOWAccountTokenRoute`). A body that is not JSON text is refused before anything is sent.
+
 ## [0.24.0] - 2026-12-12
 
 A minor release because it adds public C++ API: the calendar's second half (a typed date read back to a step with

@@ -25,17 +25,28 @@ namespace OWBlueprintTest
 	{
 	public:
 		FCall(FAutomationTestBase& InTest, UClass* InLibrary, const TCHAR* InName)
-			: Test(InTest), Library(InLibrary), Name(InName), Func(InLibrary->FindFunctionByName(InName))
+			: FCall(InTest, InLibrary, InName, nullptr, true)
+		{
+		}
+
+		// A call on Target (a member function: not static) or, with no Target, a static one; bPure false for a
+		// BlueprintCallable that is not pure (a node with exec pins). Its flags asserted the same way.
+		FCall(FAutomationTestBase& InTest, UClass* InLibrary, const TCHAR* InName, UObject* InTarget, bool bPure)
+			: Test(InTest), Library(InLibrary), Name(InName), Func(InLibrary->FindFunctionByName(InName)), Target(InTarget)
 		{
 			if (!Func)
 			{
 				Test.AddError(FString::Printf(TEXT("no UFUNCTION %s on %s"), Name, *Library->GetName()));
 				return;
 			}
-			const EFunctionFlags Need = FUNC_Native | FUNC_Static | FUNC_Public | FUNC_BlueprintCallable | FUNC_BlueprintPure;
-			if (!Func->HasAllFunctionFlags(Need))
+			EFunctionFlags Need = FUNC_Native | FUNC_Public | FUNC_BlueprintCallable;
+			if (!Target) Need |= FUNC_Static;
+			if (bPure) Need |= FUNC_BlueprintPure;
+			if (!Func->HasAllFunctionFlags(Need) || (!bPure && Func->HasAnyFunctionFlags(FUNC_BlueprintPure))
+				|| (Target && Func->HasAnyFunctionFlags(FUNC_Static)))
 			{
-				Test.AddError(FString::Printf(TEXT("%s is not a static, public, pure Blueprint function"), Name));
+				Test.AddError(FString::Printf(TEXT("%s is not a %s, public, %s Blueprint function"), Name,
+					Target ? TEXT("member") : TEXT("static"), bPure ? TEXT("pure") : TEXT("callable (not pure)")));
 			}
 			Frame = static_cast<uint8*>(FMemory::Malloc(FMath::Max<int32>(Func->ParmsSize, 1), Func->GetMinAlignment()));
 			Func->InitializeStruct(Frame);
@@ -148,7 +159,7 @@ namespace OWBlueprintTest
 
 		void Invoke()
 		{
-			if (Frame) Library->GetDefaultObject()->ProcessEvent(Func, Frame);
+			if (Frame) (Target ? Target : Library->GetDefaultObject())->ProcessEvent(Func, Frame);
 		}
 
 		FProperty* Property(const TCHAR* Param) const { return Func ? Func->FindPropertyByName(Param) : nullptr; }
@@ -198,6 +209,7 @@ namespace OWBlueprintTest
 		UClass* Library;
 		const TCHAR* Name;
 		UFunction* Func;
+		UObject* Target = nullptr;
 		uint8* Frame = nullptr;
 	};
 

@@ -2,7 +2,8 @@
 // The API client on Blueprints: one async node per call of the core's OWClient, each with OnSuccess and OnFailure.
 // The reads (Health, GetWorld, Me, Members, Get, List, ListAll, Backlinks, Changes, ChangesHead), the kept place (KeepMyPlace), the element writes (Create,
 // Upsert, Patch, Delete, EditLinks, Bulk) and the proposed change (Propose, the two lists, AcceptProposal,
-// DeclineProposal, WithdrawProposal, and ReviewNewElement as two nodes, AcceptNewElement and DeclineNewElement). The core does the work: the credential rules, what a key may send at all
+// DeclineProposal, WithdrawProposal, and ReviewNewElement as two nodes, AcceptNewElement and DeclineNewElement), an edit session's commit
+// (CommitEdit, OWEditObject.h), the draught (ReadDraught) and the raw request (SendRequest). The core does the work: the credential rules, what a key may send at all
 // (refused here, nothing sent), the cursor walk, a write's body cleaned and its id minted, the server's error envelope.
 // Each node builds its own client from an FOWClientConfig and sends through FOWHttpTransport (Unreal's HTTP), so it
 // answers later, on the game thread; a refusal answers at once, inside the node's activation.
@@ -31,6 +32,8 @@
 #include <memory>
 
 #include "OWClientNodes.generated.h"
+
+class UOWEdit;
 
 /** Which of the core's four errors, or None on OnSuccess. */
 UENUM(BlueprintType)
@@ -754,7 +757,130 @@ struct ONLYWORLDS_API FOWProposalQuery
 	FString IfNoneMatch;
 };
 
+/** The draught's policy (ReadDraught), each key sent only when given, in the core's order. The core's OWDraughtPolicy. */
+USTRUCT(BlueprintType)
+struct ONLYWORLDS_API FOWDraughtPolicy
+{
+	GENERATED_BODY()
+
+	/** The sections to serve: self, role, work, style, events, knowledge, names, sheet, recent, messages, room, proposed, roster. Empty: every one but messages, room and proposed, which come only when named. An empty name, or one holding a comma, is refused, nothing sent. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	TArray<FString> Components;
+
+	/** voice (her slice as she would read it, the server's default) or act (through this reader's own view); "" for none. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	FString Mode;
+
+	/** Send AsOf. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	bool bHasAsOf = false;
+
+	/** A horizon in the world's time unit: a filter on the elements' own dates, not time travel. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	int64 AsOf = 0;
+
+	/** include or exclude the undated Events; "" for none. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	FString Undated;
+
+	/** For recent: a change feed cursor or an ISO 8601 time; "" for none. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	FString Since;
+
+	/** Send Budget. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	bool bHasBudget = false;
+
+	/** Items per section, 1 to 1000 (the server's default 50). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	int64 Budget = 0;
+
+	/** Send Depth. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	bool bHasDepth = false;
+
+	/** The sheet's reach, 1 or 0. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	int64 Depth = 0;
+
+	/** Leave out every empty section and each body's empty fields. Always sent, false too, so the packet keeps its shape whatever the server's own default. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	bool bCompact = false;
+
+	/** A lens id: the packet adds that lens's frame for this reader's own view; "" for none. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	FString Lens;
+};
+
+/** How an account token sends a route the server declares it on beside the world key. The core's OWAccountTokenRoute. */
+UENUM(BlueprintType)
+enum class EOWAccountTokenRoute : uint8
+{
+	/** Not such a route: an account token sends only the /account routes and, with World set, the world reads. */
+	None,
+	/** The path names the world: the token is sent, nothing is added. */
+	Path,
+	/** The world is named with world=<id>, from the config's World, which must be set. */
+	World,
+};
+
+/** What SendRequest sends beside its method and path, and which of the client's rules the route asks for; every member left at its default sends nothing. The core's OWRequestOptions. */
+USTRUCT(BlueprintType)
+struct ONLYWORLDS_API FOWRequestOptions
+{
+	GENERATED_BODY()
+
+	/** The query, without its '?', sent as given: escape its values yourself. "" for none. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	FString Query;
+
+	/** The JSON body as JSON text, sent as given (nothing cleaned: no read-only key left out, a null stays null); "" for no body. Never on a GET. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	FString BodyJson;
+
+	/** Sent as Idempotency-Key; "" for none. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	FString IdempotencyKey;
+
+	/** Send IfMatch. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	bool bHasIfMatch = false;
+
+	/** A change_seq sent as If-Match, quoted; a negative one is refused, nothing sent. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	int64 IfMatch = 0;
+
+	/** A tag sent as If-None-Match exactly as given: a 304 then answers OnSuccess, Json "null" and Status 304. "" for none. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	FString IfNoneMatch;
+
+	/** A write the API document lists X-OW-Agent on: a config with bAgent sends it. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	bool bWrite = false;
+
+	/** One of the element writes the server reads X-OW-Client on: the config's Client goes. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	bool bElementWrite = false;
+
+	/** A write the server may answer 202 with a proposal: a 202 is then OnFailure with Error.bIsProposed. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	bool bProposable = false;
+
+	/** A GET the server serves an account token, or no key, with world=<id>: on a config with World, world=<id> goes after the query. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	bool bWorldRead = false;
+
+	/** How an account token sends this route; None on a route the server does not declare it on. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	EOWAccountTokenRoute AccountToken = EOWAccountTokenRoute::None;
+
+	/** False for a route the server serves with no credential (the health pulse): no key, PIN or Bearer is sent. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
+	bool bAuth = true;
+};
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOWJsonAnswer, const FString&, Json, const FOWApiError&, Error);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOWRequestAnswer, const FString&, Json, int32, Status, const FOWApiError&, Error);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOWProposalAnswer, const FOWProposal&, Proposal, const FString&, ElementJson, const FOWApiError&, Error);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOWProposalPageAnswer, const FOWProposalPage&, Page, const FOWApiError&, Error);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FOWPageAnswer, const TArray<FString>&, Elements, bool, bHasMore, const FString&, NextCursor, const FOWApiError&, Error);
@@ -839,10 +965,14 @@ public:
 	static UOWClientRead* ReadElement(const FOWClientConfig& Config, const FString& Type, const FString& Id,
 		const TArray<FString>& Expand, const TArray<FString>& Fields, const FString& ViewAs);
 
+	/** GET /character/{id}/context, the draught: what one Character knows, as the recorded world holds it, in one read, for an NPC that speaks only from that. Json is the packet as served: her element, what she holds and sits in, her work, the Events she was in, the Narratives she knows, her sheet, what changed around her, with the world's name and calendar beside. A non-empty cut means the serving is partial. Policy says what is sent. A world key goes without its PIN; a player seat or a guest reads its own Character only (another id is a 404). On a config with World, it reads that world. Refused, nothing sent: an id that is not one path segment, a component that is empty or holds a comma. The core's Draught. */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client", meta = (BlueprintInternalUseOnly = "true", AutoCreateRefTerm = "Policy"))
+	static UOWClientRead* ReadDraught(const FOWClientConfig& Config, const FString& CharacterId, const FOWDraughtPolicy& Policy);
+
 	virtual void Activate() override;
 
 private:
-	enum class ECall : uint8 { Health, World, Me, Members, Element };
+	enum class ECall : uint8 { Health, World, Me, Members, Element, Draught };
 
 	static UOWClientRead* Make(const FOWClientConfig& Config, ECall Which);
 	void Answer(OnlyWorlds::OWReply<OnlyWorlds::OWJsonValue> Reply);
@@ -853,6 +983,7 @@ private:
 	TArray<FString> ExpandFields;
 	TArray<FString> SparseFields;
 	FString ReadAs;
+	FOWDraughtPolicy DraughtPolicy;
 };
 
 /** One cursor page of a type. */
@@ -1036,10 +1167,18 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client", meta = (BlueprintInternalUseOnly = "true"))
 	static UOWClientWrite* DeclineNewElement(const FOWClientConfig& Config, const FString& Type, const FString& Id, const FString& Reason);
 
+	/** PATCH /{type}/{id}/ of only the fields an edit session changed (UOWEdit, OWEditObject.h), with the read's seal, and no If-Match; once it lands the session starts again from what was sent, so a second commit sends only what changed after this one. Nothing changed: nothing is sent, and Json is the element as held. Type "" takes the element's own "type". A failure, or a write that became a proposal (Error.bIsProposed), keeps the edits pending. Refused, nothing sent: no Edit, a session BeginEdit refused, no type, an element with no id. The core's OWEdit::Commit. */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client", meta = (BlueprintInternalUseOnly = "true"))
+	static UOWClientWrite* CommitEdit(const FOWClientConfig& Config, UOWEdit* Edit, const FString& Type);
+
 	virtual void Activate() override;
 
 private:
-	enum class EWrite : uint8 { Create, Upsert, Patch, Delete, Links, AcceptNew, DeclineNew };
+	enum class EWrite : uint8 { Create, Upsert, Patch, Delete, Links, AcceptNew, DeclineNew, Commit };
+
+	/** The session CommitEdit sends, kept from the collector while the node is. */
+	UPROPERTY()
+	TObjectPtr<UOWEdit> EditToCommit;
 
 	static UOWClientWrite* Make(const FOWClientConfig& Config, EWrite Which, const FString& Type, const FString& Id);
 	void Answer(OnlyWorlds::OWReply<OnlyWorlds::OWJsonValue> Reply);
@@ -1174,4 +1313,37 @@ private:
 	FString ElementType;
 	FString ElementId;
 	FOWProposalQuery ListQuery;
+};
+
+/**
+ * The raw request: any route of the server's on this config's own rules, the way to a route no node here makes yet.
+ * What it adds is what every node adds (the key or an account token's Bearer, the PIN only where the server checks it,
+ * world= where Options asks, the write headers asked for); what it never does is clean the body: prefer the element
+ * nodes for elements.
+ */
+UCLASS()
+class ONLYWORLDS_API UOWClientRequest : public UOWClientNode
+{
+	GENERATED_BODY()
+
+public:
+	/** The body as served, as JSON text ("null" for an empty body, a 204, and for a 304 under Options.IfNoneMatch), and the HTTP status (0 when nothing was sent or no answer came); or why (Error). */
+	UPROPERTY(BlueprintAssignable, Category = "OnlyWorlds|Client")
+	FOWRequestAnswer OnSuccess;
+
+	UPROPERTY(BlueprintAssignable, Category = "OnlyWorlds|Client")
+	FOWRequestAnswer OnFailure;
+
+	/** Method GET, POST, PUT, PATCH or DELETE, in capitals; Path the route under the API root, starting with '/' ("/world/files"), its query in Options.Query. Refused, nothing sent: another method; a path that is empty, does not start with '/' or holds a '?' or a '#'; a body on a GET; a BodyJson that is not JSON text; a negative IfMatch. The core's Request. */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client", meta = (BlueprintInternalUseOnly = "true", AutoCreateRefTerm = "Options"))
+	static UOWClientRequest* SendRequest(const FOWClientConfig& Config, const FString& Method, const FString& Path, const FOWRequestOptions& Options);
+
+	virtual void Activate() override;
+
+private:
+	void Answer(OnlyWorlds::OWReply<OnlyWorlds::OWJsonValue> Reply);
+
+	FString RequestMethod;
+	FString RequestPath;
+	FOWRequestOptions RequestOptions;
 };
