@@ -435,6 +435,9 @@ struct OWAccountWorldKey {
     std::string last4;  // its last four characters, to tell keys apart
     std::string scope;  // READ or WRITE
     bool revoked = false;
+    // True for a key that is not kept and whose sign-in token has reached its end (it answers 401 key_revoked); revoked
+    // keeps its own meaning. Mirrors the Unity SDK's OWAccountWorldKey.Ended.
+    bool ended = false;
 };
 
 // One world of the account (OWClient::ListAccountWorlds): one it owns, or one it is a member of. Mirrors the Unity SDK's
@@ -448,6 +451,31 @@ struct OWAccountWorld {
     // The keys the account may see on it, last four characters only. Absent, as the server leaves it out, for a token that
     // reads worlds only (a game's sign-in): absent never means the world has none.
     std::optional<std::vector<OWAccountWorldKey>> keys;
+};
+
+// A new world on the account's options (OWClient::CreateAccountWorld), each sent only when given, in the server's
+// spelling. Mirrors the TypeScript SDK's `OwCreateAccountWorldInput` and the Unity SDK's OWAccountWorldCreate.
+struct OWCreateAccountWorldOptions {
+    // The account PIN, 4 digits. An account with no PIN yet must send one (1000 to 9999): it becomes the account PIN and
+    // the write wall on every world of the account; left out, a 422 whose param is pin, and nothing made. An account with
+    // a PIN may send it to have it checked first (a wrong one is a 401 whose param is pin, nothing made, counted toward
+    // the PIN's lockout), or leave it out. So a game that holds the player's PIN can always send it.
+    std::optional<std::string> pin;
+    // The world's write key's name, as the key list on onlyworlds.com shows it: 1 to 80 characters once the server trims
+    // it, sent as given (a blank or longer one is the server's 422, naming key_name). Absent: no name.
+    std::optional<std::string> key_name;
+    // The folder format's provenance lines (section 4.2: source {server, world, at}, producer {tool, version, input}), from
+    // a tool that makes the world from a folder: each a JSON object, or null, sent as given; the server keeps them on
+    // the world and GetWorld serves them back under origin. Anything else is refused, nothing sent.
+    std::optional<OWJsonValue> source;
+    std::optional<OWJsonValue> producer;
+};
+
+// OWClient::CreateAccountWorld's 201: the world's row as ListAccountWorlds lists it (role "owner", public_read false,
+// its one write key by name and last four in `keys`), and the full ow_w_ write key once, in `key`: keep it, it is never
+// shown again. Mirrors the Unity SDK's OWAccountWorldCreated.
+struct OWAccountWorldCreated : OWAccountWorld {
+    std::string key;
 };
 
 // How an account token sends a route the server declares it on beside the world key (a raw request's,
@@ -663,6 +691,29 @@ public:
     // and its rows carry no keys. A row that is not an object is left out. Refused, nothing sent: any key but an account
     // token (ow_a_). Mirrors the Unity SDK's ListAccountWorldsAsync.
     void ListAccountWorlds(OWHandler<std::vector<OWAccountWorld>> done);
+    // POST /account/worlds: make a new world on the account, with its one write key: a "new campaign" on a player's own
+    // account. Answers the 201 as OWAccountWorldCreated: the world's row as ListAccountWorlds lists it, and the full
+    // ow_w_ write key in `key`, shown in this answer only. Write to the world with a client whose api_key is that key and
+    // whose api_pin is the account PIN.
+    //
+    // `name` is the world's name, 1 to 255 characters, not blank (the server trims it, and answers a bad one with a 422
+    // naming it), sent as given. The body is {name} and each option given, in the server's order (pin, key_name, source,
+    // producer); OWCreateAccountWorldOptions says what each is.
+    //
+    // An account token only (ow_a_) that reaches the whole account: one the player made on their account page on
+    // onlyworlds.com. A token from Sign in with OnlyWorlds (OWSignIn.h) reads worlds only, and the server answers it 403
+    // permission_error, nothing made. Sent as its Bearer, never with the PIN header or world=, and without X-OW-Agent,
+    // X-OW-Client or an Idempotency-Key: if the answer is lost, the world is on ListAccountWorlds without its key.
+    // Refused, nothing sent: any other key, a source or producer that is neither a JSON object nor null, one JSON cannot
+    // carry. Mirrors the TypeScript SDK's `createAccountWorld` and the Unity SDK's CreateAccountWorldAsync.
+    //
+    //   OWCreateAccountWorldOptions options;
+    //   options.pin = player_pin;
+    //   account.CreateAccountWorld("The Long Winter", options, [](OWReply<OWAccountWorldCreated> r) {
+    //       if (r.Ok()) Keep(r.value.id, r.value.key);   // the write key, shown this once
+    //   });
+    void CreateAccountWorld(const std::string& name, const OWCreateAccountWorldOptions& options,
+                            OWHandler<OWAccountWorldCreated> done);
     // DELETE /account/tokens/{token_id}: end an account token, with the token itself as the Bearer, as a game signs out
     // (a sign-in's OWSignInResult::token_id). Answers null on the server's 204; the token then reads nothing. Refused, nothing
     // sent: any key but an account token, an empty id, an id that is not one path segment. Mirrors the Unity SDK's

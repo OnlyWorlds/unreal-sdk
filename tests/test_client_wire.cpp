@@ -497,6 +497,13 @@ const std::vector<OWRequest>& RecordAll() {
             Files(*c, *fake);      // refused, nothing sent: neither asks for a ticket nor reads a file
             c->KeepMyPlace("c", Ignore<OWKeptMove>());  // refused, nothing sent: neither keeps a place
             c->PatchWorld(Json("{\"name\":\"W\"}"), Ignore<OWJsonValue>());  // refused, nothing sent: a world key's call
+            // A new world on the account, every option given: the account token's; the keyless client's is refused.
+            OWCreateAccountWorldOptions world;
+            world.pin = "4821";
+            world.key_name = "k";
+            world.source = Json("{\"server\":\"s\",\"world\":\"w0\",\"at\":\"t\"}");
+            world.producer = Json("{\"tool\":\"my-game\",\"version\":\"1\",\"input\":\"folder\"}");
+            c->CreateAccountWorld("W", world, Ignore<OWAccountWorldCreated>());
         }
         // Joining is keyless, so it is not on the client; the same transport records it. The redeem passes every
         // option. A person's join goes on an account token.
@@ -684,18 +691,18 @@ OW_TEST(client_wire_every_body_key_is_one_keel_declares) {
             ++checked;
         }
     }
-    t.Eq(checked, size_t(4 * (8 + 2 + 4 + 4) + 3),
+    t.Eq(checked, size_t(4 * (8 + 2 + 4 + 4) + 4),
          "eight bodies (the kept place's and the world's settings among them), two bulk items, four proposal bodies and "
-         "four ticket bodies on each world key, and the three joins");
+         "four ticket bodies on each world key, the three joins and a new world on the account token");
 }
 
 OW_TEST(client_wire_the_recording_covers_every_read_and_write) {
     // An empty recording would pass the checks above with nothing checked.
     const std::vector<OWRequest>& calls = Record();
-    t.Eq(calls.size(), size_t(4 * (17 + 9 + 9 + 10) + 10 + 7 + 3),
+    t.Eq(calls.size(), size_t(4 * (17 + 9 + 9 + 10) + 11 + 7 + 3),
          "17 reads (two backlinks, two draughts, a walk from the kept place), 9 writes (the kept place moved, the world's "
          "settings), 9 proposal calls and 10 image and file calls on each world key (ListAll one page), 10 reads on an "
-         "account token, 7 on no key (its roster and feed refused); neither writes, keeps a place, "
+         "account token and its new world, 7 on no key (its roster and feed refused); neither writes, keeps a place, "
          "proposes, asks for a ticket nor changes the world's settings; the keyless preview and redeem, and a person's "
          "join on an account token");
     std::set<std::string> paths;
@@ -727,7 +734,7 @@ OW_TEST(client_wire_the_recording_covers_every_read_and_write) {
                           "POST /api/v2/character/c1/files",
                           "GET /api/v2/character/c1/files/f1/download", "DELETE /api/v2/character/c1/files/f1",
                           "GET /api/v2/location/l1/backlinks", "POST /api/v2/me/kept",
-                          "GET /api/v2/character/c1/context", "PATCH /api/v2/world"})
+                          "GET /api/v2/character/c1/context", "PATCH /api/v2/world", "POST /api/v2/account/worlds"})
         t.Ok(paths.count(p) == 1, std::string(p) + " is recorded");
     for (const char* h : {"If-Match", "Idempotency-Key", "X-OW-Client", "X-OW-Agent", "Content-Type"})
         t.Ok(std::any_of(calls.begin(), calls.end(), [&](const OWRequest& c) { return c.Header(h) != nullptr; }),
@@ -769,6 +776,19 @@ OW_TEST(client_wire_a_world_read_handed_back_sends_only_what_patch_world_takes) 
     OWJsonValue sent = Json(fake->Last().body.value_or(""));
     t.Eq(Undeclared(sent, DeclaredBody(*patch), patch), "", "PatchWorld sends only what PATCH /world takes");
     t.Ok(sent.Find("name") && sent.Find("x_names"), "a settings key and an extension key are sent");
+}
+
+// The keys keel serves on a new world's answer, held to the members OWAccountWorldCreated reads them into (its
+// OWAccountWorld row, member_role aside, which a world just made never has; `key`; each key's OWAccountWorldKey), so a key
+// keel adds to the answer fails here and is read or named.
+OW_TEST(client_wire_the_new_worlds_answer_is_the_keys_create_account_world_reads) {
+    std::vector<std::string> served = Response("/api/v2/account/worlds", "POST");
+    t.Ok(!served.empty(), "keel documents the answer");
+    std::vector<std::string> top = Top(served), key_row = Below(served, "keys[].");
+    std::sort(top.begin(), top.end());
+    std::sort(key_row.begin(), key_row.end());
+    t.Eq(Joined(top), std::string("id, key, keys, name, public_read, role"), "the row and the key");
+    t.Eq(Joined(key_row), std::string("ended, last4, name, revoked, scope"), "each key's row");
 }
 
 // -- What the client and the readers read ----------------------------------------------------------------------------------

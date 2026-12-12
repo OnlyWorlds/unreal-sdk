@@ -176,6 +176,11 @@ can move the world's current time or keep its own settings on the world as `x_` 
 back whole, since the keys the server keeps for itself are left out. The owner's key may change any setting, a
 co-builder's all but `owner_character`.
 
+**A new world on a player's account.** `client.CreateAccountWorld(name, options, done)`, on an account token,
+makes a world and answers its write key once (`r.value.key`): keep it. The token must be one the player made on their
+account page on onlyworlds.com; a token from Sign in with OnlyWorlds reads worlds only, and the server refuses it
+here.
+
 An AI agent that writes to your world takes a seat of its own instead, an
 [agent seat](https://docs.onlyworlds.com/docs/development/agents): its own key and secret (`ow_s_…`), for one world,
 which the world's owner can remove at any time.

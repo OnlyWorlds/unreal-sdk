@@ -1110,8 +1110,8 @@ void OWClient::AcceptJoin(const std::string& code, OWHandler<OWJoinedMembership>
 
 namespace {
 
-// "" when this client may send an account route; else the refusal.
-std::string AccountWhy(const OWClient::State& s, const char* call) {
+// "" when this client may send an account route; else the refusal, naming the token `which` describes.
+std::string AccountWhy(const OWClient::State& s, const char* call, const char* which = "such as a sign-in's") {
     if (!s.error.empty()) return NotBuilt(s);
     if (s.kind == OWKeyKind::Account) return "";
     const char* held = "none";
@@ -1122,7 +1122,7 @@ std::string AccountWhy(const OWClient::State& s, const char* call) {
         case OWKeyKind::Unknown: held = "a key of no known shape"; break;
         default: break;
     }
-    return std::string(call) + " needs an account token (ow_a_), such as a sign-in's; this client holds " + held + "." +
+    return std::string(call) + " needs an account token (ow_a_), " + which + "; this client holds " + held + "." +
            NothingSent;
 }
 
@@ -1130,6 +1130,34 @@ std::optional<std::string> RowText(const OWJsonValue& row, std::string_view key)
     const OWJsonValue* v = row.Find(key);
     if (!v || !v->IsString()) return std::nullopt;
     return v->Text();
+}
+
+bool RowBool(const OWJsonValue& row, std::string_view key) {
+    const OWJsonValue* v = row.Find(key);
+    return v && v->IsBool() && v->AsBool();
+}
+
+// One world row as GET /account/worlds lists it and POST /account/worlds answers it: a key that is not a string reads
+// as "", a flag that is not a boolean as false, a key row that is not an object is left out; keys absent stays absent.
+void ReadAccountWorld(const OWJsonValue& row, OWAccountWorld& w) {
+    w.id = RowText(row, "id").value_or("");
+    w.name = RowText(row, "name").value_or("");
+    w.role = RowText(row, "role").value_or("");
+    w.public_read = RowBool(row, "public_read");
+    w.member_role = RowText(row, "member_role");
+    const OWJsonValue* keys = row.Find("keys");
+    if (!keys || !keys->IsArray()) return;
+    w.keys.emplace();
+    for (const OWJsonValue& k : keys->Items()) {
+        if (!k.IsObject()) continue;
+        OWAccountWorldKey key;
+        key.name = RowText(k, "name").value_or("");
+        key.last4 = RowText(k, "last4").value_or("");
+        key.scope = RowText(k, "scope").value_or("");
+        key.revoked = RowBool(k, "revoked");
+        key.ended = RowBool(k, "ended");
+        w.keys->push_back(std::move(key));
+    }
 }
 
 }  // namespace
@@ -1147,28 +1175,45 @@ void OWClient::ListAccountWorlds(OWHandler<std::vector<OWAccountWorld>> done) {
             for (const OWJsonValue& row : rows->Items()) {
                 if (!row.IsObject()) continue;
                 OWAccountWorld w;
-                w.id = RowText(row, "id").value_or("");
-                w.name = RowText(row, "name").value_or("");
-                w.role = RowText(row, "role").value_or("");
-                const OWJsonValue* pub = row.Find("public_read");
-                w.public_read = pub && pub->IsBool() && pub->AsBool();
-                w.member_role = RowText(row, "member_role");
-                const OWJsonValue* keys = row.Find("keys");
-                if (keys && keys->IsArray()) {
-                    w.keys.emplace();
-                    for (const OWJsonValue& k : keys->Items()) {
-                        if (!k.IsObject()) continue;
-                        OWAccountWorldKey key;
-                        key.name = RowText(k, "name").value_or("");
-                        key.last4 = RowText(k, "last4").value_or("");
-                        key.scope = RowText(k, "scope").value_or("");
-                        const OWJsonValue* revoked = k.Find("revoked");
-                        key.revoked = revoked && revoked->IsBool() && revoked->AsBool();
-                        w.keys->push_back(std::move(key));
-                    }
-                }
+                ReadAccountWorld(row, w);
                 r.value.push_back(std::move(w));
             }
+        }));
+    });
+}
+
+void OWClient::CreateAccountWorld(const std::string& name, const OWCreateAccountWorldOptions& options,
+                                  OWHandler<OWAccountWorldCreated> done) {
+    std::string why = AccountWhy(*state_, "CreateAccountWorld",
+                                 "one that reaches the whole account (a sign-in's reads worlds only, and the server "
+                                 "refuses it here)");
+    if (!why.empty()) return Refuse(done, why);
+    // The body: the name and each option given, in the server's order, each as given (the name and the key's name are
+    // the server's to judge, as the TypeScript SDK leaves them).
+    OWJsonValue body = OWJsonValue::Object();
+    body.Set("name", OWJsonValue::String(name));
+    if (options.pin) body.Set("pin", OWJsonValue::String(*options.pin));
+    if (options.key_name) body.Set("key_name", OWJsonValue::String(*options.key_name));
+    for (const auto& [key, line] : {std::pair<const char*, const std::optional<OWJsonValue>*>{"source", &options.source},
+                                    {"producer", &options.producer}}) {
+        if (!*line) continue;
+        if (!(*line)->IsObject() && !(*line)->IsNull()) {
+            return Refuse(done, std::string("CreateAccountWorld: ") + key + " is a JSON object, or null; got " +
+                                    KindName(**line) + "." + NothingSent);
+        }
+        body.Set(key, **line);
+    }
+    // An account route: the Bearer and the media type alone, never the PIN or world=, no X-OW-* (no element is
+    // written), no Idempotency-Key (a replay answers the world without its key).
+    How how;
+    how.body = BodyText(body, why);
+    if (!why.empty()) return Refuse(done, why);
+    const std::string route = "POST /account/worlds";
+    SendRequest(state_, "POST", "/account/worlds", {}, how, [route, done](OWReply<OWJsonValue> raw) {
+        done(Then<OWAccountWorldCreated>(Object(std::move(raw), route),
+                                         [](OWJsonValue& answer, OWReply<OWAccountWorldCreated>& r) {
+            ReadAccountWorld(answer, r.value);
+            r.value.key = RowText(answer, "key").value_or("");
         }));
     });
 }

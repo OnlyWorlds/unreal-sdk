@@ -28,6 +28,16 @@ the detail a maintainer needs; the history before this file is in the git log.
   `X-OW-Client`; an account token, a keyless client and a body that is no JSON object are refused before anything is
   sent. Who may change which setting stays the server's rule (the owner any, a co-builder all but `owner_character`).
   The same call as the TypeScript SDK's `patchWorld` and the Unity and Godot SDKs'.
+- **A new world on a player's account, from C++.** `OWClient::CreateAccountWorld(name, options, done)` sends
+  `POST /account/worlds` with the account token as its Bearer and answers an `OWAccountWorldCreated`: the world's row
+  as `ListAccountWorlds` lists it, and its full write key once, in `key`. `OWCreateAccountWorldOptions` carries the
+  account PIN (`pin`, which an account with none must send with its first world), the key's name (`key_name`) and the
+  folder format's provenance lines (`source`, `producer`), each sent only when given. The token must reach the whole
+  account (one the person made on their account page): a token from Sign in with OnlyWorlds reads worlds only, and
+  the server refuses it here. The same call as the TypeScript SDK's `createAccountWorld` and the Unity and Godot
+  SDKs'.
+- `OWAccountWorldKey::ended`: a key that is not kept and whose sign-in token has ended, as the server serves it on
+  each key of an account world.
 
 ## [0.24.0] - 2026-12-12
 
