@@ -5,7 +5,7 @@
     "X-Session-Token",
     "Authorization"
   ],
-  "document_sha256": "06eda7d7417e1d6a4eebdb2013a7c3635ebb6498ad0f0971bf28fd4bb491f27e",
+  "document_sha256": "fc9df2614316329f34f14ac40e14e73f37c22ccca7244e96455c9daecbe3800f",
   "error_codes": {
     "already_member": 409,
     "already_reported": 409,
@@ -115,7 +115,7 @@
     "types_with_field",
     "unknown_fields"
   ],
-  "fetched": "2026-12-12T12:41+01:00",
+  "fetched": "2026-12-12T18:12+01:00",
   "openapi_version": "2.0",
   "paths": {
     "/api/v2/ability": {
@@ -1290,6 +1290,7 @@
           "id",
           "key",
           "keys",
+          "keys[].ended",
           "keys[].last4",
           "keys[].name",
           "keys[].revoked",
@@ -1382,6 +1383,8 @@
         "query": [],
         "response": [
           "data",
+          "data[].bound",
+          "data[].ended",
           "data[].id",
           "data[].kept",
           "data[].last4",
@@ -1394,6 +1397,7 @@
       },
       "POST": {
         "body": [
+          "bound",
           "keep",
           "name",
           "scope"
@@ -1403,6 +1407,8 @@
         ],
         "query": [],
         "response": [
+          "bound",
+          "ended",
           "id",
           "kept",
           "key",
@@ -1427,6 +1433,8 @@
           "key"
         ],
         "response": [
+          "bound",
+          "ended",
           "id",
           "kept",
           "last4",
