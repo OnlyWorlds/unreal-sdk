@@ -216,5 +216,23 @@ OW_API OWCalendarParse ParseDate(const std::optional<OWCalendarConfig>& cal, std
 // must be a list" or "intercalary must be a list" stands where the loop over it would start.
 OW_API std::vector<std::string> ValidateValue(const OWJsonValue& value);
 
+// -- spans and an axis's labels (the TypeScript SDK's approxYearLength, formatDuration, monthStartSteps,
+// resolveEraDomains, formatYearLabel and formatMidLabel) ---------------------------------------------------------------
+
+// The base year length in steps, leap days left out: the months' days and every intercalary day that falls every year,
+// or bundles.year.steps, or none when the calendar has no year above the step (and with no calendar). A zoom
+// threshold: ticks closer than this read full dates.
+OW_API std::optional<int64_t> ApproxYearLength(const OWCalendarConfig& cal);
+OW_API std::optional<int64_t> ApproxYearLength(const std::optional<OWCalendarConfig>& cal);
+
+// A span of `steps` in words, its sign dropped: "19 years" when the calendar has a year longer than one step and the
+// span reaches it (the base year, leap days left out; one decimal under 10 years, whole from 10, half rounded up), else
+// the step word ("12 days", to two decimals; a whole count as it is). The step word is step_name, else the grain,
+// trimmed as JavaScript trims, and "step" when nothing is left (a step_name of "" reads "step", never the grain); a
+// grain or step word that lowercases to "year" with no year structure makes each step a year. The plural adds "s" to
+// anything but exactly 1. Numbers are written as JavaScript writes them. With no calendar, steps.
+OW_API std::string FormatDuration(const OWCalendarConfig& cal, double steps);
+OW_API std::string FormatDuration(const std::optional<OWCalendarConfig>& cal, double steps);
+
 }  // namespace OWCalendar
 }  // namespace OnlyWorlds

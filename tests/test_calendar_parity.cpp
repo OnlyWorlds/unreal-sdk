@@ -370,3 +370,42 @@ OW_TEST(calendar_parity_validate_value) {
     t.Eq(thrown, where_npm_throws.size(), "every listed answer is a row where npm throws");
     Replay(t, "validateCalendarConfig", records, 162);
 }
+
+// -- the year length and durations -----------------------------------------------------------------------------------
+
+namespace {
+
+// The span a duration row was read at: its exact bits for a fraction (the third column, big-endian hex).
+double SpanOf(const OWJsonValue& row) {
+    if (row.Size() < 3) return row.Items()[0].AsDouble();
+    uint64_t bits = std::stoull(row.Items()[2].Text(), nullptr, 16);
+    double d;
+    std::memcpy(&d, &bits, sizeof d);
+    return d;
+}
+
+}  // namespace
+
+OW_TEST(calendar_parity_approx_year_length) {
+    std::vector<Record> records;
+    for (const Calendar& c : Calendars()) {
+        const OWCalendarConfig* cal = &c.cal;
+        records.push_back({c.name, "ApproxYearLength()", *c.record->Find("approx_year_length"),
+                           [cal] { return OptNumber(OWCalendar::ApproxYearLength(*cal)); }, OWJsonValue()});
+    }
+    Replay(t, "approxYearLength", records, 64);
+}
+
+OW_TEST(calendar_parity_format_duration) {
+    std::vector<Record> records;
+    size_t fractions = 0;
+    EachRow("durations", [&](const Calendar& c, const OWJsonValue& row) {
+        double n = SpanOf(row);
+        if (row.Size() > 2) ++fractions;
+        const OWCalendarConfig* cal = &c.cal;
+        records.push_back({c.name, "FormatDuration(" + OWJson::NumberToString(n) + ")", row.Items()[1],
+                           [cal, n] { return Text(OWCalendar::FormatDuration(*cal, n)); }, row});
+    });
+    Replay(t, "formatDuration", records, 2955);
+    t.Eq(fractions, size_t(946), "the fractions, each read at its exact bits");
+}

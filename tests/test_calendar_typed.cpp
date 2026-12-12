@@ -228,3 +228,41 @@ OW_TEST(calendar_validate_names_the_size_bound_past_its_line_and_not_at_it) {
     t.Eq(Joined(OWCalendar::ValidateValue(J(R"({"version":2,"grain":"day","bundles":{"year":{"steps":9007199254740991}}})"))),
          std::string(), "year.steps of 2^53 - 1: at it");
 }
+
+// -- the year length and durations (Godot test_a_null_calendar_reads_bare_numbers,
+// test_a_step_name_not_a_string_reads_as_absent_and_a_whole_count_is_exact; Unity
+// FormatDuration_ManyYears_PrintsTheNumberAsJavaScriptDoes) ---------------------------------------------------------
+
+OW_TEST(calendar_duration_with_no_calendar_counts_steps) {
+    std::optional<OWCalendarConfig> none;
+    t.Eq(OWCalendar::FormatDuration(none, -3), std::string("3 steps"), "steps, the sign dropped");
+    t.Eq(OWCalendar::FormatDuration(none, 1), std::string("1 step"), "one step");
+    t.Ok(!OWCalendar::ApproxYearLength(none).has_value(), "no year");
+    t.Eq(OWCalendar::ApproxYearLength(std::optional<OWCalendarConfig>(Two())).value_or(-1), int64_t(20), "a calendar held");
+}
+
+OW_TEST(calendar_duration_a_step_name_not_a_string_reads_as_absent_and_a_whole_count_is_exact) {
+    // The TypeScript SDK 4.212.1's vectors: a step_name of the wrong kind reads as absent, the span worded in the grain,
+    // and a whole count is shown as it is (n * 100 is not exact past 2^53 / 100).
+    auto day = [](const std::string& extra) { return Cal(R"({"version":2,"grain":"day")" + extra + "}"); };
+    t.Eq(OWCalendar::FormatDuration(day(R"(,"step_name":5)"), 3), std::string("3 days"), "a number");
+    t.Eq(OWCalendar::FormatDuration(day(R"(,"step_name":null)"), 1), std::string("1 day"), "null");
+    t.Eq(OWCalendar::FormatDuration(day(R"(,"step_name":["sol"])"), 2), std::string("2 days"), "a list");
+    t.Eq(OWCalendar::FormatDuration(day(""), 9007199254740990.0), std::string("9007199254740990 days"), "a whole count, exact");
+    t.Eq(OWCalendar::FormatDuration(day(""), 9007199254740991.0), std::string("9007199254740991 days"), "2^53 - 1, exact");
+    t.Eq(OWCalendar::FormatDuration(day(""), 0.333), std::string("0.33 days"), "a fraction, to two decimals");
+    t.Eq(OWCalendar::FormatDuration(day(R"(,"step_name":5)"), 2.5), std::string("2.5 days"), "a fraction of a step");
+    t.Eq(OWCalendar::FormatDuration(day(R"(,"step_name":"  sol  ")"), 2), std::string("2 sols"), "a step name, trimmed");
+    t.Eq(OWCalendar::FormatDuration(day(R"(,"step_name":" ")"), 2), std::string("2 steps"), "a step name of white space: step");
+}
+
+OW_TEST(calendar_duration_many_years_prints_the_number_as_javascript_does) {
+    // 4.5e15 years: JavaScript writes whole numbers below 1e21 in full.
+    OWCalendarConfig cal = Cal(R"({"version":1,"grain":"season","bundles":{"year":{"steps":2}}})");
+    t.Eq(OWCalendar::FormatDuration(cal, 9000000000000000.0), std::string("4500000000000000 years"), "in full");
+    t.Eq(OWCalendar::FormatDuration(cal, 2e21), std::string("1e+21 years"), "from 1e21, an exponent");
+    t.Eq(OWCalendar::FormatDuration(cal, 3), std::string("1.5 years"), "one decimal under 10 years");
+    t.Eq(OWCalendar::FormatDuration(cal, 1), std::string("1 season"), "under a year, the step word");
+    OWCalendarConfig years = Cal(R"({"version":1,"grain":"Year"})");
+    t.Eq(OWCalendar::FormatDuration(years, 19), std::string("19 Years"), "a grain of year with no year structure: each step a year");
+}

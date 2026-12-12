@@ -34,6 +34,13 @@ the detail a maintainer needs; the history before this file is in the git log.
   Where this SDK answers otherwise the tests name it: an abbrev that is not a string is no word to match (the
   TypeScript SDK throws there), a number past 2^53 reads exactly and one past a 64-bit integer is unrecognized, and a
   final capital sigma lowers to σ.
+- **A span in words: `OWCalendar::FormatDuration`, and the year's base length: `OWCalendar::ApproxYearLength`.**
+  `FormatDuration(calendar, 1095)` reads "3 years" on a calendar whose year is 365 days, "12 days" under a year (to
+  two decimals, a whole count as it is), its sign dropped; the step word is the calendar's `step_name`, else its
+  grain. `ApproxYearLength` is the year's length with leap days left out, or none on a calendar with no year, the
+  threshold an axis zooms past. Both take a missing calendar too (steps, no year). Parity with the TypeScript SDK
+  4.220.1 on the same vectors: 2,955 durations, each fraction read at its exact bits, and the 64 calendars' year
+  lengths.
 
 ## [0.23.0] - 2026-12-12
 

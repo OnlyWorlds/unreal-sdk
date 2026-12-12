@@ -1514,5 +1514,63 @@ std::vector<std::string> ValidateValue(const OWJsonValue& raw) {
     return errors;
 }
 
+// -- spans and an axis's labels (index.ts approxYearLength, formatDuration, monthStartSteps, resolveEraDomains,
+// formatYearLabel, formatMidLabel) ----------------------------------------------------------------------------------
+
+namespace {
+
+// A number as JavaScript's String() writes it, NaN and the infinities included.
+std::string JsNumberText(double d) {
+    if (std::isnan(d)) return "NaN";
+    if (std::isinf(d)) return d > 0 ? "Infinity" : "-Infinity";
+    return OWJson::NumberToString(d);
+}
+
+std::string JsLower(std::string_view s) {
+    std::u32string lower;
+    for (char32_t c : OWUnicode::Decode(s)) AppendLower(lower, c);
+    return OWUnicode::Encode(lower);
+}
+
+std::string Duration(const OWCalendarConfig* cal, double steps) {
+    double n = std::fabs(steps);
+    std::string unit = "step";
+    std::optional<double> year_length;
+    if (cal) {
+        unit = JsTrim(cal->step_name ? *cal->step_name : cal->grain);
+        if (unit.empty()) unit = "step";
+        if (cal->has_months) year_length = static_cast<double>(BaseLength(*cal));
+        else if (cal->year_steps && *cal->year_steps > 0) year_length = static_cast<double>(*cal->year_steps);
+        else if (JsLower(unit) == "year") year_length = 1;
+    }
+    // Math.round, half up: std::round is half away from zero, the same on n >= 0.
+    if (year_length && *year_length > 1 && n >= *year_length) {
+        double years = n / *year_length;
+        double rounded = years >= 10 ? std::round(years) : std::round(years * 10) / 10;
+        return JsNumberText(rounded) + (rounded == 1 ? " year" : " years");
+    }
+    // A whole count as it is: n * 100 is not exact past 2^53 / 100 (the SDK since 4.212.1).
+    double shown = std::floor(n) == n ? n : std::round(n * 100) / 100;
+    return JsNumberText(shown) + " " + (shown == 1 ? unit : unit + "s");
+}
+
+}  // namespace
+
+std::optional<int64_t> ApproxYearLength(const OWCalendarConfig& cal) {
+    if (cal.has_months) return BaseLength(cal);
+    if (cal.year_steps && *cal.year_steps > 0) return *cal.year_steps;
+    return std::nullopt;
+}
+
+std::optional<int64_t> ApproxYearLength(const std::optional<OWCalendarConfig>& cal) {
+    return cal ? ApproxYearLength(*cal) : std::nullopt;
+}
+
+std::string FormatDuration(const OWCalendarConfig& cal, double steps) { return Duration(&cal, steps); }
+
+std::string FormatDuration(const std::optional<OWCalendarConfig>& cal, double steps) {
+    return Duration(cal ? &*cal : nullptr, steps);
+}
+
 }  // namespace OWCalendar
 }  // namespace OnlyWorlds
