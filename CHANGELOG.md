@@ -18,6 +18,31 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Added
+
+- **A world's first picture on Blueprints: `UOWLanding::LandingOf` and `MostLinkedOf`.** Both take the graph
+  `UOWGraph::Read` answers for a reader, so they show exactly what that reader may see. `LandingOf` answers an
+  `FOWWorldLanding`: the most-linked Characters as heads, each with what it reaches (`Clusters`), what no head reaches
+  (`Unclustered`), the world's gaps (orphans, near orphans, a Character with no place, a Location nobody is in), and
+  `Mode`, which says whether a door draws the gaps or the graph first. Its options (`FOWLandingOptions`: how many heads,
+  how far a head reaches, the size at which the mode turns) may be left unwired for the defaults. `MostLinkedOf`
+  answers a few of the most linked elements of each type (`FOWMostLinked`). A known-of stub is never picked by either.
+  Each answers as the core's `OWLanding` does, held to the shared landing and most-linked cases.
+- **Names found in prose on Blueprints: `UOWNameFinder`.** Make one with `MakeNameFinder` from an opened world's
+  elements (of the types you ask, by the fields you name: `name` alone by default, or with an alias field), or with
+  `MakeNameFinderFromJson` from a list read over the API, then call `Find` on each line of dialogue, quest log or
+  tooltip: every whole name in the text, the element it belongs to, and where it starts and ends. `Start` and `End`
+  count the `FString`'s characters, so `Mid(Start, End - Start)` is the name as written, also after an accented letter
+  or an emoji. A name two elements share is never answered, and `GetShared` lists it. `NameCase` has no default: a pin
+  left at `None` is refused, so a finder never compares by the rule you did not choose.
+- **A Character's game runs on Blueprints: `UOWRecords`.** `RecordsOf(World, CharacterId)` answers the runs of a game
+  the Character took part in, kept in the world as Events carrying the record profile's `x_record` mark, newest first,
+  each with the Character's seat and their own stories of it (`FOWCharacterRecord`); `RecordsOfJson` reads a list of
+  elements read over the API; `RecordMarkOf` reads the mark on one Event (`FOWRecordMark`).
+- **A type's colour group and icon on Blueprints: `UOWPresentation`.** `GroupOf(Type)` and `IconOf(Type)`, the
+  presentation sidecar's defaults, outside a graph's nodes too; `GroupOrder` lists the four group words, for a game to
+  give each a colour of its own.
+
 ## [0.26.0] - 2026-12-12
 
 A minor release because it adds public API: what 0.25.0 added to the C++ core alone now has its Blueprint nodes. A
