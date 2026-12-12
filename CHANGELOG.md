@@ -4,19 +4,30 @@ Notable changes to the OnlyWorlds SDK for Unreal. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Where it stands.** 0.23.0 is the latest release. `onlyworlds-unreal-0.23.0.zip`, on the repository's Releases page,
+**Where it stands.** 0.24.0 is the latest release. `onlyworlds-unreal-0.24.0.zip`, on the repository's Releases page,
 holds the plugin folder to drop into a project's `Plugins/`, as source the project compiles; the [README](README.md)
 has the install and a first run. What a game can do with it: open a world on disk (a world folder, an `.owworld`
 file, or the one-file export onlyworlds.com hands a world's owner) and read its elements of all 22 types as Blueprint structs; read and write a world over the onlyworlds.com API
 from Blueprint nodes, which answer JSON text, and from C++; let a player sign in with their OnlyWorlds account and
 read their own worlds; hold a world from the API and keep it current by the change feed, or let the server keep its place in that feed; open an `ow://` link clicked
-outside the game inside it while it runs; let a player join a world by an invite link, on Blueprints too; propose changes the world's owner accepts or declines in the game; set an element's image and attach files to it; ask what links to an element; tell a world's own fields from the keys the server adds; and read a world it holds without a
+outside the game inside it while it runs; let a player join a world by an invite link, on Blueprints too; propose changes the world's owner accepts or declines in the game; save an element it read, sending only the fields that changed (from C++); set an element's image and attach files to it; ask what links to an element; tell a world's own fields from the keys the server adds; and read a world it holds without a
 server (as a graph, as
 map geometry, by its own calendar, as one reader may see it), each reader giving the same answers as the other
 OnlyWorlds SDKs on a shared set of test cases. Built and tested on Unreal Engine 5.8, Win64. The entries below are in
 the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
+
+## [0.24.0] - 2026-12-12
+
+A minor release because it adds public C++ API: the calendar's second half (a typed date read back to a step with
+`OWCalendar::ParseDate`, a calendar checked with `ValidateValue`, `AbsYearForEraYear`, a span in words with
+`FormatDuration` and `ApproxYearLength`, each month's first step and each era's range with `MonthStartSteps` and
+`EraDomains`, a timeline's labels with `FormatYearLabel` and `FormatMidLabel`, and the calendar a person chose with
+`ResolveCalendar` and `ResolveCalendarNeverChosen`), an edit session that sends only the fields that changed
+(`OWEdit`), any route of the API on the client's own rules (`OWClient::Request`), and what one Character knows in one
+read (`OWClient::Draught`). No Blueprint node is new in this release: all of it is reached from C++. The core's wire
+test also follows the API document's newest world-key fields, which this SDK does not read.
 
 ### Added
 
