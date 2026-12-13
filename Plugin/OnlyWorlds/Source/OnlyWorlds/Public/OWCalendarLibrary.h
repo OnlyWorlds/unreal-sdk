@@ -196,7 +196,7 @@ public:
 	/**
 	 * The step that opens year index Year (step 0 opens year 0): the years before it, each its months, its yearly days
 	 * outside the months and the leap days its index earns. False, Step 0, when the calendar has no year above the
-	 * step, there is no such calendar, or the year lies past the exact range (its first step beyond 2^53 - 1). The
+	 * step, there is no such calendar, or the year lies past the exact range (its first step beyond -(2^53 - 1) to 2^53 - 1; the line is inside). The
 	 * core's OWCalendar::YearStartStep.
 	 */
 	/**

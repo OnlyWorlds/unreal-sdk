@@ -504,7 +504,7 @@ bool FOWInventoryCalendarTest::RunTest(const FString& Parameters)
 	if (!Fixture(*this, TEXT("codegen/schema-dist/profiles/calendar.fixture.json"), Fx)) return false;
 	const OWJsonValue* Cases = Fx.Find("cases");
 	if (!TestTrue(TEXT("calendar cases"), Cases && Cases->IsArray())) return false;
-	int32 Calendars = 0, Years = 0, Leaping = 0, Failed = 0;
+	int32 Calendars = 0, Years = 0, Leaping = 0, Past = 0, Failed = 0;
 	for (const OWJsonValue& Case : Cases->Items())
 	{
 		const OWJsonValue* Value = Case.Find("value");
@@ -531,14 +531,23 @@ bool FOWInventoryCalendarTest::RunTest(const FString& Parameters)
 			Length.SetString(TEXT("CalendarId"), TEXT("cal-1"));
 			Length.SetInt64(TEXT("Year"), Year);
 			Length.Invoke();
-			const bool bYear = Base && *Base > 0;
+			// The node's rule: a year above the step, and the year's first step within -(2^53 - 1) to 2^53 - 1, the line
+			// inside. These years and the fixture's lengths stay far inside int64, so the core is asked here directly.
+			constexpr int64_t MaxSafe = 9007199254740991;
+			const int64_t CoreStart = Base && *Base > 0 ? OnlyWorlds::OWCalendar::YearStartStep(*Cal, Year) : 0;
+			const bool bYear = Base && *Base > 0 && CoreStart >= -MaxSafe && CoreStart <= MaxSafe;
+			Past += Base && *Base > 0 && !bYear;
 			bool bGood = Start.ReturnBool() == bYear && Length.ReturnBool() == bYear;
 			if (bYear)
 			{
 				const int64_t CoreLength = OnlyWorlds::OWCalendar::YearLength(*Cal, Year);
 				Leaping += CoreLength != *Base;
-				bGood = bGood && Start.Out<FInt64Property>(TEXT("Step")) == OnlyWorlds::OWCalendar::YearStartStep(*Cal, Year)
+				bGood = bGood && Start.Out<FInt64Property>(TEXT("Step")) == CoreStart
 					&& Length.Out<FInt64Property>(TEXT("Steps")) == CoreLength;
+			}
+			else
+			{
+				bGood = bGood && Start.Out<FInt64Property>(TEXT("Step")) == 0 && Length.Out<FInt64Property>(TEXT("Steps")) == 0;
 			}
 			if (!bGood)
 			{
@@ -548,9 +557,27 @@ bool FOWInventoryCalendarTest::RunTest(const FString& Parameters)
 			}
 		}
 	}
-	AddInfo(FString::Printf(TEXT("calendar fixture: %d calendars, %d years through YearStartStep and YearLength (%d leap years), %d failed"),
-		Calendars, Years, Leaping, Failed));
+	AddInfo(FString::Printf(TEXT("calendar fixture: %d calendars, %d years through YearStartStep and YearLength (%d leap years, %d past the exact range), %d failed"),
+		Calendars, Years, Leaping, Past, Failed));
 	TestTrue(TEXT("leap years among them"), Leaping > 0);
+	TestTrue(TEXT("years past the exact range among them"), Past > 0);
+	// The fixture's year of 2^53 - 1 steps: years -1, 0 and 1 open at -(2^53 - 1), 0 and 2^53 - 1, the line inside;
+	// year 2 opens past it.
+	for (const OWJsonValue& Case : Cases->Items())
+	{
+		if (Text(Case.Find("name")) != "year-length-at-the-safe-integers-line" || !Case.Find("value")) continue;
+		OWJsonValue E = OWJsonValue::Object();
+		E.Set("id", OWJsonValue::String("cal-1"));
+		E.Set("type", OWJsonValue::String("construct"));
+		E.Set(OnlyWorlds::OWCalendar::Field, *Case.Find("value"));
+		TStrongObjectPtr<UOWWorld> World(Place({ E }));
+		int64 Step = 0, Steps = 0;
+		TestTrue(TEXT("the line: year 1 opens at 2^53 - 1"), UOWCalendars::YearStartStep(World.Get(), TEXT("cal-1"), 1, Step) && Step == 9007199254740991);
+		TestTrue(TEXT("the line: year -1 opens at -(2^53 - 1)"), UOWCalendars::YearStartStep(World.Get(), TEXT("cal-1"), -1, Step) && Step == -9007199254740991);
+		TestTrue(TEXT("the line: year 0 is 2^53 - 1 steps long"), UOWCalendars::YearLength(World.Get(), TEXT("cal-1"), 0, Steps) && Steps == 9007199254740991);
+		TestFalse(TEXT("the line: year 2 opens past it"), UOWCalendars::YearStartStep(World.Get(), TEXT("cal-1"), 2, Step));
+		TestFalse(TEXT("the line: no int64 overflow asked of the core"), UOWCalendars::YearLength(World.Get(), TEXT("cal-1"), 4000000000, Steps));
+	}
 	{
 		int64 Step = 1;
 		TestFalse(TEXT("no such calendar"), UOWCalendars::YearStartStep(nullptr, TEXT("cal-1"), 3, Step));

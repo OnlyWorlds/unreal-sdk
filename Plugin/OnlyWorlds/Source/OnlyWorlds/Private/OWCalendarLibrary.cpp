@@ -6,6 +6,7 @@
 #include "OWWorld.h"
 #include "OWWorldObject.h"
 
+#include <cmath>
 #include <vector>
 
 using OWConvert::Str;
@@ -160,15 +161,23 @@ bool UOWCalendars::ApproxYearLength(const UOWWorld* World, const FString& Calend
 
 namespace
 {
-	// A calendar with a year above the step, and a year whose first step stays within 2^53 - 1 (the profile's exact
-	// range): the core's arithmetic is exact there, and never past int64.
-	bool YearReadable(const std::optional<OnlyWorlds::OWCalendarConfig>& Cal, int64 Year)
+	// A calendar with a year above the step, and a year whose first step lies within -(2^53 - 1) to 2^53 - 1 (the
+	// profile's exact range; the line itself is inside), its first step in Start. The core's sum is a year's base
+	// length times the year plus at most one leap day a year for each yearly entry, so a year whose sum could pass
+	// int64 is refused before the core is asked.
+	bool YearReadable(const std::optional<OnlyWorlds::OWCalendarConfig>& Cal, int64 Year, int64_t& Start)
 	{
+		Start = 0;
 		const std::optional<int64_t> Base = Cal ? OnlyWorlds::OWCalendar::ApproxYearLength(*Cal) : std::nullopt;
 		if (!Base || *Base <= 0) return false;
+		const double Reach = std::fabs(static_cast<double>(Year))
+			* (static_cast<double>(*Base) + static_cast<double>(Cal->intercalary.size()) + 1.0);
+		if (Reach > 9.0e18) return false;
 		constexpr int64_t MaxSafe = 9007199254740991;  // 2^53 - 1
-		const int64_t Bound = MaxSafe / (*Base + 1);
-		return Year >= -Bound && Year <= Bound;
+		const int64_t First = OnlyWorlds::OWCalendar::YearStartStep(*Cal, static_cast<int64_t>(Year));
+		if (First < -MaxSafe || First > MaxSafe) return false;
+		Start = First;
+		return true;
 	}
 }
 
@@ -211,8 +220,9 @@ bool UOWCalendars::YearStartStep(const UOWWorld* World, const FString& CalendarI
 {
 	Step = 0;
 	const std::optional<OnlyWorlds::OWCalendarConfig> Cal = Pick(World, CalendarId);
-	if (!YearReadable(Cal, Year)) return false;
-	Step = OnlyWorlds::OWCalendar::YearStartStep(*Cal, static_cast<int64_t>(Year));
+	int64_t Start = 0;
+	if (!YearReadable(Cal, Year, Start)) return false;
+	Step = Start;
 	return true;
 }
 
@@ -220,7 +230,8 @@ bool UOWCalendars::YearLength(const UOWWorld* World, const FString& CalendarId, 
 {
 	Steps = 0;
 	const std::optional<OnlyWorlds::OWCalendarConfig> Cal = Pick(World, CalendarId);
-	if (!YearReadable(Cal, Year)) return false;
+	int64_t Start = 0;
+	if (!YearReadable(Cal, Year, Start)) return false;
 	Steps = OnlyWorlds::OWCalendar::YearLength(*Cal, static_cast<int64_t>(Year));
 	return true;
 }
