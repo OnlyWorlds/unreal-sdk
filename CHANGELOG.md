@@ -4,20 +4,32 @@ Notable changes to the OnlyWorlds SDK for Unreal. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Where it stands.** 0.27.0 is the latest release. `onlyworlds-unreal-0.27.0.zip`, on the repository's Releases page,
+**Where it stands.** 0.28.0 is the latest release. `onlyworlds-unreal-0.28.0.zip`, on the repository's Releases page,
 holds the plugin folder to drop into a project's `Plugins/`, as source the project compiles; the [README](README.md)
 has the install and a first run. What a game can do with it: open a world on disk (a world folder, an `.owworld`
 file, or the one-file export onlyworlds.com hands a world's owner) and read its elements of all 22 types as Blueprint structs; read and write a world over the onlyworlds.com API
 from Blueprint nodes, which answer JSON text, and from C++; let a player sign in with their OnlyWorlds account and
 read their own worlds; change a world's own settings, and make a new world on an account with a token that reaches the whole account (a game's own sign-in reads worlds only, and the server refuses it there); hold a world from the API and keep it current by the change feed, or let the server keep its place in that feed; open an `ow://` link clicked
-outside the game inside it while it runs; let a player join a world by an invite link, on Blueprints too; propose changes the world's owner accepts or declines in the game; save an element it read, sending only the fields that changed; set an element's image and attach files to it; ask what links to an element; tell a world's own fields from the keys the server adds; and read a world it holds without a
+outside the game inside it while it runs; let a player join a world by an invite link, on Blueprints too; propose changes the world's owner accepts or declines in the game; save an element it read, sending only the fields that changed; set an element's image and attach files to it; stop a call in flight (a long upload, an export, a sync) from a Cancel button or when a level ends, and then let go of the client safely; ask what links to an element; tell a world's own fields from the keys the server adds; and read a world it holds without a
 server (as a graph, as
 map geometry, by its own calendar, as one reader may see it; its best first view, the names of its elements in a line
-of prose, a Character's recorded game runs), each reader giving the same answers as the other
+of prose, a Character's recorded game runs, its strand and its report threads), each reader giving the same answers as the other
 OnlyWorlds SDKs on a shared set of test cases. Built and tested on Unreal Engine 5.8, Win64. The entries below are in
 the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
+
+## [0.28.0] - 2026-12-13
+
+A minor release because it adds public API. A C++ owner and a Blueprint maker can now stop a call in flight (a long
+upload, a folder export, a sync), from a Cancel button or when a level ends, and then let go of the client safely: in
+C++, `OWClient::Stop()` answers every call in flight once, with the new error kind `Stopped`, before it returns, so the
+client and its cache may be destroyed after it (or used again); on Blueprints, every async node has a `Stop` that fires
+`OnFailure` once, kind `Stopped`, and lets the node go. A request already sent may still land. More of what the C++
+core already held now reaches Blueprints too: a held world takes in an element read over the API, or lets one go
+(`UOWWorldCache::UpsertElement`, `RemoveElement`), and there are nodes for a world's strand (`UOWStrand`), its report
+threads (`UOWReports`), the charter's design parts and a Domain's sentence (`UOWCharter`), and a lens recipe's keys
+and a type's fields (`UOWLens`).
 
 ### Added
 
@@ -29,9 +41,9 @@ the detail a maintainer needs; the history before this file is in the git log.
   was and is no longer `Syncing`, an export writes nothing, an upload stopped at its ticket never sends its bytes, a
   `ListAll` sends no next page. Once `Stop` returns, nothing touches the client or the cache again and a late answer
   from the transport is dropped, so both can be destroyed. A request already sent is not called back, so a write in
-  it may still land. The client stays usable: a call made after `Stop` returns is sent as usual. Blueprint nodes are
-  unchanged (they already keep themselves and their cache alive until they answer); the Blueprint error kind gains
-  `Stopped` to match the core's, which no node answers.
+  it may still land. The client stays usable: a call made after `Stop` returns is sent as usual. A Blueprint graph
+  needs none of this (its nodes keep themselves and their cache alive until they answer); the Blueprint error kind
+  gains `Stopped` to match the core's, which a node's own `Stop` answers (below).
 - **A Blueprint graph can cancel a call: `Stop` on the async nodes.** Wire a node's Async Task pin to a Cancel button,
   or call `Stop` when a level leaves mid-sync. Every client node (the reads, the writes, the file nodes, the folder
   export, the join and account nodes) has a `Stop` that fires `OnFailure` once, at once, with `Error.Kind` `Stopped`,
