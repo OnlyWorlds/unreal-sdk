@@ -19,6 +19,20 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Added
+
+- **A C++ owner can end its client's calls before it goes: `OWClient::Stop()`.** Until now an `OWSync` walk or an
+  `OWFolderExport` held the client and the cache by reference until its last answer, so an actor that kept both as
+  members and destroyed them in `EndPlay` while one was in flight left the next answer reading freed memory. Now
+  `EndPlay` calls `Client->Stop()` first. Every call of that client in flight answers once, before `Stop` returns, with
+  the new error kind `OWApiError::Kind::Stopped`, and ends as it ends on any failure: a sync puts its cache back as it
+  was and is no longer `Syncing`, an export writes nothing, an upload stopped at its ticket never sends its bytes, a
+  `ListAll` sends no next page. Once `Stop` returns, nothing touches the client or the cache again and a late answer
+  from the transport is dropped, so both can be destroyed. A request already sent is not called back, so a write in
+  it may still land. The client stays usable: a call made after `Stop` returns is sent as usual. Blueprint nodes are
+  unchanged (they already keep themselves and their cache alive until they answer); the Blueprint error kind gains
+  `Stopped` to match the core's, which no node answers.
+
 ## [0.27.0] - 2026-12-13
 
 A minor release because it adds public API: four readers the C++ core already held now have their Blueprint nodes,

@@ -18,8 +18,9 @@
 //
 // Every call answers through its handler, called exactly once: before the call returns when nothing is sent (a
 // refusal), else when the transport answers. A call's state lives as long as its request, so a client may be destroyed
-// while a request is in flight: the handler is still called. Not thread-safe: use a client from one thread, the one the
-// transport answers on.
+// while a request is in flight: the handler is still called. An owner that goes first (an actor's EndPlay) calls Stop,
+// then destroys the client and any cache a call of it was given (OWSync, OWFolderExport): once Stop returns, nothing
+// touches either again. Not thread-safe: use a client from one thread, the one the transport answers on.
 //
 // The credential rules are the Unity SDK's OWClient (RequestWithResponseAsync), one rule with the TypeScript SDK's
 // OwV2Client: a world key (ow_w_, ow_r_, a 10-digit legacy key, or a key of no known shape) is sent as API-Key, its PIN
@@ -544,6 +545,19 @@ public:
     OWKeyKind KeyKind() const;
     // The world an account token or a keyless client reads, or absent.
     const std::optional<std::string>& World() const;
+
+    // Ends every call of this client in flight, its multi-step calls too (ListAll's pages, an upload's ticket and its
+    // bytes, an OWSync walk, an OWFolderExport), and answers each of them once, before Stop returns, kind Stopped. Each
+    // then ends as it ends on any failure: a sync puts its cache back as it was and is no longer Syncing, an export
+    // writes nothing, an upload never sends its bytes. Once Stop returns, nothing touches this client or any cache a
+    // call of it was given again, and no handler of those calls runs again: a late answer from the transport is dropped.
+    // So an owner going away (an actor's EndPlay) calls Stop and may then destroy the client and the cache. A request
+    // already sent is not called back: the transport keeps it until it answers or times out, and a write in it may still
+    // land. Nothing is undone. A call made after Stop returns is sent as usual. A call started from inside a handler that
+    // runs for a stopped call (its Stopped answer, or the handler Stop was called from) is not sent: it answers Stopped
+    // at once. A Stop with nothing in flight does nothing. The Unity SDK ends one call with its CancellationToken
+    // instead; this ends them all.
+    void Stop();
 
     // A key's kind by its prefix: ow_w_ Write, ow_r_ Read, ow_a_ Account, ten ASCII digits Legacy, "" None, anything
     // else Unknown. Mirrors the TypeScript SDK's `detectKeyKind`.

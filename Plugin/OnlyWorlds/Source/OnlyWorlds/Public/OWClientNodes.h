@@ -35,7 +35,7 @@
 
 class UOWEdit;
 
-/** Which of the core's four errors, or None on OnSuccess. */
+/** Which of the core's five errors, or None on OnSuccess. */
 UENUM(BlueprintType)
 enum class EOWApiErrorKind : uint8
 {
@@ -49,6 +49,8 @@ enum class EOWApiErrorKind : uint8
 	Refused,
 	/** A 2xx whose body is not the answer the route documents. */
 	Answer,
+	/** A C++ owner ended the call with the core's OWClient::Stop before its answer came; no node answers it. */
+	Stopped,
 };
 
 /** How a node's client is built: the core's OWClientConfig. */

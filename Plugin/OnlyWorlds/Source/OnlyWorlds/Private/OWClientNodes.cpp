@@ -324,6 +324,7 @@ FOWApiError OWClientShared::ErrorOf(const OnlyWorlds::OWApiError& E)
 	case OnlyWorlds::OWApiError::Kind::Transport: Out.Kind = EOWApiErrorKind::Transport; break;
 	case OnlyWorlds::OWApiError::Kind::Refused: Out.Kind = EOWApiErrorKind::Refused; break;
 	case OnlyWorlds::OWApiError::Kind::Answer: Out.Kind = EOWApiErrorKind::Answer; break;
+	case OnlyWorlds::OWApiError::Kind::Stopped: Out.Kind = EOWApiErrorKind::Stopped; break;
 	}
 	Out.Status = E.status;
 	Out.Type = Str(E.type);

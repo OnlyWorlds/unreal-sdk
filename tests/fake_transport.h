@@ -70,6 +70,14 @@ struct FakeTransport : OnlyWorlds::OWTransport {
         }
         return n;
     }
+    // Answers the oldest held request alone (what it sends while answering stays held); false when none was held.
+    bool Next() {
+        if (pending_.empty()) return false;
+        auto [r, done] = std::move(pending_.front());
+        pending_.pop_front();
+        done(std::move(r));
+        return true;
+    }
     size_t Pending() const { return pending_.size(); }
 
     // The last request sent (an empty one when none was, so a red test fails rather than crashes).

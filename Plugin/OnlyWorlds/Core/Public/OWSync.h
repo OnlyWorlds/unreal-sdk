@@ -12,7 +12,9 @@
 // Every call answers through its handler exactly once, never a throw: the value, or the failing request's own error
 // (OWApiError). A read-only cache (OWWorldCache::read_only) and a cache with a sync in flight (Syncing) are refused,
 // kind Refused, nothing sent. The client and the cache must outlive the answer: the walk calls the client again
-// from each answer and writes into the cache. Each tip read goes through OWClient::ChangesHead, so a caller that keeps
+// from each answer and writes into the cache. An owner that goes first (an actor's EndPlay) calls OWClient::Stop: the
+// sync answers kind Stopped before Stop returns, its cache put back as a failed walk leaves it and no longer Syncing,
+// and nothing touches the client or the cache again, so both may then be destroyed. Each tip read goes through OWClient::ChangesHead, so a caller that keeps
 // one client sends the last tip's ETag and gets a 304 while nothing moved. World-settings edits are not in the feed:
 // poll OWClient::GetWorld for them.
 

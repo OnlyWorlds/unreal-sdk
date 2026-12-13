@@ -2,10 +2,11 @@
 // Why an OWClient call has no value: the server's error envelope, typed, or the client's own word when no answer came or
 // nothing was sent. The core throws nothing, so a call answers an OWReply whose `error` is one of these, or absent.
 //
-// `kind` says which of four it is, since each has another remedy: Api (the server answered and said no: branch on `code`,
+// `kind` says which of five it is, since each has another remedy: Api (the server answered and said no: branch on `code`,
 // point a person at `doc_url`), Transport (no answer came: offline, a timeout; or a list walk that would never end),
-// Refused (the client refused the call before sending anything: a caller's mistake, the message names it) and Answer
-// (a 2xx whose body is not the answer the route documents). The server's envelope is {"error": {type, code, message, param,
+// Refused (the client refused the call before sending anything: a caller's mistake, the message names it), Answer
+// (a 2xx whose body is not the answer the route documents) and Stopped (the caller ended the call with OWClient::Stop
+// before its answer came: a request already sent may still have landed, and nothing more was sent). The server's envelope is {"error": {type, code, message, param,
 // doc_url}}; a body without the wrapper is read as the envelope itself, and the upload host's {"error": "<code>"} as
 // its code, as the Unity SDK's BuildError reads them.
 //
@@ -62,7 +63,7 @@ struct OWProposalConflict {
 };
 
 struct OW_API OWApiError {
-    enum class Kind : uint8_t { Api, Transport, Refused, Answer };
+    enum class Kind : uint8_t { Api, Transport, Refused, Answer, Stopped };
 
     Kind kind = Kind::Api;
     int status = 0;        // the HTTP status; 0 when no answer came or nothing was sent
@@ -84,7 +85,7 @@ struct OW_API OWApiError {
     // `errorFromResponse`, read as the Unity SDK's BuildError reads it (the wrapper's keys before the top level's; a
     // body that is not a JSON object its first 200 characters as the message).
     static OWApiError FromResponse(const OWResponse& response, int64_t now);
-    // The client's own error: Transport, Refused or Answer, with the status and body of the answer when there was one.
+    // The client's own error: Transport, Refused, Answer or Stopped, with the status and body of the answer when there was one.
     // Mirrors the TypeScript SDK's `OwNetworkError` (no answer) and the TypeError it throws before sending.
     static OWApiError Of(Kind kind, std::string message, int status = 0, std::string raw_body = "");
 

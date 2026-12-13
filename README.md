@@ -111,7 +111,9 @@ same file is `Host/Source/OWHost/OWFirstRun.cpp`.
 
 The client is the plugin's core, plain C++17 with no Unreal header, so its types are the standard library's
 (`std::make_shared`, snake_case members) and `OWConvert` turns its text into an `FString`. The first callback holds
-`Client`, so the client is still there for the second call. Your module links against the core's classes and
+`Client`, so the client is still there for the second call. An actor that keeps a client (and a cache it syncs) as a
+member calls `Client->Stop()` in `EndPlay`: every call in flight answers once, kind `Stopped`, before `Stop` returns,
+and nothing touches the client or the cache after, so both can then go. Your module links against the core's classes and
 functions directly: the plugin's module exports them (`OW_API`).
 
 On Blueprints the same read is the **ReadWorld** node: give it a config whose `ApiKey` is `0000000001`, and

@@ -12,9 +12,21 @@
 #include <cmath>
 #include <ctime>
 #include <iterator>
+#include <map>
 #include <utility>
 
 namespace OnlyWorlds {
+
+// One request in flight: answered once, by its transport or by Stop, whichever comes first. Its transport's handler
+// owns it; the client's state lists it weakly, so a request the transport lets go of is let go of here too.
+struct OWFlight {
+    uint64_t id = 0;
+    // The generation it was sent under (OWClient::State::gen).
+    uint64_t gen = 0;
+    bool answered = false;
+    // Answers it Stopped; dropped once it is answered.
+    std::function<void()> stop;
+};
 
 // The client's state, shared with every request in flight, so a client may go before its answers come.
 struct OWClient::State {
@@ -32,6 +44,13 @@ struct OWClient::State {
     // The last tip read's ETag ("" when it sent none) and the tip its 200 answered, which a 304 hands back.
     std::string head_tag;
     std::optional<OWChangesPage> head_held;
+    // Stop's: the generation requests are sent under, which Stop moves on; the generation of the answer being handled
+    // now (absent between answers), so what a handler sends belongs to its call's generation; and the requests in
+    // flight, in the order sent.
+    uint64_t gen = 0;
+    std::optional<uint64_t> answering;
+    uint64_t next_flight = 0;
+    std::map<uint64_t, std::weak_ptr<OWFlight>> flights;
 };
 
 const char* const OWClient::DefaultBaseUrl = "https://www.onlyworlds.com/api/v2";
@@ -132,6 +151,66 @@ void Refuse(const OWHandler<T>& done, std::string why) {
     done(std::move(r));
 }
 
+// -- Stop: a generation for each run of calls, and the requests in flight --------------------------------------------
+
+// A handler run under its request's generation: what it sends (a walk's next page, a sync's next type) is sent under
+// the same, so once Stop has moved the generation on, a stopped call's next step is never sent. Holds the state, so a
+// handler may destroy its client.
+struct Answering {
+    StatePtr s;
+    std::optional<uint64_t> was;
+    Answering(StatePtr state, uint64_t gen) : s(std::move(state)), was(s->answering) { s->answering = gen; }
+    ~Answering() { s->answering = was; }
+    Answering(const Answering&) = delete;
+    Answering& operator=(const Answering&) = delete;
+};
+
+// True when a request made now belongs to a run of calls Stop ended: it is made while an answer of an older generation
+// is handled.
+bool StoppedNow(const OWClient::State& s) { return s.answering.value_or(s.gen) < s.gen; }
+
+OWReply<OWJsonValue> StoppedReply(std::string message) {
+    OWReply<OWJsonValue> r;
+    r.error = OWApiError::Of(OWApiError::Kind::Stopped, std::move(message));
+    return r;
+}
+
+// The answer to a request a stopped call would have sent next.
+std::string NotSentWhy(const std::string& route) {
+    return route + ": stopped by OWClient::Stop before it was sent (it was started from inside a call Stop ended)." +
+           NothingSent;
+}
+
+// Lists a request about to be sent, with how Stop answers it: a read with what it is, anything else (a write, an upload)
+// with what may have come of it.
+std::shared_ptr<OWFlight> Board(const StatePtr& s, const std::string& method, const std::string& route,
+                                const OWHandler<OWJsonValue>& done) {
+    // A request its transport let go of unanswered (the seam's contract broken) leaves an empty slot: swept here.
+    if (s->flights.size() >= 32) {
+        for (auto it = s->flights.begin(); it != s->flights.end();)
+            it = it->second.expired() ? s->flights.erase(it) : std::next(it);
+    }
+    auto flight = std::make_shared<OWFlight>();
+    flight->id = ++s->next_flight;
+    flight->gen = s->gen;
+    std::string why = route + ": stopped by OWClient::Stop before the answer came.";
+    why += method == "GET" ? std::string(" Nothing more was sent.")
+                           : std::string(" The request had been sent, so it may still have landed; nothing more was "
+                                         "sent.");
+    flight->stop = [why, done]() { done(StoppedReply(why)); };
+    s->flights[flight->id] = flight;
+    return flight;
+}
+
+// Marks a request answered (false when it already was) and takes it off the list.
+bool Land(OWClient::State& s, OWFlight& flight) {
+    if (flight.answered) return false;
+    flight.answered = true;
+    flight.stop = nullptr;
+    s.flights.erase(flight.id);
+    return true;
+}
+
 // A reply of one type turned into another's: its error and response kept, its value made by `make` when it succeeded
 // (which may answer an error instead).
 template <typename T, typename F>
@@ -222,6 +301,7 @@ void SendRequest(const StatePtr& s, const std::string& method, const std::string
              OWHandler<OWJsonValue> done) {
     const std::string route = method + " " + path;
     if (!s->error.empty()) return Refuse(done, "OWClient was not built: " + s->error + NothingSent);
+    if (StoppedNow(*s)) return done(StoppedReply(NotSentWhy(route)));
     bool keyless = s->kind == OWKeyKind::None;
     bool reads = how.auth && how.world_read && method == "GET";
     bool token_world = how.auth && s->kind == OWKeyKind::Account && how.token_world;
@@ -277,13 +357,13 @@ void SendRequest(const StatePtr& s, const std::string& method, const std::string
     if (how.if_match) request.headers.emplace_back("If-Match", "\"" + std::to_string(*how.if_match) + "\"");
     request.body = how.body;
 
-    // The seam promises one answer; a second is dropped, so a walk never steps twice.
-    auto answered = std::make_shared<bool>(false);
+    // The seam promises one answer; a second is dropped, so a walk never steps twice. So is an answer that comes after
+    // Stop answered the request.
+    std::shared_ptr<OWFlight> flight = Board(s, method, route, done);
     bool not_modified = how.not_modified, proposable = how.proposable, allow_empty = how.allow_empty;
-    s->transport->Send(std::move(request), [s, route, not_modified, proposable, allow_empty, answered,
+    s->transport->Send(std::move(request), [s, route, not_modified, proposable, allow_empty, flight,
                                             done](OWResponse response) {
-        if (*answered) return;
-        *answered = true;
+        if (!Land(*s, *flight)) return;
         OWReply<OWJsonValue> r;
         if (response.status == 0 || !response.failure.empty()) {
             std::string why = response.failure.empty() ? "no answer" : response.failure;
@@ -308,6 +388,7 @@ void SendRequest(const StatePtr& s, const std::string& method, const std::string
             }
         }
         r.response = std::move(response);
+        Answering under(s, flight->gen);
         done(std::move(r));
     });
 }
@@ -789,6 +870,26 @@ OWClient::OWClient(OWClientConfig config) : state_(std::make_shared<State>()) {
 OWClient::OWClient(OWClient&&) noexcept = default;
 OWClient& OWClient::operator=(OWClient&&) noexcept = default;
 OWClient::~OWClient() = default;
+
+void OWClient::Stop() {
+    if (!state_) return;  // moved from: nothing in flight here
+    // Held for the loop: a handler below may destroy this client, and nothing after the loop reads `this`.
+    StatePtr s = state_;
+    ++s->gen;
+    std::vector<std::shared_ptr<OWFlight>> live;
+    for (auto& entry : s->flights)
+        if (std::shared_ptr<OWFlight> f = entry.second.lock()) live.push_back(std::move(f));
+    s->flights.clear();
+    // In the order sent. A handler run here sends nothing: it runs under its request's generation, now behind.
+    for (const std::shared_ptr<OWFlight>& f : live) {
+        if (f->answered) continue;
+        f->answered = true;
+        std::function<void()> stop = std::move(f->stop);
+        f->stop = nullptr;
+        Answering under(s, f->gen);
+        if (stop) stop();
+    }
+}
 
 const std::string& OWClient::Error() const { return state_->error; }
 const std::string& OWClient::BaseUrl() const { return state_->base_url; }
@@ -1917,10 +2018,10 @@ void HostSend(const StatePtr& s, const std::string& what, const std::string& hos
     if (!key.empty()) request.headers.emplace_back("X-Key", key);
     request.body = std::move(bytes);
     const std::string route = "POST " + host_url;
-    auto answered = std::make_shared<bool>(false);
-    s->transport->Send(std::move(request), [what, route, answered, done](OWResponse response) {
-        if (*answered) return;
-        *answered = true;
+    if (StoppedNow(*s)) return done(StoppedReply(NotSentWhy(route)));
+    std::shared_ptr<OWFlight> flight = Board(s, "POST", route, done);
+    s->transport->Send(std::move(request), [s, what, route, flight, done](OWResponse response) {
+        if (!Land(*s, *flight)) return;
         OWReply<OWJsonValue> r;
         if (response.status == 0 || !response.failure.empty()) {
             std::string why = response.failure.empty() ? "no answer" : response.failure;
@@ -1940,6 +2041,7 @@ void HostSend(const StatePtr& s, const std::string& what, const std::string& hos
             }
         }
         r.response = std::move(response);
+        Answering under(s, flight->gen);
         done(std::move(r));
     });
 }

@@ -8,7 +8,8 @@
 //
 // Only GETs: the world is never written. GET /world/, then GET /me/ (which part of the world the key reads), then every
 // element of the 22 types, page by page, all read before the first file is written. The answer comes through `done`,
-// once, on the thread the client answers on; the client must outlive the export.
+// once, on the thread the client answers on; the client must outlive the export, or be stopped first: after
+// OWClient::Stop the export has answered kind Stopped, written nothing, and touches the client no more.
 //
 // world.json is the GET /world/ body, every key in the order served (WorldForDisk: the now renamed time_current,
 // format_version added), with this export's provenance (folder spec section 4.2): `source` (which server, which world,

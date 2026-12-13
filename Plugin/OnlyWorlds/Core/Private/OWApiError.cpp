@@ -159,6 +159,7 @@ std::string OWApiError::ToString() const {
         case Kind::Transport: text = "OnlyWorlds transport"; break;
         case Kind::Refused: text = "OnlyWorlds refused"; break;
         case Kind::Answer: text = "OnlyWorlds answer"; break;
+        case Kind::Stopped: text = "OnlyWorlds stopped"; break;
     }
     if (!code.empty()) text += " [" + code + "]";
     if (!param.empty()) text += " (field: " + param + ")";
