@@ -144,6 +144,41 @@ bool UOWWorldCache::RemoveElement(const FString& Id)
 	return true;
 }
 
+namespace
+{
+	TArray<FString> IdsOf(const std::vector<const OnlyWorlds::OWCachedElement*>& Held)
+	{
+		TArray<FString> Out;
+		Out.Reserve(static_cast<int32>(Held.size()));
+		for (const OnlyWorlds::OWCachedElement* E : Held) Out.Add(Str(E->id));
+		return Out;
+	}
+}
+
+TArray<FString> UOWWorldCache::ResolveIds(const TArray<FString>& Ids) const
+{
+	std::vector<std::string> Wanted;
+	Wanted.reserve(Ids.Num());
+	for (const FString& Id : Ids) Wanted.push_back(Utf8(Id));
+	return IdsOf(Held->Resolve(Wanted));
+}
+
+TArray<FString> UOWWorldCache::ResolveLink(const FString& LinkJson) const
+{
+	const std::string Text = Utf8(LinkJson);
+	const OnlyWorlds::OWJsonParseResult Parsed = OnlyWorlds::OWJson::Parse(std::string_view(Text));
+	// Text that is not JSON is a value the core names none for, as a number or an object is.
+	return Parsed.ok ? IdsOf(Held->Resolve(Parsed.value)) : TArray<FString>();
+}
+
+bool UOWWorldCache::ClearCache()
+{
+	if (Held->Syncing()) return false;
+	Held->Clear();
+	RefreshWorld();
+	return true;
+}
+
 bool UOWWorldCache::IsKnownOf(const FString& Id) const { return Held->IsKnownOf(Utf8(Id)); }
 int64 UOWWorldCache::GetCursor() const { return Held->Cursor(); }
 FString UOWWorldCache::GetCursorToken() const { return Str(Held->CursorToken()); }

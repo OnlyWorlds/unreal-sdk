@@ -81,6 +81,18 @@ public:
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Sync")
 	bool IsKnownOf(const FString& Id) const;
 
+	/** The ids of Ids that are held, in Ids' order, the ones not held skipped: a dangling link is normal (a partial sync, a sparse read), and HasElement says which. Read each with GetElementType and GetElementJson. The core's OWWorldCache::Resolve. */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Sync")
+	TArray<FString> ResolveIds(const TArray<FString>& Ids) const;
+
+	/** The same for a link field's value as JSON text (a GetElementJson body's field, "[\"id-1\", \"id-2\"]" or "\"id-1\""): an array's strings, or one id for a single link; anything else, text that is not JSON included, names none. The core's OWWorldCache::Resolve. */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Sync")
+	TArray<FString> ResolveLink(const FString& LinkJson) const;
+
+	/** Let go of every element and of where the last sync stopped (cursor, cursor token, epoch), so the next SyncWorld walks the whole world again; GetHeldWorld shows it empty. The world's id, name and read-only mark stay, and so does GetSyncedAt. False, nothing cleared, while a sync is in flight on this cache (its walk would put back or write onto what it cleared). The core's OWWorldCache::Clear. */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Sync")
+	bool ClearCache();
+
 	/**
 	 * Hold an element read over the API (a ReadElement's Json, a write's answer) as Type ("character"), replacing the one
 	 * held under its id, in its place; an element whose type changed moves with it. GetHeldWorld shows it after. False,

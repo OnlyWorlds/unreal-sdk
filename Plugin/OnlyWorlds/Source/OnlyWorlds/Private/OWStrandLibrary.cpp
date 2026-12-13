@@ -21,6 +21,17 @@ namespace
 		Out.Type = OWConvert::Str(Got->type);
 		Out.Name = OWConvert::Str(Got->name);
 	}
+
+	void StrandOfCore(const OnlyWorlds::OWWorldStrand& Got, FOWWorldStrand& Strand)
+	{
+		SlotOf(Got.narrative, Strand.bHasNarrative, Strand.Narrative);
+		SlotOf(Got.event, Strand.bHasEvent, Strand.Event);
+		SlotOf(Got.location, Strand.bHasLocation, Strand.Location);
+		SlotOf(Got.character, Strand.bHasCharacter, Strand.Character);
+		SlotOf(Got.now, Strand.bHasNow, Strand.Now);
+		Strand.bHasSame = Got.same.has_value();
+		Strand.bSame = Got.same.value_or(false);
+	}
 }
 
 bool UOWStrand::StrandOf(const UOWWorld* World, const FOWLensReader& Reader, bool bOpen, FOWWorldStrand& Strand, FString& Reason)
@@ -46,12 +57,18 @@ bool UOWStrand::StrandOf(const UOWWorld* World, const FOWLensReader& Reader, boo
 		Reason = OWConvert::Str(Got.error);
 		return false;
 	}
-	SlotOf(Got.narrative, Strand.bHasNarrative, Strand.Narrative);
-	SlotOf(Got.event, Strand.bHasEvent, Strand.Event);
-	SlotOf(Got.location, Strand.bHasLocation, Strand.Location);
-	SlotOf(Got.character, Strand.bHasCharacter, Strand.Character);
-	SlotOf(Got.now, Strand.bHasNow, Strand.Now);
-	Strand.bHasSame = Got.same.has_value();
-	Strand.bSame = Got.same.value_or(false);
+	StrandOfCore(Got, Strand);
+	return true;
+}
+
+bool UOWStrand::ServedStrand(const FString& StrandJson, FOWWorldStrand& Strand)
+{
+	Strand = FOWWorldStrand();
+	const std::string Text = OWConvert::Utf8(StrandJson);
+	const OnlyWorlds::OWJsonParseResult Parsed = OnlyWorlds::OWJson::Parse(std::string_view(Text));
+	// Text that is not JSON serves no strand, as the key's absence does (the core takes no value there).
+	const std::optional<OnlyWorlds::OWWorldStrand> Got = OnlyWorlds::OWStrand::Served(Parsed.ok ? &Parsed.value : nullptr);
+	if (!Got) return false;
+	StrandOfCore(*Got, Strand);
 	return true;
 }

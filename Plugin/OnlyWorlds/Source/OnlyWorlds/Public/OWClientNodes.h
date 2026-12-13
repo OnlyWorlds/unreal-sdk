@@ -286,23 +286,6 @@ enum class EOWApiErrorCase : uint8
 	NotAuthor,
 };
 
-/** What an API error is, read the core's way. */
-UCLASS()
-class ONLYWORLDS_API UOWApiErrors : public UBlueprintFunctionLibrary
-{
-	GENERATED_BODY()
-
-public:
-	/**
-	 * True when Error is that case: the core's OWApiError predicate of the case's name (IsNotFound, IsPinRequired,
-	 * ...), read from the error's Status, Code, Param and RawBody as the client answered them. An error the node made
-	 * up by hand reads the same way. False for an empty error (OnSuccess's). Pure. Mirrors the TypeScript SDK's isX
-	 * predicates.
-	 */
-	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Client")
-	static bool IsApiError(const FOWApiError& Error, EOWApiErrorCase Case);
-};
-
 /** One page's options, each sent only when given, in the core's order. The core's OWListOptions. */
 USTRUCT(BlueprintType)
 struct ONLYWORLDS_API FOWListOptions
@@ -785,6 +768,32 @@ struct ONLYWORLDS_API FOWProposal
 	/** The row's twenty keys as JSON text, each as read (numbers to the digit, evidence and expires as the JSON values they are). */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	FString Json;
+};
+
+/** What an API error is, read the core's way. */
+UCLASS()
+class ONLYWORLDS_API UOWApiErrors : public UBlueprintFunctionLibrary
+{
+	GENERATED_BODY()
+
+public:
+	/**
+	 * True when Error is that case: the core's OWApiError predicate of the case's name (IsNotFound, IsPinRequired,
+	 * ...), read from the error's Status, Code, Param and RawBody as the client answered them. An error the node made
+	 * up by hand reads the same way. False for an empty error (OnSuccess's). Pure. Mirrors the TypeScript SDK's isX
+	 * predicates.
+	 */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Client")
+	static bool IsApiError(const FOWApiError& Error, EOWApiErrorCase Case);
+
+	/**
+	 * A proposal row read from its JSON text: FOWApiError.Proposal when a write became a proposal (bIsProposed, a
+	 * 202), a bulk item's Proposal, or any row of the API's proposals as text. Every field as the proposal nodes answer
+	 * it. False, and an empty proposal, for text that is not JSON or not an object ("" when the error is no proposal).
+	 * Pure. The core's OWProposal::Of.
+	 */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Client")
+	static bool ProposalFromJson(const FString& Json, FOWProposal& Proposal);
 };
 
 /** One page of proposals, newest first, or an unchanged answer to a conditional poll. The core's OWProposalPage. */

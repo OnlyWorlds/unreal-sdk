@@ -34,6 +34,13 @@ the detail a maintainer needs; the history before this file is in the git log.
   the other SDKs have: `UOWAddresses::IsUuid`, `UOWLibrary::KeyKindOf` (with `EOWKeyKind`), `IsKnownOfJson`,
   `FileKindOf` and `FileExtensions` (for a file picker), `UOWLens::IsOwnField`, `UOWOpeners::MarksOf` and
   `UOWPresentation::Types` (the 22 type slugs). Each answers what the core answers on the same input.
+- **Every reader of the core a game calls now has a Blueprint node.** The last five: a proposal row read from its JSON
+  text (`UOWApiErrors::ProposalFromJson`, for `FOWApiError.Proposal` when a write became a proposal, or a bulk item's),
+  a strand as served read into its slots (`UOWStrand::ServedStrand`, for `FOWReadingAids.StrandJson`), the held
+  elements a list of ids or a link field names (`UOWWorldCache::ResolveIds` and `ResolveLink`, the ones not held
+  skipped), and letting go of a held world (`UOWWorldCache::ClearCache`: every element and where the last sync
+  stopped, so the next `SyncWorld` walks the whole world again; refused while a sync is in flight, like
+  `UpsertElement` and `RemoveElement`; `GetHeldWorld` shows it empty at once).
 - **An API error's cases on Blueprints: `UOWApiErrors::IsApiError(Error, Case)`.** One pure node over the new enum
   `EOWApiErrorCase`, the thirty cases the core reads from an error (`NotFound`, `PreconditionFailed`, `PinRequired`,
   `QuotaExceeded`, `ElementTooLarge`, ...), each read from the error's status, code, param and body as the core's

@@ -431,6 +431,18 @@ bool UOWApiErrors::IsApiError(const FOWApiError& Error, EOWApiErrorCase Case)
 	return false;
 }
 
+bool UOWApiErrors::ProposalFromJson(const FString& Json, FOWProposal& Proposal)
+{
+	Proposal = FOWProposal();
+	const std::string Text = Utf8(Json);
+	const OnlyWorlds::OWJsonParseResult Parsed = OnlyWorlds::OWJson::Parse(std::string_view(Text));
+	if (!Parsed.ok) return false;
+	const std::optional<OnlyWorlds::OWProposal> Row = OnlyWorlds::OWProposal::Of(Parsed.value);
+	if (!Row) return false;
+	Proposal = ProposalOf(*Row);
+	return true;
+}
+
 FOWApiError OWClientShared::Refused(const std::string& Why)
 {
 	return ErrorOf(OnlyWorlds::OWApiError::Of(OnlyWorlds::OWApiError::Kind::Refused, Why));

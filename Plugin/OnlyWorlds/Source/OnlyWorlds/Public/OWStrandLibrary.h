@@ -3,7 +3,8 @@
 // off four links the standard already has. The World's mark x_strand names the story (a Narrative), one of its events
 // and one of that Event's locations; the hero is the story's protagonist, and where the hero is now is the hero's
 // location. The core (OWStrand.h) does the work; this is its door over an opened world, read as one lens reader sees
-// it. A front door's strand as served rides on FOWReadingAids (UOWCharter::ReadingAidsOf), never recomputed.
+// it. A front door's strand as served rides on FOWReadingAids (UOWCharter::ReadingAidsOf) as JSON text, which
+// ServedStrand reads into the same struct, never recomputed.
 
 #include "CoreMinimal.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
@@ -100,4 +101,15 @@ public:
 	 */
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Strand")
 	static bool StrandOf(const UOWWorld* World, const FOWLensReader& Reader, bool bOpen, FOWWorldStrand& Strand, FString& Reason);
+
+	/**
+	 * A strand as a server serves it, read into its slots, never recomputed: StrandJson is FOWReadingAids.StrandJson (a
+	 * front door's reading_aids.strand), or any {narrative, event, location, character, now, same} object as JSON text.
+	 * A slot that is not an object with a string id reads empty, a name that is not a string "", a missing type the kind
+	 * the slot holds (a server from before slots carried one), and same a bool or empty. False, and an empty strand,
+	 * when there is none: "" (bHasStrand false), text that is not JSON, null or anything not an object. Pure. The core's
+	 * OWStrand::Served.
+	 */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Strand")
+	static bool ServedStrand(const FString& StrandJson, FOWWorldStrand& Strand);
 };
