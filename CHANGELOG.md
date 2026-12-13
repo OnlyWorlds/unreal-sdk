@@ -4,7 +4,7 @@ Notable changes to the OnlyWorlds SDK for Unreal. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Where it stands.** 0.28.0 is the latest release. `onlyworlds-unreal-0.28.0.zip`, on the repository's Releases page,
+**Where it stands.** 0.29.0 is the latest release. `onlyworlds-unreal-0.29.0.zip`, on the repository's Releases page,
 holds the plugin folder to drop into a project's `Plugins/`, as source the project compiles; the [README](README.md)
 has the install and a first run. What a game can do with it: open a world on disk (a world folder, an `.owworld`
 file, or the one-file export onlyworlds.com hands a world's owner) and read its elements of all 22 types as Blueprint structs; read and write a world over the onlyworlds.com API
@@ -18,6 +18,15 @@ OnlyWorlds SDKs on a shared set of test cases. Built and tested on Unreal Engine
 the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
+
+## [0.29.0] - 2026-12-13
+
+A minor release because it adds public API. Every reader of the C++ core that a game calls now has a Blueprint node:
+the core's public calls were listed one by one against the nodes, and the missing ones were built. Among them are the
+report profile's readers, a calendar's exact years, a new element id, a link field resolved against a held world, a
+strand as a server serves it, and starting a held world over (`UOWWorldCache::ClearCache`, refused while a sync is in
+flight). An API error's thirty cases are now one pure node over an enum (`UOWApiErrors::IsApiError`). Each new node
+answers what the core answers on the same input.
 
 ### Added
 
