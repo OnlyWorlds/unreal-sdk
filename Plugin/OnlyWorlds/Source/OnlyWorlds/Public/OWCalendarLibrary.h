@@ -193,6 +193,32 @@ public:
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Calendar")
 	static bool ApproxYearLength(const UOWWorld* World, const FString& CalendarId, int64& Steps);
 
+	/**
+	 * The step that opens year index Year (step 0 opens year 0): the years before it, each its months, its yearly days
+	 * outside the months and the leap days its index earns. False, Step 0, when the calendar has no year above the
+	 * step, there is no such calendar, or the year lies past the exact range (its first step beyond 2^53 - 1). The
+	 * core's OWCalendar::YearStartStep.
+	 */
+	/**
+	 * The calendar a person chose among the world's elements, by its element's id (ActiveId): the first calendar of
+	 * that id; false, no calendar (bare numbers), for "" (an explicit "no calendar"), an id no element with a calendar
+	 * has, or an element whose calendar does not read. The core's OWCalendar::ResolveCalendar; the TypeScript SDK's
+	 * resolveCalendar with an id.
+	 */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Calendar")
+	static bool ResolveCalendar(const UOWWorld* World, const FString& ActiveId, FOWWorldCalendar& Calendar);
+
+	/** The calendar when the person never chose one: with bFallbackToOnly and exactly one calendar in the world, that one; with several nothing is guessed; without the flag, none (false). GetSpeakingCalendar is what the world itself names; a tool keeps its person's own pick over it. The core's OWCalendar::ResolveCalendarNeverChosen. */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Calendar")
+	static bool ResolveCalendarNeverChosen(const UOWWorld* World, bool bFallbackToOnly, FOWWorldCalendar& Calendar);
+
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Calendar")
+	static bool YearStartStep(const UOWWorld* World, const FString& CalendarId, int64 Year, int64& Step);
+
+	/** The exact length of year index Year in steps, its leap days included (ApproxYearLength leaves them out). False, Steps 0, as YearStartStep is false. The core's OWCalendar::YearLength. */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Calendar")
+	static bool YearLength(const UOWWorld* World, const FString& CalendarId, int64 Year, int64& Steps);
+
 	/** A span of Steps in words, its sign dropped: "19 years", "12 days", "3.5 years"; with no such calendar, "N steps". */
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Calendar")
 	static FString FormatDuration(const UOWWorld* World, const FString& CalendarId, double Steps);

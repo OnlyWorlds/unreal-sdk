@@ -130,3 +130,8 @@ bool UOWAddresses::WriteAddress(const FOWAddress& Address, FString& Text, FStrin
 	Text = Str(Written.address);
 	return true;
 }
+
+bool UOWAddresses::IsUuid(const FString& Text)
+{
+	return OnlyWorlds::OWAddress::IsUuid(OWConvert::Utf8(Text));
+}

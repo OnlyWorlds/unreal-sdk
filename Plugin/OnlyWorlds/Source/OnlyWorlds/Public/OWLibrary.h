@@ -76,6 +76,37 @@ struct ONLYWORLDS_API FOWExportVerdict
 	FString ExportedAt;
 };
 
+/** What kind of credential a key is, by its prefix. */
+UENUM(BlueprintType)
+enum class EOWKeyKind : uint8
+{
+	/** No key. */
+	None,
+	/** A key of no known shape, sent as a world key is. */
+	Unknown,
+	/** ow_w_: a world key that writes. */
+	Write,
+	/** ow_r_: a world key that reads. */
+	Read,
+	/** ow_a_: an account token. */
+	Account,
+	/** Ten ASCII digits: a legacy key. */
+	Legacy,
+};
+
+/** One extension the server takes a file with, and its kind (.jpeg is jpg, .yml yaml). */
+USTRUCT(BlueprintType)
+struct ONLYWORLDS_API FOWFileExtension
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds")
+	FString Extension;
+
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds")
+	FString Kind;
+};
+
 UCLASS()
 class ONLYWORLDS_API UOWLibrary : public UBlueprintFunctionLibrary
 {
@@ -131,4 +162,30 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
 	static bool DeleteElementFromFolder(const FString& Folder, const FString& Id, FString& Error);
+
+	/**
+	 * A new element id as the standard mints one: a UUIDv7 in its lowercase 8-4-4-4-12 form, carrying the clock's Unix
+	 * milliseconds. For an element made in a Blueprint before it is written: give it to AddElement, or to the elements
+	 * of one BulkWrite that link to each other (a create with no id gets one minted by the client). Callable, not pure:
+	 * each call mints a new one. Ids sort by creation only roughly (never order elements by id; created_at is creation
+	 * order). The core's OWId::NewId.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
+	static FString NewId();
+
+	/** A key's kind by its prefix: ow_w_ Write, ow_r_ Read, ow_a_ Account, ten ASCII digits Legacy, "" None, anything else Unknown. The core's OWClient::KindOf; the TypeScript SDK's detectKeyKind. */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds")
+	static EOWKeyKind KeyKindOf(const FString& Key);
+
+	/** True for a known-of stub (its known_of is the JSON true), never a whole element: a body read over the API, as JSON text. Absent, false, any other value, or text that is no object: false. A write refuses a stub. The core's OWClient::IsKnownOf. */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds")
+	static bool IsKnownOfJson(const FString& ElementJson);
+
+	/** The kind a file name's extension gives, read as the server reads it: the last path part, what follows its last dot (which must have something before it), trimmed and lower-cased. "" when there is none or the server takes no file with it (svg, gif, docx). The core's OWMedia::FileKindOf; the TypeScript SDK's fileKindOf. */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds")
+	static FString FileKindOf(const FString& Name);
+
+	/** Every extension the server takes a file with and its kind, in the TypeScript SDK's FILE_EXTENSIONS order: for a file picker. The core's OWMedia::FileExtensions. */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds")
+	static TArray<FOWFileExtension> FileExtensions();
 };

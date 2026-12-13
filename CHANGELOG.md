@@ -19,6 +19,32 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Added
+
+- **More of the core's readers reach Blueprints**, found by listing every public call in the C++ core against the
+  Blueprint nodes. The report profile on its own elements and lines: `UOWReports::IsReport`, `IsBoardEntry`,
+  `ReportTalksOf` (the Objects and Constructs a report is shown with), and `ReadReportLine` and `ReadReportLines` (a
+  report's consequences line by line: what a reader shows and the element each line names, with where the address
+  sits in the line, counted in the string's own characters). The room's talks: `UOWLens::TalksOf` and
+  `TalkElementsOf`. An opened folder world takes a new element (`UOWWorld::AddElement`, the body as JSON text with its
+  own id) and a world.json key (`SetWorldInfo`). The profiles' comparison and order, for sorting names as every reader
+  does: `UOWText::TrimAndFold` and `CompareByCodePoint`. A calendar's exact years and a person's pick:
+  `UOWCalendars::YearStartStep`, `YearLength`, `ResolveCalendar` and `ResolveCalendarNeverChosen`. A new element id,
+  for elements made in a graph that link to each other before they are written: `UOWLibrary::NewId`. Small readers
+  the other SDKs have: `UOWAddresses::IsUuid`, `UOWLibrary::KeyKindOf` (with `EOWKeyKind`), `IsKnownOfJson`,
+  `FileKindOf` and `FileExtensions` (for a file picker), `UOWLens::IsOwnField`, `UOWOpeners::MarksOf` and
+  `UOWPresentation::Types` (the 22 type slugs). Each answers what the core answers on the same input.
+- **An API error's cases on Blueprints: `UOWApiErrors::IsApiError(Error, Case)`.** One pure node over the new enum
+  `EOWApiErrorCase`, the thirty cases the core reads from an error (`NotFound`, `PreconditionFailed`, `PinRequired`,
+  `QuotaExceeded`, `ElementTooLarge`, ...), each read from the error's status, code, param and body as the core's
+  predicate of the same name reads it, so a graph branches on a case instead of comparing code strings.
+
+### Changed
+
+- `UOWSignInLibrary::NeedsSignIn`, `IsSignInExpired` and `UOWWorld::GetElementIds` now call the core's own readers
+  (`OWApiError::NeedsSignIn`, `OWSignInResult::IsExpired`, `OWWorld::OfType`) instead of a copy of their rule; their
+  answers are unchanged, and they follow the core from now on.
+
 ## [0.28.0] - 2026-12-13
 
 A minor release because it adds public API. A C++ owner and a Blueprint maker can now stop a call in flight (a long

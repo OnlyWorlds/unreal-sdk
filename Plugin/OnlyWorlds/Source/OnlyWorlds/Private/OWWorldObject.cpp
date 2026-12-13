@@ -39,10 +39,12 @@ TArray<FString> UOWWorld::GetElementIds(const FString& Type) const
 	TArray<FString> Out;
 	if (!World) return Out;
 	const std::string T = Utf8(Type);
-	for (const OnlyWorlds::OWElement& E : World->elements)
+	if (T.empty())
 	{
-		if (T.empty() || E.Type() == T) Out.Add(Str(E.Id()));
+		for (const OnlyWorlds::OWElement& E : World->elements) Out.Add(Str(E.Id()));
+		return Out;
 	}
+	for (const OnlyWorlds::OWElement* E : World->OfType(T)) Out.Add(Str(E->Id()));
 	return Out;
 }
 
@@ -72,6 +74,71 @@ FString UOWWorld::GetElementJson(const FString& Id) const
 bool UOWWorld::RemoveElement(const FString& Id)
 {
 	return World && World->Remove(Utf8(Id));
+}
+
+namespace
+{
+	bool ParseText(const FString& Text, const TCHAR* Prefix, OnlyWorlds::OWJsonValue& Out, FString& Reason)
+	{
+		const std::string Utf8Text = Utf8(Text);
+		OnlyWorlds::OWJsonParseResult Parsed = OnlyWorlds::OWJson::Parse(std::string_view(Utf8Text));
+		if (!Parsed.ok)
+		{
+			Reason = FString(Prefix) + Str(Parsed.error);
+			return false;
+		}
+		Out = std::move(Parsed.value);
+		return true;
+	}
+}
+
+bool UOWWorld::AddElement(const FString& Type, const FString& ElementJson, FString& Reason)
+{
+	Reason.Reset();
+	if (!World)
+	{
+		Reason = TEXT("no world");
+		return false;
+	}
+	if (Type.IsEmpty())
+	{
+		Reason = TEXT("no type");
+		return false;
+	}
+	OnlyWorlds::OWJsonValue Body;
+	if (!ParseText(ElementJson, TEXT("element: "), Body, Reason)) return false;
+	if (!Body.IsObject())
+	{
+		Reason = TEXT("the element is not an object");
+		return false;
+	}
+	const OnlyWorlds::OWJsonValue* Id = Body.Find("id");
+	if (!Id || !Id->IsString() || Id->Text().empty())
+	{
+		Reason = TEXT("the element has no id: give it one (NewId mints one)");
+		return false;
+	}
+	World->Add(Utf8(Type), std::move(Body));
+	return true;
+}
+
+bool UOWWorld::SetWorldInfo(const FString& Key, const FString& ValueJson, FString& Reason)
+{
+	Reason.Reset();
+	if (!World)
+	{
+		Reason = TEXT("no world");
+		return false;
+	}
+	if (Key.IsEmpty())
+	{
+		Reason = TEXT("no key");
+		return false;
+	}
+	OnlyWorlds::OWJsonValue Value;
+	if (!ParseText(ValueJson, TEXT("value: "), Value, Reason)) return false;
+	World->SetInfo(Utf8(Key), std::move(Value));
+	return true;
 }
 
 bool UOWWorld::SetStringField(const FString& Id, const FString& Key, const FString& Value)

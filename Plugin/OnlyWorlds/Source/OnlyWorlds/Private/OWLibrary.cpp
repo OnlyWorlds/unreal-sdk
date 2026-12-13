@@ -1,6 +1,9 @@
 #include "OWLibrary.h"
 
 #include "OWConvert.h"
+#include "OWClient.h"
+#include "OWId.h"
+#include "OWMedia.h"
 #include "OWLog.h"
 #include "OWWorld.h"
 #include "OWWorldArchive.h"
@@ -100,4 +103,47 @@ bool UOWLibrary::DeleteElementFromFolder(const FString& Folder, const FString& I
 	const bool bRemoved = OnlyWorlds::OWWorld::DeleteElement(Folder.IsEmpty() ? std::string() : OWConvert::Path(Folder), Utf8(Id), &Why);
 	Error = Str(Why);
 	return bRemoved;
+}
+
+FString UOWLibrary::NewId()
+{
+	return Str(OnlyWorlds::OWId::NewId());
+}
+
+EOWKeyKind UOWLibrary::KeyKindOf(const FString& Key)
+{
+	switch (OnlyWorlds::OWClient::KindOf(Utf8(Key)))
+	{
+	case OnlyWorlds::OWKeyKind::None: return EOWKeyKind::None;
+	case OnlyWorlds::OWKeyKind::Unknown: return EOWKeyKind::Unknown;
+	case OnlyWorlds::OWKeyKind::Write: return EOWKeyKind::Write;
+	case OnlyWorlds::OWKeyKind::Read: return EOWKeyKind::Read;
+	case OnlyWorlds::OWKeyKind::Account: return EOWKeyKind::Account;
+	case OnlyWorlds::OWKeyKind::Legacy: return EOWKeyKind::Legacy;
+	}
+	return EOWKeyKind::Unknown;
+}
+
+bool UOWLibrary::IsKnownOfJson(const FString& ElementJson)
+{
+	const std::string Text = Utf8(ElementJson);
+	OnlyWorlds::OWJsonParseResult Parsed = OnlyWorlds::OWJson::Parse(std::string_view(Text));
+	return Parsed.ok && Parsed.value.IsObject() && OnlyWorlds::OWClient::IsKnownOf(Parsed.value);
+}
+
+FString UOWLibrary::FileKindOf(const FString& Name)
+{
+	return Str(OnlyWorlds::OWMedia::FileKindOf(Utf8(Name)));
+}
+
+TArray<FOWFileExtension> UOWLibrary::FileExtensions()
+{
+	TArray<FOWFileExtension> Out;
+	for (const std::pair<std::string, std::string>& E : OnlyWorlds::OWMedia::FileExtensions())
+	{
+		FOWFileExtension& Row = Out.AddDefaulted_GetRef();
+		Row.Extension = Str(E.first);
+		Row.Kind = Str(E.second);
+	}
+	return Out;
 }

@@ -130,4 +130,8 @@ public:
 	 */
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Address")
 	static bool WriteAddress(const FOWAddress& Address, FString& Text, FString& Reason);
+
+	/** True for a UUID in the hyphenated 8-4-4-4-12 form, any version, its hex in either case. The core's OWAddress::IsUuid. */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Address")
+	static bool IsUuid(const FString& Text);
 };

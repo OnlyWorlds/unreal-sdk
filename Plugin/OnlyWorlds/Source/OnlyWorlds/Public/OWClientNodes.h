@@ -25,6 +25,7 @@
 
 #include "CoreMinimal.h"
 #include "Kismet/BlueprintAsyncActionBase.h"
+#include "Kismet/BlueprintFunctionLibrary.h"
 
 #include "OWClient.h"
 #include "OWTransport.h"
@@ -217,6 +218,89 @@ struct ONLYWORLDS_API FOWApiError
 	/** On a 409 stale_proposal (an accept refused because a proposed field moved since: nothing was written, the row stays open), each moved field with its value then and now; empty otherwise. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Client")
 	TArray<FOWProposalConflict> Conflicts;
+};
+
+/** One case an API error can be, each the core's OWApiError predicate of the same name: what the server's status and code (and for some its param or limit) say. */
+UENUM(BlueprintType)
+enum class EOWApiErrorCase : uint8
+{
+	/** A 422 or a 400: the request was read and refused as it stands. */
+	ValidationError,
+	/** The key or PIN is wrong, unknown or revoked (invalid_credentials, key_revoked, world_gone). A 403 such as owner_only comes with a valid key. */
+	AuthError,
+	/** 404 not_found: no such element or route. A 404 without the code (a proxy's) is not this. */
+	NotFound,
+	/** 403 owner_only: a member key tried what only the world's owner may do. */
+	OwnerOnly,
+	/** 403 view_as_owner_only: a list or get sent ViewAs with a key that is not the owner's. */
+	ViewAsOwnerOnly,
+	/** 409 resync_required: the change feed's position is no longer valid for this key; walk again from the start, as ResyncReason says. */
+	ResyncRequired,
+	/** 422 with Limit element_bytes: the write would make the element larger than an element may be. Nothing is saved. */
+	ElementTooLarge,
+	/** 422 with Limit element_link_ids: more link ids across the element's link fields than it may hold. Nothing is saved. */
+	ElementTooManyLinks,
+	/** 422 with Limit extensions_bytes: extension fields past their cap. Nothing is saved. */
+	ExtensionsTooLarge,
+	/** 412 precondition_failed: a conditional write's IfMatch was stale; Current is the element now. */
+	PreconditionFailed,
+	/** 409 id_conflict: the id is taken (a create that already landed, or a PUT whose id is another world's). */
+	IdConflict,
+	/** 409 idempotency_error: the same Idempotency-Key came with another body. */
+	IdempotencyConflict,
+	/** 422 known_of_not_writable: the server refused a known-of stub's key on a write. */
+	KnownOfNotWritable,
+	/** 422 character_taken: the picked Character is one a live seat already plays. The code is not spent. */
+	CharacterTaken,
+	/** 422 invalid_request with Param character: the character sent was refused; read the preview again. */
+	CharacterInvalid,
+	/** 422 world_full: the world already has its live players. Nothing is spent. */
+	WorldFull,
+	/** 409 already_member: the account is already a member of that world. The code is not spent. */
+	AlreadyMember,
+	/** 409 pin_required: the account has no PIN yet, and a member writes with their own. */
+	PinRequired,
+	/** 422 field_not_visible: a proposal named a field this key's view of the element does not hold. */
+	FieldNotVisible,
+	/** 422 too_many_open: past the open proposals a proposer may hold. */
+	TooManyOpen,
+	/** 409 stale_proposal: a proposed field moved since the proposal; nothing was written, Conflicts lists each. */
+	StaleProposal,
+	/** 403 proposed_only: an agent seat's accept, decline or review while its writes are held as proposals. */
+	ProposedOnly,
+	/** 403 own_proposal: a keeper accepting or declining a proposal it made itself. */
+	OwnProposal,
+	/** 422 not_proposed: a review of an element that carries no x_review_proposed mark. */
+	NotProposed,
+	/** 403 review_by_another: a review mark whose by is not the writer's own membership. */
+	ReviewByAnother,
+	/** 422 review_mark_empty: a write carrying an empty review mark. */
+	ReviewMarkEmpty,
+	/** 429 quota_exceeded: a daily allowance is used up; RetryAfter says when. */
+	QuotaExceeded,
+	/** 413 file_too_large: the file is over what a file may be. Nothing was issued. */
+	FileTooLarge,
+	/** 403 files_full: the world's files have no room for this one. Nothing was issued. */
+	FilesFull,
+	/** 403 not_author: a contributor's key on an element someone else made. */
+	NotAuthor,
+};
+
+/** What an API error is, read the core's way. */
+UCLASS()
+class ONLYWORLDS_API UOWApiErrors : public UBlueprintFunctionLibrary
+{
+	GENERATED_BODY()
+
+public:
+	/**
+	 * True when Error is that case: the core's OWApiError predicate of the case's name (IsNotFound, IsPinRequired,
+	 * ...), read from the error's Status, Code, Param and RawBody as the client answered them. An error the node made
+	 * up by hand reads the same way. False for an empty error (OnSuccess's). Pure. Mirrors the TypeScript SDK's isX
+	 * predicates.
+	 */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Client")
+	static bool IsApiError(const FOWApiError& Error, EOWApiErrorCase Case);
 };
 
 /** One page's options, each sent only when given, in the core's order. The core's OWListOptions. */

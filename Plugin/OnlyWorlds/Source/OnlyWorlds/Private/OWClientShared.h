@@ -21,6 +21,9 @@ namespace OWClientShared
 	/** The core's error as the Blueprint struct every node answers. */
 	FOWApiError ErrorOf(const OnlyWorlds::OWApiError& E);
 
+	/** The core's error back from the struct: its kind, status, type, code, message, param, doc link, body and Retry-After, all its predicates read. */
+	OnlyWorlds::OWApiError CoreErrorOf(const FOWApiError& E);
+
 	/** A refusal in the core's form: kind Refused, its line "OnlyWorlds refused: ...". */
 	FOWApiError Refused(const std::string& Why);
 

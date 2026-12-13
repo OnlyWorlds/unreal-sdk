@@ -369,6 +369,68 @@ FOWApiError OWClientShared::ErrorOf(const OnlyWorlds::OWApiError& E)
 	return Out;
 }
 
+OnlyWorlds::OWApiError OWClientShared::CoreErrorOf(const FOWApiError& E)
+{
+	OnlyWorlds::OWApiError Out;
+	switch (E.Kind)
+	{
+	case EOWApiErrorKind::None:
+	case EOWApiErrorKind::Api: Out.kind = OnlyWorlds::OWApiError::Kind::Api; break;
+	case EOWApiErrorKind::Transport: Out.kind = OnlyWorlds::OWApiError::Kind::Transport; break;
+	case EOWApiErrorKind::Refused: Out.kind = OnlyWorlds::OWApiError::Kind::Refused; break;
+	case EOWApiErrorKind::Answer: Out.kind = OnlyWorlds::OWApiError::Kind::Answer; break;
+	case EOWApiErrorKind::Stopped: Out.kind = OnlyWorlds::OWApiError::Kind::Stopped; break;
+	}
+	Out.status = E.Status;
+	Out.type = Utf8(E.Type);
+	Out.code = Utf8(E.Code);
+	Out.message = Utf8(E.Message);
+	Out.param = Utf8(E.Param);
+	Out.doc_url = Utf8(E.DocUrl);
+	Out.raw_body = Utf8(E.RawBody);
+	if (E.bHasRetryAfter) Out.retry_after = E.RetryAfter;
+	return Out;
+}
+
+bool UOWApiErrors::IsApiError(const FOWApiError& Error, EOWApiErrorCase Case)
+{
+	const OnlyWorlds::OWApiError E = OWClientShared::CoreErrorOf(Error);
+	switch (Case)
+	{
+	case EOWApiErrorCase::ValidationError: return E.IsValidationError();
+	case EOWApiErrorCase::AuthError: return E.IsAuthError();
+	case EOWApiErrorCase::NotFound: return E.IsNotFound();
+	case EOWApiErrorCase::OwnerOnly: return E.IsOwnerOnly();
+	case EOWApiErrorCase::ViewAsOwnerOnly: return E.IsViewAsOwnerOnly();
+	case EOWApiErrorCase::ResyncRequired: return E.IsResyncRequired();
+	case EOWApiErrorCase::ElementTooLarge: return E.IsElementTooLarge();
+	case EOWApiErrorCase::ElementTooManyLinks: return E.IsElementTooManyLinks();
+	case EOWApiErrorCase::ExtensionsTooLarge: return E.IsExtensionsTooLarge();
+	case EOWApiErrorCase::PreconditionFailed: return E.IsPreconditionFailed();
+	case EOWApiErrorCase::IdConflict: return E.IsIdConflict();
+	case EOWApiErrorCase::IdempotencyConflict: return E.IsIdempotencyConflict();
+	case EOWApiErrorCase::KnownOfNotWritable: return E.IsKnownOfNotWritable();
+	case EOWApiErrorCase::CharacterTaken: return E.IsCharacterTaken();
+	case EOWApiErrorCase::CharacterInvalid: return E.IsCharacterInvalid();
+	case EOWApiErrorCase::WorldFull: return E.IsWorldFull();
+	case EOWApiErrorCase::AlreadyMember: return E.IsAlreadyMember();
+	case EOWApiErrorCase::PinRequired: return E.IsPinRequired();
+	case EOWApiErrorCase::FieldNotVisible: return E.IsFieldNotVisible();
+	case EOWApiErrorCase::TooManyOpen: return E.IsTooManyOpen();
+	case EOWApiErrorCase::StaleProposal: return E.IsStaleProposal();
+	case EOWApiErrorCase::ProposedOnly: return E.IsProposedOnly();
+	case EOWApiErrorCase::OwnProposal: return E.IsOwnProposal();
+	case EOWApiErrorCase::NotProposed: return E.IsNotProposed();
+	case EOWApiErrorCase::ReviewByAnother: return E.IsReviewByAnother();
+	case EOWApiErrorCase::ReviewMarkEmpty: return E.IsReviewMarkEmpty();
+	case EOWApiErrorCase::QuotaExceeded: return E.IsQuotaExceeded();
+	case EOWApiErrorCase::FileTooLarge: return E.IsFileTooLarge();
+	case EOWApiErrorCase::FilesFull: return E.IsFilesFull();
+	case EOWApiErrorCase::NotAuthor: return E.IsNotAuthor();
+	}
+	return false;
+}
+
 FOWApiError OWClientShared::Refused(const std::string& Why)
 {
 	return ErrorOf(OnlyWorlds::OWApiError::Of(OnlyWorlds::OWApiError::Kind::Refused, Why));

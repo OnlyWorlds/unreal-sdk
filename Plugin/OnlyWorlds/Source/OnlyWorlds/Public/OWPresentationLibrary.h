@@ -26,4 +26,8 @@ public:
 	/** The four group words in the sidecar's order (colors.order): every type's group is one of them. */
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Presentation")
 	static TArray<FString> GroupOrder();
+
+	/** The 22 type slugs, in the sidecar's order (schema.json's). The core's OWPresentation::Types. */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Presentation")
+	static TArray<FString> Types();
 };

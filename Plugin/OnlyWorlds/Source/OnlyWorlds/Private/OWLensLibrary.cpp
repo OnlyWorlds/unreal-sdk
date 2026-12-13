@@ -1,6 +1,7 @@
 #include "OWLensLibrary.h"
 
 #include "OWConvert.h"
+#include "OWFields.h"
 #include "OWJson.h"
 #include "OWLens.h"
 #include "OWLensDoor.h"
@@ -131,6 +132,16 @@ bool UOWLens::DateOf(const UOWWorld* World, const FString& ElementId, int64& Dat
 	return true;
 }
 
+TArray<FOWTalk> UOWLens::TalksOf(const UOWWorld* World, const FString& ElementId)
+{
+	return OWLensDoor::TalksOfCore(LensCore::TalksOf(OWLensDoor::ServedById(World, ElementId)));
+}
+
+TArray<FOWTalk> UOWLens::TalkElementsOf(const UOWWorld* World, const FString& ElementId)
+{
+	return OWLensDoor::TalksOfCore(LensCore::TalkElementsOf(OWLensDoor::ServedById(World, ElementId)));
+}
+
 bool UOWLens::Resolve(const UOWWorld* World, const FString& LensId, const FOWLensReader& Reader, const FOWLensOptions& Options,
 	FOWLensReading& Reading, FString& Reason)
 {
@@ -189,4 +200,9 @@ TArray<FString> UOWLens::PublicFieldsOf(const FString& Type)
 	TArray<FString> Out;
 	for (const std::string& F : LensCore::PublicFieldsOf(OWConvert::Utf8(Type))) Out.Add(OWConvert::Str(F));
 	return Out;
+}
+
+bool UOWLens::IsOwnField(const FString& Type, const FString& Key)
+{
+	return OnlyWorlds::OWFields::IsOwnField(OWConvert::Utf8(Type), OWConvert::Utf8(Key));
 }

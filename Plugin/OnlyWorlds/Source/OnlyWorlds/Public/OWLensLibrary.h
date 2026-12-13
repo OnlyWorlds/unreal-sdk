@@ -202,6 +202,19 @@ struct ONLYWORLDS_API FOWLensReading
 	FString Unreadable;
 };
 
+/** A talk an element is in or names: the Object or Construct it is about, by its type ("object" or "construct") and its id as written. */
+USTRUCT(BlueprintType)
+struct ONLYWORLDS_API FOWTalk
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Lens")
+	FString Type;
+
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Lens")
+	FString Id;
+};
+
 /**
  * A world's lenses and what a reader sees through one. The element calls are total over the world: an id the world
  * does not hold reads as the profile's no. A reading refuses instead, as a false return and the reason: "no world",
@@ -262,6 +275,20 @@ public:
 	static bool DateOf(const UOWWorld* World, const FString& ElementId, int64& Date);
 
 	/**
+	 * The talks the element is in as a line (the room profile's "a talk on an Object or a Construct"): each Object its
+	 * objects names and each Construct its constructs names, objects first, each once, ids as written (never trimmed
+	 * or folded: ABC and abc are two talks). Only a room line is in a talk: the pair narrative + Message and the mark
+	 * x_room_of; any other element, a board entry or a report included, answers none. An entry that is not a string or
+	 * is blank names nothing. The core's OWLens::TalksOf.
+	 */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Lens")
+	static TArray<FOWTalk> TalksOf(const UOWWorld* World, const FString& ElementId);
+
+	/** The Objects and Constructs the element's objects and constructs name, read as TalksOf reads a line's, whatever the element is. The core's OWLens::TalkElementsOf. */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Lens")
+	static TArray<FOWTalk> TalkElementsOf(const UOWWorld* World, const FString& ElementId);
+
+	/**
 	 * The lens of this id read for one reader over the world (the profile's resolveLens): the lens is read from the
 	 * body the reader is served whole. Pure: nothing in the world moves. Mirrors the Unity SDK's OWLens.Resolve.
 	 */
@@ -294,4 +321,8 @@ public:
 	/** The fields a known-of stub keeps beside the base ones (presentation.json's types.<type>.public); empty for a word that is not one of the 22. The core's OWLens::PublicFieldsOf. */
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Lens")
 	static TArray<FString> PublicFieldsOf(const FString& Type);
+
+	/** True when Key in an element body of Type is one of the element's own fields: its base fields, its type's fields under the key they have in a body, and any key with an extension prefix. Both matched as written, case included. Not fields: world, and every key and mark the server adds. The core's OWFields::IsOwnField; the TypeScript SDK's isOwnField. */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Lens")
+	static bool IsOwnField(const FString& Type, const FString& Key);
 };

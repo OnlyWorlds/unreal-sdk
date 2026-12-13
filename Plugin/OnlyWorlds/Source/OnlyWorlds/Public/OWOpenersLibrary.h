@@ -121,4 +121,8 @@ public:
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Open with")
 	static bool OpenersForAddress(const FOWAddress& Address, const FOWOpenerSurface& Surface, TArray<FOWOpener>& Rows,
 		FString& Reason);
+
+	/** The marks the element carries that a lore view leaves an element out by, in the profile's order: room, hidden, proposed, map_space (a Map, Pin or Marker; a Zone is content), reading_aid. Empty for one a lore view keeps, and for an id the world does not hold. The core's OWOpeners::MarksOf. */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Openers")
+	static TArray<FString> MarksOf(const UOWWorld* World, const FString& ElementId);
 };

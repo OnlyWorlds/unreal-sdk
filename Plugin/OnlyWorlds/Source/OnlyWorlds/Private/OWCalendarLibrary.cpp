@@ -158,6 +158,73 @@ bool UOWCalendars::ApproxYearLength(const UOWWorld* World, const FString& Calend
 	return Length.has_value();
 }
 
+namespace
+{
+	// A calendar with a year above the step, and a year whose first step stays within 2^53 - 1 (the profile's exact
+	// range): the core's arithmetic is exact there, and never past int64.
+	bool YearReadable(const std::optional<OnlyWorlds::OWCalendarConfig>& Cal, int64 Year)
+	{
+		const std::optional<int64_t> Base = Cal ? OnlyWorlds::OWCalendar::ApproxYearLength(*Cal) : std::nullopt;
+		if (!Base || *Base <= 0) return false;
+		constexpr int64_t MaxSafe = 9007199254740991;  // 2^53 - 1
+		const int64_t Bound = MaxSafe / (*Base + 1);
+		return Year >= -Bound && Year <= Bound;
+	}
+}
+
+namespace
+{
+	std::vector<OnlyWorlds::OWJsonValue> CarryingOf(const UOWWorld* World)
+	{
+		std::vector<OnlyWorlds::OWJsonValue> Carrying;
+		const OnlyWorlds::OWWorld* Native = World ? World->Native() : nullptr;
+		if (!Native) return Carrying;
+		for (const OnlyWorlds::OWElement& E : Native->elements)
+		{
+			if (E.body.Has(OnlyWorlds::OWCalendar::Field)) Carrying.push_back(E.body);
+		}
+		return Carrying;
+	}
+
+	bool CalendarRow(const std::optional<OnlyWorlds::OWWorldCalendar>& Got, FOWWorldCalendar& Calendar)
+	{
+		Calendar = FOWWorldCalendar();
+		if (!Got) return false;
+		Calendar.Id = Str(Got->id);
+		Calendar.Name = Str(Got->name);
+		return true;
+	}
+}
+
+bool UOWCalendars::ResolveCalendar(const UOWWorld* World, const FString& ActiveId, FOWWorldCalendar& Calendar)
+{
+	const std::optional<std::string> Id = ActiveId.IsEmpty() ? std::nullopt : std::optional<std::string>(OWConvert::Utf8(ActiveId));
+	return CalendarRow(OnlyWorlds::OWCalendar::ResolveCalendar(CarryingOf(World), Id), Calendar);
+}
+
+bool UOWCalendars::ResolveCalendarNeverChosen(const UOWWorld* World, bool bFallbackToOnly, FOWWorldCalendar& Calendar)
+{
+	return CalendarRow(OnlyWorlds::OWCalendar::ResolveCalendarNeverChosen(CarryingOf(World), bFallbackToOnly), Calendar);
+}
+
+bool UOWCalendars::YearStartStep(const UOWWorld* World, const FString& CalendarId, int64 Year, int64& Step)
+{
+	Step = 0;
+	const std::optional<OnlyWorlds::OWCalendarConfig> Cal = Pick(World, CalendarId);
+	if (!YearReadable(Cal, Year)) return false;
+	Step = OnlyWorlds::OWCalendar::YearStartStep(*Cal, static_cast<int64_t>(Year));
+	return true;
+}
+
+bool UOWCalendars::YearLength(const UOWWorld* World, const FString& CalendarId, int64 Year, int64& Steps)
+{
+	Steps = 0;
+	const std::optional<OnlyWorlds::OWCalendarConfig> Cal = Pick(World, CalendarId);
+	if (!YearReadable(Cal, Year)) return false;
+	Steps = OnlyWorlds::OWCalendar::YearLength(*Cal, static_cast<int64_t>(Year));
+	return true;
+}
+
 FString UOWCalendars::FormatDuration(const UOWWorld* World, const FString& CalendarId, double Steps)
 {
 	return Str(OnlyWorlds::OWCalendar::FormatDuration(Pick(World, CalendarId), Steps));

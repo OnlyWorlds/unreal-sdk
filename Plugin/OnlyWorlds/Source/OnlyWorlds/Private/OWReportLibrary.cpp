@@ -1,5 +1,6 @@
 #include "OWReportLibrary.h"
 
+#include "OWAddressDoor.h"
 #include "OWConvert.h"
 #include "OWJson.h"
 #include "OWLensDoor.h"
@@ -8,6 +9,7 @@
 #include "OWWorld.h"
 #include "OWWorldObject.h"
 
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -48,6 +50,30 @@ namespace
 		for (const OWJsonValue& B : Bodies) Given.push_back(&B);
 		return ThreadsOfCore(OnlyWorlds::OWReport::ThreadsOf(Given));
 	}
+
+	std::optional<std::string> WorldOf(const FString& WorldId)
+	{
+		if (WorldId.IsEmpty()) return std::nullopt;
+		return OWConvert::Utf8(WorldId);
+	}
+
+	FOWReportLine LineOfCore(const OnlyWorlds::OWReportLine& L)
+	{
+		FOWReportLine Out;
+		Out.Line = OWConvert::Str(L.line);
+		Out.Words = OWConvert::Str(L.words);
+		if (!L.address) return Out;
+		Out.bHasAddress = true;
+		Out.Address = OWConvert::Str(*L.address);
+		if (L.reading) Out.Reading = OWAddressDoor::FromReading(*L.reading);
+		// The core's byte offsets as offsets into the FString: the characters of the line's bytes before each.
+		if (L.start && L.end && *L.start <= *L.end && *L.end <= L.line.size())
+		{
+			Out.Start = OWConvert::Str(L.line.substr(0, *L.start)).Len();
+			Out.End = OWConvert::Str(L.line.substr(0, *L.end)).Len();
+		}
+		return Out;
+	}
 }
 
 bool UOWReports::ReportThreadsOf(const UOWWorld* World, FOWReportThreads& Threads, FString& Reason)
@@ -83,4 +109,34 @@ bool UOWReports::ReportThreadsOfJson(const FString& NarrativesJson, FOWReportThr
 	}
 	Threads = ThreadsOver(Bodies);
 	return true;
+}
+
+bool UOWReports::IsReport(const UOWWorld* World, const FString& ElementId)
+{
+	return OnlyWorlds::OWReport::IsReport(OWLensDoor::ServedById(World, ElementId));
+}
+
+bool UOWReports::IsBoardEntry(const UOWWorld* World, const FString& ElementId)
+{
+	return OnlyWorlds::OWReport::IsBoardEntry(OWLensDoor::ServedById(World, ElementId));
+}
+
+TArray<FOWTalk> UOWReports::ReportTalksOf(const UOWWorld* World, const FString& ElementId)
+{
+	return OWLensDoor::TalksOfCore(OnlyWorlds::OWReport::TalksOf(OWLensDoor::ServedById(World, ElementId)));
+}
+
+FOWReportLine UOWReports::ReadReportLine(const FString& Line, const FString& WorldId)
+{
+	return LineOfCore(OnlyWorlds::OWReport::ReadLine(OWConvert::Utf8(Line), WorldOf(WorldId)));
+}
+
+TArray<FOWReportLine> UOWReports::ReadReportLines(const FString& Text, const FString& WorldId)
+{
+	TArray<FOWReportLine> Out;
+	for (const OnlyWorlds::OWReportLine& L : OnlyWorlds::OWReport::ReadLines(OWConvert::Utf8(Text), WorldOf(WorldId)))
+	{
+		Out.Add(LineOfCore(L));
+	}
+	return Out;
 }

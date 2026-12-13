@@ -103,6 +103,18 @@ namespace OWLensDoor
 		return Out;
 	}
 
+	TArray<FOWTalk> TalksOfCore(const std::vector<OnlyWorlds::OWLens::OWTalk>& Talks)
+	{
+		TArray<FOWTalk> Out;
+		for (const OnlyWorlds::OWLens::OWTalk& T : Talks)
+		{
+			FOWTalk& Row = Out.AddDefaulted_GetRef();
+			Row.Type = OWConvert::Str(T.type);
+			Row.Id = OWConvert::Str(T.id);
+		}
+		return Out;
+	}
+
 	TArray<FOWLensCut> CutsOf(const std::vector<std::pair<std::string, int64_t>>& Counts)
 	{
 		TArray<FOWLensCut> Out;

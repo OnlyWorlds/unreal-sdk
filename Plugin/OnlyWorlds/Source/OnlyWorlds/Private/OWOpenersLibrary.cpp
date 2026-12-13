@@ -107,3 +107,13 @@ bool UOWOpeners::OpenersForAddress(const FOWAddress& Address, const FOWOpenerSur
 	return Answer(OnlyWorlds::OWOpeners::OpenersFor(OnlyWorlds::OWTools::All(), Kind, OWAddressDoor::AsParts(Address),
 		AsSurface(Surface)), Rows, Reason);
 }
+
+TArray<FString> UOWOpeners::MarksOf(const UOWWorld* World, const FString& ElementId)
+{
+	TArray<FString> Out;
+	OnlyWorlds::OWWorld* Native = World ? World->Native() : nullptr;
+	const OnlyWorlds::OWElement* E = Native && !ElementId.IsEmpty() ? Native->Get(OWConvert::Utf8(ElementId)) : nullptr;
+	if (!E) return Out;
+	for (const std::string& Mark : OnlyWorlds::OWOpeners::MarksOf(ServedElement(*E))) Out.Add(OWConvert::Str(Mark));
+	return Out;
+}

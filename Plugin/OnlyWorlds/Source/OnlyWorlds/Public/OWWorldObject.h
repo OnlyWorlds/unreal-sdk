@@ -74,6 +74,25 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
 	bool RemoveElement(const FString& Id);
 
+	/**
+	 * Add a new element of Type ("character") to the world held in memory, its body as JSON text; WriteFolder then
+	 * writes it under the folder format's file name, and PackToFile packs it. An id the world already holds in the same
+	 * type is one element: the new body takes the held one's place and keeps its file. A writer mints no id: give the
+	 * body its own (UOWLibrary::NewId mints one). False with Reason, nothing added: no world, Type "", "element: " and
+	 * where the text does not parse, a body that is not an object, or one with no id that is a non-empty string. The
+	 * core's OWWorld::Add.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
+	bool AddElement(const FString& Type, const FString& ElementJson, FString& Reason);
+
+	/**
+	 * Set a key of world.json ("name", "description") to a value given as JSON text ("\"Sikelia\"" for a string);
+	 * world.json is then written in the folder format's form. False with Reason: no world, Key "", or "value: " and
+	 * where the text does not parse. The core's OWWorld::SetInfo.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
+	bool SetWorldInfo(const FString& Key, const FString& ValueJson, FString& Reason);
+
 	/** What could not be read, one line each. */
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds")
 	TArray<FString> GetErrors() const;

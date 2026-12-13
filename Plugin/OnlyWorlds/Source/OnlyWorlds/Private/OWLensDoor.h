@@ -6,6 +6,7 @@
 #include "CoreMinimal.h"
 
 #include "OWJson.h"
+#include "OWLens.h"
 #include "OWLensLibrary.h"
 
 #include <cstdint>
@@ -45,6 +46,9 @@ namespace OWLensDoor
 	FString TextOf(const OnlyWorlds::OWJsonValue& Value);
 
 	TArray<FString> IdsOf(const std::vector<std::string>& Ids);
+
+	// The core's talks as Blueprint rows, in its order (OWLens::TalksOf, TalkElementsOf, OWReport::TalksOf).
+	TArray<FOWTalk> TalksOfCore(const std::vector<OnlyWorlds::OWLens::OWTalk>& Talks);
 
 	// Counts by reason, in the order the core gives them.
 	TArray<FOWLensCut> CutsOf(const std::vector<std::pair<std::string, int64_t>>& Counts);

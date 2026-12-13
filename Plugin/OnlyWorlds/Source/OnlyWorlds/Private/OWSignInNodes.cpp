@@ -16,6 +16,7 @@
 #include <string>
 #include <utility>
 
+using OWClientShared::CoreErrorOf;
 using OWClientShared::ErrorOf;
 using OWConvert::Str;
 using OWConvert::Utf8;
@@ -414,11 +415,13 @@ void UOWClientRevokeAccountToken::Activate()
 
 bool UOWSignInLibrary::NeedsSignIn(const FOWApiError& Error)
 {
-	return Error.Status == 401 && (Error.Code.Equals(TEXT("key_revoked"), ESearchCase::CaseSensitive) ||
-		Error.Code.Equals(TEXT("invalid_credentials"), ESearchCase::CaseSensitive));
+	return CoreErrorOf(Error).NeedsSignIn();
 }
 
 bool UOWSignInLibrary::IsSignInExpired(const FOWSignInResult& Result, int64 NowUnix)
 {
-	return Result.ExpiresAtUnix != 0 && NowUnix >= Result.ExpiresAtUnix;
+	// The struct writes a token with no end as ExpiresAtUnix 0.
+	OnlyWorlds::OWSignInResult Core;
+	if (Result.ExpiresAtUnix != 0) Core.expires_at_unix = static_cast<int64_t>(Result.ExpiresAtUnix);
+	return Core.IsExpired(static_cast<int64_t>(NowUnix));
 }
