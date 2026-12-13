@@ -81,6 +81,20 @@ public:
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Sync")
 	bool IsKnownOf(const FString& Id) const;
 
+	/**
+	 * Hold an element read over the API (a ReadElement's Json, a write's answer) as Type ("character"), replacing the one
+	 * held under its id, in its place; an element whose type changed moves with it. GetHeldWorld shows it after. False,
+	 * nothing held, and why (Reason): text that is not JSON, a body that is not an object or has no "id" that is a
+	 * non-empty string, Type "", or a sync in flight on this cache (its walk would write over or put back what it held).
+	 * The next sync replaces it with what the server holds. The core's OWWorldCache::Upsert.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Sync")
+	bool UpsertElement(const FString& Type, const FString& ElementJson, FString& Reason);
+
+	/** Let go of the element with this id; GetHeldWorld shows it gone. False when none was held, or a sync is in flight. The core's OWWorldCache::Remove. */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Sync")
+	bool RemoveElement(const FString& Id);
+
 	/** The change_seq the last sync reached; 0 before any. */
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Sync")
 	int64 GetCursor() const;

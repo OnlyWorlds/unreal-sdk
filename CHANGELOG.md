@@ -32,6 +32,25 @@ the detail a maintainer needs; the history before this file is in the git log.
   it may still land. The client stays usable: a call made after `Stop` returns is sent as usual. Blueprint nodes are
   unchanged (they already keep themselves and their cache alive until they answer); the Blueprint error kind gains
   `Stopped` to match the core's, which no node answers.
+- **A Blueprint graph can cancel a call: `Stop` on the async nodes.** Wire a node's Async Task pin to a Cancel button,
+  or call `Stop` when a level leaves mid-sync. Every client node (the reads, the writes, the file nodes, the folder
+  export, the join and account nodes) has a `Stop` that fires `OnFailure` once, at once, with `Error.Kind` `Stopped`,
+  and lets the node go; the late answer changes nothing. Each node has a client of its own, so `Stop` ends that node's
+  call alone. A write or an upload already sent may still have landed, and `RedeemJoin`'s code may be spent: the
+  error's words say so. `SyncWorld`, `BaselineWorld` and `HasWorldChanges` have a `Stop` too: the cache is left as it
+  was and is no longer syncing. A cache's syncs share one client (so its tip tag lives between polls), so stopping one
+  stops a `HasWorldChanges` in flight on the same cache as well. Nothing happens before the node is activated or after
+  it answered. The sign-in node's `Stop` is unchanged; it is now this same function.
+- **The last of the core's readers reach Blueprints.** `UOWWorldCache::UpsertElement` and `RemoveElement` put an element
+  read over the API (a `ReadElement`'s `Json`, a write's answer) into a held world, or take one out, and the held world
+  shows it at once; both are refused while a sync is in flight. `UOWStrand::StrandOf` reads a world's strand (its story,
+  happening, place then, hero and place now) as one lens reader sees it, from the mark in world.json. `UOWReports`
+  groups reports into threads by their `parent_narrative` (`ReportThreadsOf` over an opened world,
+  `ReportThreadsOfJson` over an API list). `UOWCharter::DesignPartsOf` lists the Objects and Constructs in design or
+  locked, and `UOWCharter::FirstLine` gives a Domain's sentence. `UOWLens::CheckKeys` says whether a lens's recipe is
+  legal and which key is not, `UOWLens::FieldsOf` lists a type's fields with what each holds and where a link points,
+  and `UOWLens::PublicFieldsOf` the fields a known-of stub keeps. Each answers as the core does on the same input, held
+  to the profiles' conformance fixtures.
 
 ## [0.27.0] - 2026-12-13
 

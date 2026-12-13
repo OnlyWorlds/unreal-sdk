@@ -415,6 +415,19 @@ void UOWClientNode::Release()
 	SetReadyToDestroy();
 }
 
+void UOWClientNode::Stop()
+{
+	// A node with a client: the core answers its call in flight with Kind::Stopped, through the node's own callback,
+	// inside this call. One client per node, so nothing else stops.
+	if (Client)
+	{
+		Client->Stop();
+		return;
+	}
+	if (!bActivated || bAnswered) return;
+	AnswerStopped();
+}
+
 // -- UOWClientRead ----------------------------------------------------------------------------------------------------
 
 UOWClientRead* UOWClientRead::Make(const FOWClientConfig& Config, ECall Which)

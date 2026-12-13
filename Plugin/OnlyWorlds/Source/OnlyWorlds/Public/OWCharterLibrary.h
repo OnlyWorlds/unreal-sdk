@@ -101,6 +101,24 @@ struct ONLYWORLDS_API FOWCharterDomain
 	TArray<FOWCharterHub> Hubs;
 };
 
+/** A design part: an Object or Construct whose subtype is a design state. */
+USTRUCT(BlueprintType)
+struct ONLYWORLDS_API FOWDesignPart
+{
+	GENERATED_BODY()
+
+	/** "object" or "construct", whatever spelling the type is stored in. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Charter")
+	FString Type;
+
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Charter")
+	FString Id;
+
+	/** The page's word, "in design" or "locked", whatever spelling the subtype is stored in. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Charter")
+	FString State;
+};
+
 /** The packet {charter, guide, domains}, and from a front door the strand beside it: the core's OWReadingAids. */
 USTRUCT(BlueprintType)
 struct ONLYWORLDS_API FOWReadingAids
@@ -176,4 +194,19 @@ public:
 	/** The pair's word (charter, guide, domain) from the type and supertype alone, the mark ignored: an unmarked Law with supertype Charter answers charter. False, Aid "", for any other element. The core's ReadingAidOf. */
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Charter")
 	static bool ReadingAidOf(const UOWWorld* World, const FString& ElementId, FString& Aid);
+
+	/**
+	 * Every design part the reader reads (the charter profile's design state): each Object or Construct it is served
+	 * whole whose subtype, trimmed and folded, is "in design" or "locked", in a world where CharterOf finds a Charter for
+	 * this reader; in the world's order (the profile compares them as a set). Without that Charter no element has a design
+	 * state. bOpen as on CharterOf. Pure. The core's OWCharter::DesignPartsOf; mirrors the Unity SDK's
+	 * OWCharter.DesignPartsOf.
+	 */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Charter")
+	static bool DesignPartsOf(const UOWWorld* World, const FOWLensReader& Reader, bool bOpen, TArray<FOWDesignPart>& Parts,
+		FString& Reason);
+
+	/** A Domain's sentence: the text trimmed of White_Space, up to its first line feed or carriage return, trimmed again; "" when nothing is left. The core's OWCharter::FirstLine. */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Charter")
+	static FString FirstLine(const FString& Text);
 };

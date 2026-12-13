@@ -108,6 +108,42 @@ FString UOWWorldCache::GetElementJson(const FString& Id) const
 	return E ? Str(OnlyWorlds::OWJson::Stringify(E->body, /*keep_number_text=*/true)) : FString();
 }
 
+bool UOWWorldCache::UpsertElement(const FString& Type, const FString& ElementJson, FString& Reason)
+{
+	Reason.Reset();
+	if (Held->Syncing())
+	{
+		Reason = TEXT("a sync is in flight on this cache: hold the element after it answered");
+		return false;
+	}
+	if (Type.IsEmpty())
+	{
+		Reason = TEXT("no type");
+		return false;
+	}
+	const std::string Text = Utf8(ElementJson);
+	OnlyWorlds::OWJsonParseResult Parsed = OnlyWorlds::OWJson::Parse(std::string_view(Text));
+	if (!Parsed.ok)
+	{
+		Reason = TEXT("element: ") + Str(Parsed.error);
+		return false;
+	}
+	if (!Held->Upsert(Utf8(Type), std::move(Parsed.value)))
+	{
+		Reason = TEXT("the element is not an object with an \"id\" that is a non-empty string");
+		return false;
+	}
+	RefreshWorld();
+	return true;
+}
+
+bool UOWWorldCache::RemoveElement(const FString& Id)
+{
+	if (Held->Syncing() || !Held->Remove(Utf8(Id))) return false;
+	RefreshWorld();
+	return true;
+}
+
 bool UOWWorldCache::IsKnownOf(const FString& Id) const { return Held->IsKnownOf(Utf8(Id)); }
 int64 UOWWorldCache::GetCursor() const { return Held->Cursor(); }
 FString UOWWorldCache::GetCursorToken() const { return Str(Held->CursorToken()); }

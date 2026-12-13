@@ -35,6 +35,40 @@ enum class EOWLensRung : uint8
 	CoBuilder,
 };
 
+/** What a field of one of the 22 types holds, as schema.json lists it: the core's OWFieldKind, in its order. */
+UENUM(BlueprintType)
+enum class EOWLensFieldKind : uint8
+{
+	/** A text. */
+	Text,
+	/** A whole number. */
+	Int,
+	/** A single link. */
+	Single,
+	/** A list of links. */
+	Multi,
+	/** A generic link's type key. */
+	GenericType,
+	/** A generic link's id key. */
+	GenericId,
+};
+
+/** A field of one of the 22 types: its name, what it holds, and a link's target type (for a generic link's id key, its type key's name; "" otherwise). */
+USTRUCT(BlueprintType)
+struct ONLYWORLDS_API FOWLensField
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Lens")
+	FString Name;
+
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Lens")
+	EOWLensFieldKind Kind = EOWLensFieldKind::Text;
+
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Lens")
+	FString Target;
+};
+
 /** Who reads: the view it reads through, its Character (for the mail rule), and whose counts it sees. The core's reader object. */
 USTRUCT(BlueprintType)
 struct ONLYWORLDS_API FOWLensReader
@@ -242,4 +276,22 @@ public:
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Lens", meta = (AutoCreateRefTerm = "Options"))
 	static bool ResolveJson(const UOWWorld* World, const FString& LensJson, const FOWLensReader& Reader,
 		const FOWLensOptions& Options, FOWLensReading& Reading, FString& Reason);
+
+	/**
+	 * Whether a lens's recipe (x_lens, as JSON text) is legal: true when it is; false with Key the first key refused in
+	 * the profile's order (depth, types, window, from, to, undated, changed_within, show, budget, mail, notes), or
+	 * "x_lens" for a value that is not an object. "" and null are legal; a key whose value is null is absent; a key the
+	 * page does not name is ignored. Text that does not parse: false, Key "", Reason "recipe: " and where it fails. The
+	 * core's OWLens::CheckKeys; mirrors the Unity SDK's OWLens.CheckKeys.
+	 */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Lens")
+	static bool CheckKeys(const FString& RecipeJson, FString& Key, FString& Reason);
+
+	/** The type's own fields in schema.json's order (the base fields not among them); empty for a word that is not one of the 22. The core's OWLens::FieldsOf. */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Lens")
+	static TArray<FOWLensField> FieldsOf(const FString& Type);
+
+	/** The fields a known-of stub keeps beside the base ones (presentation.json's types.<type>.public); empty for a word that is not one of the 22. The core's OWLens::PublicFieldsOf. */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Lens")
+	static TArray<FString> PublicFieldsOf(const FString& Type);
 };

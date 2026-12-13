@@ -365,6 +365,9 @@ public:
 
 	virtual void Activate() override;
 
+protected:
+	virtual void AnswerStopped() override;
+
 private:
 	void Answer(OnlyWorlds::OWReply<OnlyWorlds::OWJoinPreview> Reply);
 
@@ -397,13 +400,17 @@ public:
 	 * with Error.Param character (the pick is off the list: preview again); 422 world_full (the world has its 50
 	 * players); 422 with Error.Param agent_name (an agent code wants AgentName). An Error.Kind Transport whose message
 	 * says the answer was lost while it was read came after the server answered: the code may be spent, so preview it again
-	 * (a 404 says it was). A code with no text is refused, nothing sent. The core's OWJoin::Redeem.
+	 * (a 404 says it was). Stop after Activate answers Stopped at once, and the code may be spent the same way. A code with
+	 * no text is refused, nothing sent. The core's OWJoin::Redeem.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Join", meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "BaseUrl"))
 	static UOWClientJoinRedeem* RedeemJoin(const FString& Code, const FString& Name, const FString& AgentName, const FString& Character,
 		const FString& BaseUrl = TEXT(""));
 
 	virtual void Activate() override;
+
+protected:
+	virtual void AnswerStopped() override;
 
 private:
 	void Answer(OnlyWorlds::OWReply<OnlyWorlds::OWJoined> Reply);

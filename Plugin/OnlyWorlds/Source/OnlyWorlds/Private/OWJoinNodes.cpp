@@ -212,6 +212,16 @@ void UOWClientJoinPreview::Answer(OnlyWorlds::OWReply<OnlyWorlds::OWJoinPreview>
 	Release();
 }
 
+void UOWClientJoinPreview::AnswerStopped()
+{
+	// The preview sends on a client of its own the node cannot reach: the node answers, and the late answer finds it
+	// answered (Answering).
+	OnlyWorlds::OWReply<OnlyWorlds::OWJoinPreview> Reply;
+	Reply.error = OnlyWorlds::OWApiError::Of(OnlyWorlds::OWApiError::Kind::Stopped,
+		"POST /join/preview: stopped by Stop before the answer came. Nothing more was sent.");
+	Answer(std::move(Reply));
+}
+
 // -- UOWClientJoinRedeem --------------------------------------------------------------------------------------------------
 
 UOWClientJoinRedeem* UOWClientJoinRedeem::RedeemJoin(const FString& Code, const FString& Name, const FString& AgentName,
@@ -248,6 +258,15 @@ void UOWClientJoinRedeem::Answer(OnlyWorlds::OWReply<OnlyWorlds::OWJoined> Reply
 	if (Reply.Ok()) OnSuccess.Broadcast(OWJN::JoinedOf(Reply.value), FOWApiError());
 	else OnFailure.Broadcast(FOWJoined(), OWJN::WithoutBody(*Reply.error));
 	Release();
+}
+
+void UOWClientJoinRedeem::AnswerStopped()
+{
+	OnlyWorlds::OWReply<OnlyWorlds::OWJoined> Reply;
+	Reply.error = OnlyWorlds::OWApiError::Of(OnlyWorlds::OWApiError::Kind::Stopped,
+		"POST /join: stopped by Stop before the answer came. The request had been sent and may still have landed: the "
+		"code may be spent (preview it again; a 404 says it was). Nothing more was sent.");
+	Answer(std::move(Reply));
 }
 
 // -- UOWClientJoinAccept --------------------------------------------------------------------------------------------------

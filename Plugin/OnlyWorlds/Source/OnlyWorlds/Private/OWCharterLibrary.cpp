@@ -134,3 +134,29 @@ bool UOWCharter::ReadingAidOf(const UOWWorld* World, const FString& ElementId, F
 	Aid = OWConvert::Str(*Word);
 	return true;
 }
+
+bool UOWCharter::DesignPartsOf(const UOWWorld* World, const FOWLensReader& Reader, bool bOpen, TArray<FOWDesignPart>& Parts,
+	FString& Reason)
+{
+	Parts.Reset();
+	Reason.Reset();
+	// The core's DesignPartsOf answers empty on a caller's mistake; CharterOf over the same world names it, so a
+	// mistake is refused rather than read as no parts.
+	OnlyWorlds::OWReadingAids Got;
+	if (!CharterRead(World, Reader, bOpen, Got, Reason)) return false;
+	const OnlyWorlds::OWWorld* Native = OWLensDoor::NativeOf(World);
+	for (const OnlyWorlds::OWDesignPart& P :
+		CharterCore::DesignPartsOf(OWLensDoor::SnapshotOf(*Native, nullptr, bOpen), OWLensDoor::ReaderObjectOf(Reader)))
+	{
+		FOWDesignPart& Row = Parts.AddDefaulted_GetRef();
+		Row.Type = OWConvert::Str(P.type);
+		Row.Id = OWConvert::Str(P.id);
+		Row.State = OWConvert::Str(P.state);
+	}
+	return true;
+}
+
+FString UOWCharter::FirstLine(const FString& Text)
+{
+	return OWConvert::Str(CharterCore::FirstLine(OWConvert::Utf8(Text)));
+}

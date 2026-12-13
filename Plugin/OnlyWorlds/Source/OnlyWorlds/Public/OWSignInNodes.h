@@ -261,9 +261,8 @@ public:
 		meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Port,BaseUrl"))
 	static UOWClientSignIn* SignInWithOnlyWorlds(int32 TimeoutSeconds = 300, int32 Port = 0, const FString& BaseUrl = TEXT(""));
 
-	/** Ends the sign-in at once with Stopped (a Cancel button). Nothing after an answer. */
-	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Sign In")
-	void Stop();
+	/** Ends the sign-in at once with Stopped (a Cancel button). Nothing after an answer. The node's Stop (UOWClientNode). */
+	virtual void Stop() override;
 
 	/** The port the sign-in listens on while it waits; 0 otherwise. */
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Sign In")

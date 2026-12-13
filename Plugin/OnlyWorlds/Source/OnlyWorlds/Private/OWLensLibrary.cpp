@@ -157,3 +157,36 @@ bool UOWLens::ResolveJson(const UOWWorld* World, const FString& LensJson, const 
 	// object that is no lens reads as nothing.
 	return LensRead(World, bBody ? Body : OWJsonValue::Object(), Reader, Options, Reading, Reason);
 }
+
+bool UOWLens::CheckKeys(const FString& RecipeJson, FString& Key, FString& Reason)
+{
+	Key.Reset();
+	Reason.Reset();
+	OWJsonValue Recipe;
+	bool bGiven = false;
+	if (!OWLensDoor::ReadText(RecipeJson, TEXT("recipe: "), Recipe, bGiven, Reason)) return false;
+	const std::optional<std::string> Bad = LensCore::CheckKeys(bGiven ? &Recipe : nullptr);
+	if (!Bad) return true;
+	Key = OWConvert::Str(*Bad);
+	return false;
+}
+
+TArray<FOWLensField> UOWLens::FieldsOf(const FString& Type)
+{
+	TArray<FOWLensField> Out;
+	for (const LensCore::OWLensField& F : LensCore::FieldsOf(OWConvert::Utf8(Type)))
+	{
+		FOWLensField& Row = Out.AddDefaulted_GetRef();
+		Row.Name = OWConvert::Str(std::string(F.name ? F.name : ""));
+		Row.Kind = static_cast<EOWLensFieldKind>(static_cast<uint8>(F.kind));
+		Row.Target = OWConvert::Str(std::string(F.target ? F.target : ""));
+	}
+	return Out;
+}
+
+TArray<FString> UOWLens::PublicFieldsOf(const FString& Type)
+{
+	TArray<FString> Out;
+	for (const std::string& F : LensCore::PublicFieldsOf(OWConvert::Utf8(Type))) Out.Add(OWConvert::Str(F));
+	return Out;
+}

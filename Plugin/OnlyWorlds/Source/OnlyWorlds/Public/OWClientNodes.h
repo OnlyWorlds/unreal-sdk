@@ -908,7 +908,22 @@ public:
 	 */
 	void SetTransport(std::shared_ptr<OnlyWorlds::OWTransport> InTransport);
 
+	/**
+	 * Ends this node's call at once (a Cancel button, a level leaving): OnFailure fires once, Error.Kind Stopped, and the
+	 * node is let go. Each node has a client of its own, so only its own call stops. A write or an upload already sent
+	 * may still have landed (the error's words say so). Nothing before Activate or after the answer. The core's
+	 * OWClient::Stop.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client")
+	virtual void Stop();
+
 protected:
+	/**
+	 * Stop on a node that sends with no client (the join's PreviewJoin and RedeemJoin): answer OnFailure once, kind
+	 * Stopped, and let go. Called while the node is in flight and has not answered; nothing by default.
+	 */
+	virtual void AnswerStopped() {}
+
 	/** The client, built from Settings, and the node kept; nullptr when it was activated before (it answers once). */
 	OnlyWorlds::OWClient* Begin();
 

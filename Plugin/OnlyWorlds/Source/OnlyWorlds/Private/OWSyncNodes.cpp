@@ -63,6 +63,14 @@ void UOWSyncWorld::Activate()
 	else OnlyWorlds::OWSync::Incremental(Held->Client(), Held->Native(), Done);
 }
 
+void UOWSyncWorld::Stop()
+{
+	// The core answers the sync's call in flight with Kind::Stopped, inside this call; the walk puts the cache back and
+	// clears Syncing as on any failure, and Answer lets the node go.
+	if (!bActivated || bAnswered || !Held) return;
+	Held->Client().Stop();
+}
+
 void UOWSyncWorld::Answer(const OnlyWorlds::OWReply<OnlyWorlds::OWSyncResult>& Reply)
 {
 	if (bAnswered) return;
@@ -106,6 +114,12 @@ void UOWHasWorldChanges::Activate()
 	{
 		if (UOWHasWorldChanges* Node = Self.Get()) Node->Answer(Reply);
 	});
+}
+
+void UOWHasWorldChanges::Stop()
+{
+	if (!bActivated || bAnswered || !Held) return;
+	Held->Client().Stop();
 }
 
 void UOWHasWorldChanges::Answer(const OnlyWorlds::OWReply<bool>& Reply)

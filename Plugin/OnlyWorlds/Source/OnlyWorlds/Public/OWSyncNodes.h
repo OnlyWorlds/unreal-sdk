@@ -85,6 +85,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Sync", meta = (BlueprintInternalUseOnly = "true"))
 	static UOWSyncWorld* BaselineWorld(UOWWorldCache* Cache);
 
+	/**
+	 * Ends the sync at once: OnFailure fires once, Error.Kind Stopped, the cache is left as it was (a walk stopped midway
+	 * puts back what it held, its cursor with it) and is no longer syncing, and the node is let go. A cache's syncs share
+	 * one client (its tip tag lives between polls), so a HasWorldChanges in flight on the same cache answers Stopped too.
+	 * Nothing before Activate or after the answer. The core's OWClient::Stop on the cache's client.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Sync")
+	void Stop();
+
 	virtual void Activate() override;
 
 private:
@@ -114,6 +123,14 @@ public:
 	/** True when the head is not the cache's cursor (either way) or the view epoch moved: a sync is not a no-op, not that new content exists. Sent with the cache's last tip tag, so an unmoved head is a 304. Never refused for a sync in flight or a read-only cache. The core's OWSync::HasChanges. */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Sync", meta = (BlueprintInternalUseOnly = "true"))
 	static UOWHasWorldChanges* HasWorldChanges(UOWWorldCache* Cache);
+
+	/**
+	 * Ends the tip read at once: OnFailure fires once, Error.Kind Stopped, and the node is let go. It stops the cache's one
+	 * client, so a SyncWorld or BaselineWorld in flight on the same cache answers Stopped too, its cache left as it was.
+	 * Nothing before Activate or after the answer.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Sync")
+	void Stop();
 
 	virtual void Activate() override;
 
