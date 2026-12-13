@@ -147,7 +147,7 @@ struct ONLYWORLDS_API FOWReadingAids
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Charter")
 	bool bHasStrand = false;
 
-	/** The strand's six slots as served, JSON text ({narrative, event, location, character, now, same}, each slot {id, name} or null); "" when bHasStrand is false. */
+	/** The strand's six slots as served, JSON text ({narrative, event, location, character, now, same}, each slot {id, type, name} or null); "" when bHasStrand is false. UOWStrand::ServedStrand reads it into an FOWWorldStrand. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Charter")
 	FString StrandJson;
 };
