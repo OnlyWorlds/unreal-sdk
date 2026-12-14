@@ -28,6 +28,11 @@ the detail a maintainer needs; the history before this file is in the git log.
   holds a long list as its abbrev (300 one-letter strings) is no longer refused: nothing of such an abbrev counts toward
   a size bound. Date entry already read past it. A string abbrev, the empty string included, prints as before. Parity
   with the TypeScript SDK 4.256.2, its test vector ported.
+- **Validation ends an open era at the next era that is not down.** `OWCalendar::ValidateValue`, and the Blueprint
+  node `ValidateCalendar` that calls it, no longer report an era with no `end` as overlapping a later era whose
+  `direction` is anything but the string `"down"` (`"sideways"`, `"DOWN"`, a number, an object): such an era counts up
+  and ends the open era where it starts, as the reading already had it. A down era is still passed over. Parity with
+  serial 164's calendar fixture.
 
 ## [0.30.0] - 2026-12-14
 
