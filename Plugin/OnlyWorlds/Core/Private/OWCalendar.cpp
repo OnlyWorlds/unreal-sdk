@@ -477,7 +477,8 @@ std::optional<OWCalendarConfig> ReadConfigPastTheBounds(const OWJsonValue& value
         for (const OWJsonValue& e : eras->Items()) {
             OWCalendarEra era;
             era.name = Prop(&e, "name")->Text();
-            if (const OWJsonValue* a = Prop(&e, "abbrev"); !Nullish(a)) era.abbrev = JsString(*a);
+            // An abbrev that is not a string is ignored, as if absent (the profile's ruling of 2026-11-27).
+            if (const OWJsonValue* a = Prop(&e, "abbrev"); IsString(a)) era.abbrev = a->Text();
             era.start = Int(Prop(&e, "start"));
             if (const OWJsonValue* end = Prop(&e, "end"); !Nullish(end)) era.end = Int(end);
             const OWJsonValue* restart = Prop(&e, "restart");
@@ -902,13 +903,6 @@ std::optional<std::string> Eat(const std::string& rest, std::string_view name) {
     return rest.substr(0, at) + " " + rest.substr(at + needle.size());
 }
 
-// The era's own entry in the value it was read from, or nullptr for a calendar made in code.
-const OWJsonValue* RawEra(const OWCalendarConfig& cal, size_t i) {
-    const OWJsonValue* eras = Prop(&cal.raw, "eras");
-    if (!IsArray(eras) || eras->Size() != cal.eras.size()) return nullptr;
-    return &eras->Items()[i];
-}
-
 // How many steps into year `y` the intercalary day `target` falls (when given), else day `day` of month `month`; -1
 // when that year has no such day. PositionOf's walk, the other way.
 int64_t OffsetInYear(const OWCalendarConfig& cal, int64_t y, int64_t month, int64_t day, std::optional<size_t> target) {
@@ -1010,11 +1004,8 @@ OWCalendarParse Parse(const OWCalendarConfig* cal, std::string_view input, std::
     for (size_t i = 0; i < cal->eras.size(); ++i) {
         const OWCalendarEra& e = cal->eras[i];
         eras.push_back({e.name, i, Utf16Length(e.name)});
-        // Only an abbrev written as a string is a word (the SDK throws on any other).
-        const OWJsonValue* re = RawEra(*cal, i);
-        const OWJsonValue* a = re ? Prop(re, "abbrev") : nullptr;
-        std::optional<std::string> word = re ? (IsString(a) ? std::optional<std::string>(a->Text()) : std::nullopt) : e.abbrev;
-        if (word && !word->empty()) eras.push_back({*word, i, Utf16Length(*word)});
+        // The abbrev is a word when it is one (read only from a string; any other kind is ignored).
+        if (e.abbrev && !e.abbrev->empty()) eras.push_back({*e.abbrev, i, Utf16Length(*e.abbrev)});
     }
     LongestFirst(eras);
     for (const Candidate& c : eras)
@@ -1630,14 +1621,9 @@ std::string YearLabel(const OWCalendarConfig* cal, int64_t step) {
     int era = EraForStep(*cal, step);
     std::string year = std::to_string(DisplayYear(*cal, step, era));
     if (era < 0) return year;
-    // The word: the abbrev, else the name, left out when falsy as JavaScript reads the value as written (an abbrev of
-    // "", 0 or false); a calendar made in code has no value, and its word is left out when empty.
-    const OWCalendarEra& e = cal->eras[static_cast<size_t>(era)];
-    std::string word = EraLabel(e);
-    const OWJsonValue* raw = RawEra(*cal, static_cast<size_t>(era));
-    const OWJsonValue* abbrev = raw ? Prop(raw, "abbrev") : nullptr;
-    bool shown = raw && !Nullish(abbrev) ? Truthy(abbrev) : !word.empty();
-    return shown ? year + " " + word : year;
+    // The word: the abbrev (a string), else the name, left out when empty (an abbrev of "").
+    std::string word = EraLabel(cal->eras[static_cast<size_t>(era)]);
+    return word.empty() ? year : year + " " + word;
 }
 
 std::string MidLabel(const OWCalendarConfig* cal, int64_t step) {

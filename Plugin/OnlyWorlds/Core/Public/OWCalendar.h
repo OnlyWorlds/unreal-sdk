@@ -32,8 +32,8 @@ namespace OnlyWorlds {
 
 struct OWCalendarEra {
     std::string name;
-    // What the {era} token prints in place of the name: the abbrev as JavaScript's String() writes it (a number 7.0 as
-    // "7", true as "true", ["a", 1] as "a,1"). Absent for a missing or null abbrev; "" prints empty.
+    // What the {era} token prints in place of the name: the abbrev, read only from a string. Absent for a missing or
+    // null abbrev and for one of any other kind (a number, true, a list, an object is ignored); "" prints empty.
     std::optional<std::string> abbrev;
     int64_t start = 0;  // an up era's first step; a down era's pivot (the first step it does not hold)
     std::optional<int64_t> end;  // an up era's first step past it; a down era's lowest step
@@ -224,8 +224,8 @@ OW_API int64_t AbsYearForEraYear(const OWCalendarConfig& cal, int era, int64_t y
 // the step itself is not promised back under a lossy format.
 //
 // Where this differs from the TypeScript SDK: a number past a 64-bit integer is "unrecognized" (the SDK reads it as a
-// rounded double), and one between 2^53 and 2^63 is exact; an abbrev that is not a string is no word to match (the SDK
-// throws on one); a final capital sigma lowers to σ, not ς.
+// rounded double), and one between 2^53 and 2^63 is exact; a final capital sigma lowers to σ, not ς. An abbrev that is
+// not a string is no word to match, as in the SDK since 4.256.2.
 OW_API OWCalendarParse ParseDate(const OWCalendarConfig& cal, std::string_view input,
                                  std::optional<int64_t> now = std::nullopt);
 // With no calendar only a bare step reads.
@@ -273,9 +273,8 @@ OW_API std::vector<OWMonthStart> MonthStartSteps(const std::optional<OWCalendarC
 OW_API std::vector<OWEraDomain> EraDomains(const OWCalendarConfig& cal);
 
 // The compact year label for an axis tick zoomed wide: the era's year and its abbrev, or its name when it has no
-// abbrev ("454 AE"); outside every era, or when that word is falsy as JavaScript reads the value ("", 0, false), the
-// year alone. An abbrev that is not a string prints as JavaScript's String() writes it. With no calendar, or a date
-// past the exact range, the bare step.
+// abbrev ("454 AE"; an abbrev that is not a string is none); outside every era, or when that word is empty (an abbrev
+// of ""), the year alone. With no calendar, or a date past the exact range, the bare step.
 OW_API std::string FormatYearLabel(const OWCalendarConfig& cal, int64_t step);
 OW_API std::string FormatYearLabel(const std::optional<OWCalendarConfig>& cal, int64_t step);
 
