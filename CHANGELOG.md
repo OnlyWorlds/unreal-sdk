@@ -30,6 +30,15 @@ the detail a maintainer needs; the history before this file is in the git log.
   `X?a=1`). Any other use of `{from}` refuses the row, its message naming it. Parity with the TypeScript SDK 4.253.0:
   the shared Open with fixture holds 15 new cases, the same bytes as the TypeScript and Python packages' copies.
 
+### Changed
+
+- **`OWTools` repinned at the tools list's `626e166`: Windrose opens on its two worlds.** Its row now opens a world
+  (`?world={world}`) and an element (`&element={id}`), needs nothing, skips rooms, hidden and proposed elements, and
+  lists the two worlds it carries in `open.worlds`, so `OWOpeners::OpenersFor` and the Open with nodes offer it only
+  on Sikelia and Moppetopia and on their elements, a live row after Subs; its client name is `windrose`. Still eight
+  rows (tools.json sha256 `eb1b0ce5…`), the same pin as the TypeScript SDK 4.253.0. A menu on Sikelia or Moppetopia
+  now has one row more.
+
 ## [0.29.1] - 2026-12-14
 
 A patch release: the plugin follows two steps of the standard, serials 160 and 161, and folder exports stamp format
