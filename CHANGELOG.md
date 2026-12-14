@@ -66,9 +66,11 @@ the detail a maintainer needs; the history before this file is in the git log.
   sent back keeps what the writer cannot see, and `left_out_seal` goes back as served. A whole body read and sent back
   no longer meets the server's 422 naming `x_served_trimmed`; a hand-made `Request` still sends what it is given.
   Parity with the TypeScript SDK 4.255.0, its test vector ported.
-- **Schema pin to serial 162** (`v0.34.1-dist.162`). The README's and the message page's wording and the Markdown
-  profile move, which this plugin does not read; no schema file moved and the folder format stays 0.3.32. Nothing
-  changes in a reader; the generated files changed in their serial stamp only.
+- **Schema pin to serial 163** (`v0.34.1-dist.163`; serial 162 before it). Serial 162 moves the README's and the
+  message page's wording and the Markdown profile, which this plugin does not read. Serial 163: the message profile's
+  fixture holds eight room-mark cases, 131 in all: a message carrying the room mark (`x_room_of`) is read as any other,
+  which `OWMessage` already did. No schema file moved and the folder format stays 0.3.32. Nothing changes in a reader;
+  the generated files changed in their serial stamp only.
 
 ## [0.29.1] - 2026-12-14
 
