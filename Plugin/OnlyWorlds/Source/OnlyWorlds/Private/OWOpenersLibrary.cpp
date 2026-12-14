@@ -2,6 +2,7 @@
 
 #include "OWAddressDoor.h"
 #include "OWConvert.h"
+#include "OWLog.h"
 #include "OWOpeners.h"
 #include "OWWorld.h"
 #include "OWWorldObject.h"
@@ -22,6 +23,31 @@ namespace
 		Out.online = Surface.bOnline;
 		return Out;
 	}
+
+	// The tools rows a call left out (the core's on_skip), said once per call as a warning on LogOnlyWorlds. The nodes
+	// read the baked list, which leaves out no row (the core's own test); a list that did would still say so here.
+	struct FSkipLog
+	{
+		std::vector<OnlyWorlds::OWOpenerSkip> Heard;
+
+		OnlyWorlds::OWOpenerSkipHandler Handler()
+		{
+			return [this](const OnlyWorlds::OWOpenerSkip& Skip) { Heard.push_back(Skip); };
+		}
+
+		void Say() const
+		{
+			if (Heard.empty()) return;
+			FString Line;
+			for (const OnlyWorlds::OWOpenerSkip& Skip : Heard)
+			{
+				if (!Line.IsEmpty()) Line += TEXT("; ");
+				Line += Skip.id ? Str(*Skip.id) : FString::Printf(TEXT("#%d"), static_cast<int32>(Skip.index));
+				Line += TEXT(" (") + Str(Skip.reason) + TEXT(")");
+			}
+			UE_LOG(LogOnlyWorlds, Warning, TEXT("OpenersFor: left out tools rows: %s"), *Line);
+		}
+	};
 
 	bool Answer(const OnlyWorlds::OWOpenersResult& Result, TArray<FOWOpener>& Rows, FString& Reason)
 	{
@@ -78,7 +104,11 @@ bool UOWOpeners::OpenersFor(const UOWWorld* World, const FString& ElementId, con
 			Options.element = &Served;
 		}
 	}
-	return Answer(OnlyWorlds::OWOpeners::OpenersFor(OnlyWorlds::OWTools::All(), Kind, Address, AsSurface(Surface), Options), Rows, Reason);
+	FSkipLog Skips;
+	Options.on_skip = Skips.Handler();
+	const OnlyWorlds::OWOpenersResult Result = OnlyWorlds::OWOpeners::OpenersFor(OnlyWorlds::OWTools::All(), Kind, Address, AsSurface(Surface), Options);
+	Skips.Say();
+	return Answer(Result, Rows, Reason);
 }
 
 OnlyWorlds::OWJsonValue UOWOpeners::ServedElement(const OnlyWorlds::OWElement& Element)
@@ -104,8 +134,13 @@ bool UOWOpeners::OpenersForAddress(const FOWAddress& Address, const FOWOpenerSur
 		return false;
 	}
 	const char* Kind = OWAddressDoor::Given(Address.Id, Address.bHasId) ? OnlyWorlds::OWOpeners::Element : OnlyWorlds::OWOpeners::World;
-	return Answer(OnlyWorlds::OWOpeners::OpenersFor(OnlyWorlds::OWTools::All(), Kind, OWAddressDoor::AsParts(Address),
-		AsSurface(Surface)), Rows, Reason);
+	FSkipLog Skips;
+	OnlyWorlds::OWOpenersOptions Options;
+	Options.on_skip = Skips.Handler();
+	const OnlyWorlds::OWOpenersResult Result = OnlyWorlds::OWOpeners::OpenersFor(OnlyWorlds::OWTools::All(), Kind,
+		OWAddressDoor::AsParts(Address), AsSurface(Surface), Options);
+	Skips.Say();
+	return Answer(Result, Rows, Reason);
 }
 
 TArray<FString> UOWOpeners::MarksOf(const UOWWorld* World, const FString& ElementId)

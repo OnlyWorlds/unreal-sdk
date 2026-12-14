@@ -7,6 +7,7 @@
 #include "OWMessage.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <utility>
 
 namespace OnlyWorlds {
@@ -204,36 +205,34 @@ std::string FillFrom(const std::string& tpl, const std::optional<std::string>& t
 const char* const NoApp[] = {"javascript", "data", "vbscript", "file", "blob", "about"};
 
 // A link template begins with its scheme (the npm SDK's /^([A-Za-z][A-Za-z0-9+.-]*):/; a browser drops leading spaces
-// before reading one), and a scheme that opens no app is refused, in any case: the npm SDK's templateOf. None is none.
-std::optional<OWOpenersResult> CheckTemplate(const std::string& row, const char* key,
-                                             const std::optional<std::string>& tpl) {
-    if (!tpl) return std::nullopt;
+// before reading one), and a scheme that opens no app is a row that is not one, in any case: the npm SDK's templateOf.
+// What is wrong with it, or "" (none is none).
+std::string TemplateFault(const std::string& row, const char* key, const std::optional<std::string>& tpl) {
+    if (!tpl) return std::string();
     const std::string& s = *tpl;
     auto letter = [](char c) { return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'); };
     auto more = [&](char c) { return letter(c) || (c >= '0' && c <= '9') || c == '+' || c == '.' || c == '-'; };
     size_t n = 0;
     if (!s.empty() && letter(s[0]))
         for (n = 1; n < s.size() && more(s[n]);) ++n;
-    if (n == 0 || n >= s.size() || s[n] != ':')
-        return Mistake("tool " + row + ": open." + key + " begins with its scheme");
+    if (n == 0 || n >= s.size() || s[n] != ':') return "tool " + row + ": open." + key + " begins with its scheme";
     const std::string scheme = AsciiLower(s.substr(0, n));
-    if (OneOf(scheme, NoApp))
-        return Mistake("tool " + row + ": open." + key + " is a " + scheme + ": link, which opens no app");
+    if (OneOf(scheme, NoApp)) return "tool " + row + ": open." + key + " is a " + scheme + ": link, which opens no app";
     // {from} only as a query parameter's whole value, once: the npm SDK's templateOf.
     const size_t froms = FromCount(s);
     if (froms > 1 || (froms == 1 && FindFromParam(s).start == std::string::npos))
-        return Mistake("tool " + row + ": open." + key +
-                       " holds {from} only as a query parameter's whole value, once: ?NAME={from} or &NAME={from}, "
-                       "then &, # or the end");
-    return std::nullopt;
+        return "tool " + row + ": open." + key +
+               " holds {from} only as a query parameter's whole value, once: ?NAME={from} or &NAME={from}, "
+               "then &, # or the end";
+    return std::string();
 }
 
-// The tools list's refusal of an element_types that is not one: got is what the row holds, as written.
-OWOpenersResult TypesMistake(const std::string& row, const std::string& got) {
+// What is wrong with an element_types that is not one: got is what the row holds, as written.
+std::string TypesFault(const std::string& row, const std::string& got) {
     std::string words;
     for (const char* t : OWAddress::TypeWords) words += (words.empty() ? "" : ", ") + std::string(t);
-    return Mistake("tool " + row + ": open.element_types is null or a non-empty list of distinct type words (" + words +
-                   "); got " + got);
+    return "tool " + row + ": open.element_types is null or a non-empty list of distinct type words (" + words +
+           "); got " + got;
 }
 
 // A list of words as JSON writes it, on one line.
@@ -258,10 +257,10 @@ bool IsWorldId(const std::string& s) {
     return true;
 }
 
-// The tools list's refusal of a worlds that is not one: got is what the row holds, as written.
-OWOpenersResult WorldsMistake(const std::string& row, const std::string& got) {
-    return Mistake("tool " + row + ": open.worlds is null or a non-empty list of distinct world ids (UUIDs in lower "
-                   "case); got " + got);
+// What is wrong with a worlds that is not one: got is what the row holds, as written.
+std::string WorldsFault(const std::string& row, const std::string& got) {
+    return "tool " + row + ": open.worlds is null or a non-empty list of distinct world ids (UUIDs in lower case); got " +
+           got;
 }
 
 bool IsTypeWord(const std::string& word) {
@@ -270,11 +269,78 @@ bool IsTypeWord(const std::string& word) {
     return false;
 }
 
-// The rows, with the address, kind and audience already checked; a link template that is not one (CheckTemplate) or a
-// needs outside the list's format is refused here, in the list's order, as the npm SDK refuses it.
-OWOpenersResult Rows(const std::vector<OWTool>& tools, bool element, const std::string& page, const std::string& world,
+// What is wrong with a tools row read whole, or "": the npm SDK's checks, in its order. Every row is read, a row that is
+// not listed included, before the menu decides whether it offers it.
+std::string RowFault(const OWTool& r) {
+    if (!r.open) return std::string();
+    const OWToolOpen& o = *r.open;
+    if (std::string bad = TemplateFault(r.id, "world", o.world); !bad.empty()) return bad;
+    if (std::string bad = TemplateFault(r.id, "element", o.element); !bad.empty()) return bad;
+    if (o.needs && *o.needs != Account && *o.needs != Device)
+        return "tool " + r.id + ": open.needs is 'account', 'device' or null; got " + Quoted(*o.needs);
+    if (o.opens_public && !(o.needs && *o.needs == Account))
+        return "tool " + r.id + ": open.opens_public is true only beside needs 'account'; got needs " +
+               (o.needs ? Quoted(*o.needs) : std::string("null"));
+    const std::vector<std::string>& words = ElementMarks();
+    for (const std::string& s : o.element_skips)
+        if (std::find(words.begin(), words.end(), s) == words.end()) {
+            std::string list;
+            for (const std::string& word : words) list += (list.empty() ? "" : ", ") + word;
+            return "tool " + r.id + ": open.element_skips is a list of " + list + "; got " + Quoted(s);
+        }
+    if (!o.element && !o.element_skips.empty())
+        return "tool " + r.id + ": open.element_skips names what an element door leaves out, and the row has none";
+    // A list of the 22 type words, each once, or absent for every type; never an empty list.
+    if (o.element_types) {
+        const std::vector<std::string>& types = *o.element_types;
+        bool fits = !types.empty();
+        for (size_t k = 0; fits && k < types.size(); ++k)
+            fits = IsTypeWord(types[k]) && std::find(types.begin(), types.begin() + k, types[k]) == types.begin() + k;
+        if (!fits) return TypesFault(r.id, Words(types));
+    }
+    if (!o.element && o.element_types)
+        return "tool " + r.id + ": open.element_types names what an element door opens, and the row has none";
+    // A list of world ids, each once, or absent for any world; never an empty list.
+    if (o.worlds) {
+        const std::vector<std::string>& ids = *o.worlds;
+        bool fits = !ids.empty();
+        for (size_t k = 0; fits && k < ids.size(); ++k)
+            fits = IsWorldId(ids[k]) && std::find(ids.begin(), ids.begin() + k, ids[k]) == ids.begin() + k;
+        if (!fits) return WorldsFault(r.id, Words(ids));
+    }
+    return std::string();
+}
+
+// One tools row as the menu reads it, at its place in the list: the row, or (tool null) what the JSON reader found
+// wrong with it and its string id, if it had one.
+struct ReadRow {
+    const OWTool* tool = nullptr;
+    std::optional<std::string> id;
+    std::string fault;
+};
+
+// Never silent: each row left out goes to the caller's handler, or, with none, one line on stderr.
+void Report(const std::vector<OWOpenerSkip>& skipped, const OWOpenerSkipHandler& on_skip) {
+    if (on_skip) {
+        for (const OWOpenerSkip& s : skipped) on_skip(s);
+        return;
+    }
+    if (skipped.empty()) return;
+    std::string line = "OpenersFor: left out tools rows (on_skip takes them): ";
+    for (size_t k = 0; k < skipped.size(); ++k) {
+        const OWOpenerSkip& s = skipped[k];
+        line += (k ? "; " : "") + (s.id ? *s.id : "#" + std::to_string(s.index)) + " (" + s.reason + ")";
+    }
+    line += "\n";
+    std::fputs(line.c_str(), stderr);
+    std::fflush(stderr);
+}
+
+// The rows, with the address, kind and audience already checked; a tools row that is not one is left out here, at its
+// place in the list, as the npm SDK leaves it out, and handed to on_skip.
+OWOpenersResult Rows(const std::vector<ReadRow>& tools, bool element, const std::string& page, const std::string& world,
                      const std::string& type, const std::string& id, const OWOpenerSurface& surface,
-                     const std::vector<std::string>& marks) {
+                     const std::vector<std::string>& marks, const OWOpenerSkipHandler& on_skip) {
     OWOpenersResult out;
     OWAddressParts site;
     site.form = OWAddress::Human;
@@ -287,44 +353,20 @@ OWOpenersResult Rows(const std::vector<OWTool>& tools, bool element, const std::
     if (surface.tool && *surface.tool == SiteId) site_state = YouAreHere;
     else if (offline(site_href)) site_state = NeedsAConnection;
     out.rows.push_back({SiteId, SiteName, site_href, site_state});
-    for (const OWTool& r : tools) {
+    std::vector<OWOpenerSkip> skipped;
+    for (size_t index = 0; index < tools.size(); ++index) {
+        // A row's own fault leaves out that row only; the rest of the menu is answered.
+        if (!tools[index].tool) {
+            skipped.push_back({tools[index].id, index, tools[index].fault});
+            continue;
+        }
+        const OWTool& r = *tools[index].tool;
+        if (std::string fault = RowFault(r); !fault.empty()) {
+            skipped.push_back({r.id, index, fault});
+            continue;
+        }
         if (!r.open) continue;
         const OWToolOpen& o = *r.open;
-        if (auto bad = CheckTemplate(r.id, "world", o.world)) return *bad;
-        if (auto bad = CheckTemplate(r.id, "element", o.element)) return *bad;
-        if (o.needs && *o.needs != Account && *o.needs != Device)
-            return Mistake("tool " + r.id + ": open.needs is 'account', 'device' or null; got " + Quoted(*o.needs));
-        if (o.opens_public && !(o.needs && *o.needs == Account))
-            return Mistake("tool " + r.id + ": open.opens_public is true only beside needs 'account'; got needs " +
-                           (o.needs ? Quoted(*o.needs) : std::string("null")));
-        const std::vector<std::string>& words = ElementMarks();
-        for (const std::string& s : o.element_skips)
-            if (std::find(words.begin(), words.end(), s) == words.end()) {
-                std::string list;
-                for (const std::string& word : words) list += (list.empty() ? "" : ", ") + word;
-                return Mistake("tool " + r.id + ": open.element_skips is a list of " + list + "; got " + Quoted(s));
-            }
-        if (!o.element && !o.element_skips.empty())
-            return Mistake("tool " + r.id + ": open.element_skips names what an element door leaves out, and the row has none");
-        // A list of the 22 type words, each once, or absent for every type; never an empty list.
-        if (o.element_types) {
-            const std::vector<std::string>& types = *o.element_types;
-            bool fits = !types.empty();
-            for (size_t k = 0; fits && k < types.size(); ++k)
-                fits = IsTypeWord(types[k]) && std::find(types.begin(), types.begin() + k, types[k]) == types.begin() + k;
-            if (!fits) return TypesMistake(r.id, Words(types));
-        }
-        if (!o.element && o.element_types)
-            return Mistake("tool " + r.id + ": open.element_types names what an element door opens, and the row has none");
-        // A list of world ids, each once, or absent for any world; never an empty list. Checked before the rung, so a
-        // row that is not offered is still refused for it, as the npm SDK refuses it.
-        if (o.worlds) {
-            const std::vector<std::string>& ids = *o.worlds;
-            bool fits = !ids.empty();
-            for (size_t k = 0; fits && k < ids.size(); ++k)
-                fits = IsWorldId(ids[k]) && std::find(ids.begin(), ids.begin() + k, ids[k]) == ids.begin() + k;
-            if (!fits) return WorldsMistake(r.id, Words(ids));
-        }
         if (r.rung != Listed) continue;
         // A tool that opens only the worlds it lists is no door on another world, nor on an element of one (the
         // address's world is already in lowercase).
@@ -335,7 +377,7 @@ OWOpenersResult Rows(const std::vector<OWTool>& tools, bool element, const std::
         if (visitor && o.needs && *o.needs == Device) continue;
         const std::optional<std::string>& tpl = element ? (o.element ? o.element : o.world) : o.world;
         if (!tpl) continue;
-        // An element door that cannot open this element is no door (a row with skips has one: refused above).
+        // An element door that cannot open this element is no door (a row with skips has one: left out above).
         if (element && std::any_of(marks.begin(), marks.end(), [&](const std::string& m) {
                 return std::find(o.element_skips.begin(), o.element_skips.end(), m) != o.element_skips.end();
             }))
@@ -361,6 +403,7 @@ OWOpenersResult Rows(const std::vector<OWTool>& tools, bool element, const std::
         else if (element && !o.element) state = OpensTheWorld;
         out.rows.push_back({r.id, r.name, href, state});
     }
+    Report(skipped, on_skip);
     out.ok = true;
     return out;
 }
@@ -451,7 +494,10 @@ OWOpenersResult Typed(const std::vector<OWTool>& tools, std::string_view kind, c
     std::vector<std::string> marks;
     bool unnamed = false;
     if (auto bad = CheckElement(kind, options.element, i, marks, unnamed)) return *bad;
-    return Unnamed(Rows(tools, kind == Element, page, w, t, i, surface, marks), unnamed);
+    std::vector<ReadRow> read;
+    read.reserve(tools.size());
+    for (const OWTool& r : tools) read.push_back({&r, r.id, std::string()});
+    return Unnamed(Rows(read, kind == Element, page, w, t, i, surface, marks, options.on_skip), unnamed);
 }
 
 }  // namespace
@@ -483,7 +529,8 @@ OWOpenersResult OpenersFor(const std::vector<OWTool>& tools, std::string_view ki
 }
 
 OWOpenersResult OpenersForJson(const OWJsonValue& tools, std::string_view kind, const OWJsonValue& address,
-                               const OWJsonValue& surface, const OWJsonValue* options) {
+                               const OWJsonValue& surface, const OWJsonValue* options,
+                               const OWOpenerSkipHandler& on_skip) {
     if (!tools.IsArray()) return Mistake("tools is the tools list's rows, an array");
     if (auto bad = CheckKind(kind)) return *bad;
     if (!address.IsObject()) return Mistake("the address is an object ({ form, world, type, id }), as Parse reads it");
@@ -545,14 +592,13 @@ OWOpenersResult OpenersForJson(const OWJsonValue& tools, std::string_view kind, 
         if (auto bad = CheckElement(kind, options->Find("element"), i, marks, unnamed)) return *bad;
     }
 
-    std::vector<OWTool> rows;
-    rows.reserve(tools.Size());
-    for (const OWJsonValue& r : tools.Items()) {
+    // Each row read from its JSON, or what is wrong with it, at its place in the array (a row that is not one is left
+    // out there, never the whole menu refused).
+    auto read_row = [&](const OWJsonValue& r, OWTool& tool) -> std::string {
         const OWJsonValue* rid = r.IsObject() ? r.Find("id") : nullptr;
         const OWJsonValue* name = r.IsObject() ? r.Find("name") : nullptr;
         if (!rid || !rid->IsString() || !name || !name->IsString())
-            return Mistake("each tools row is an object with an id and a name");
-        OWTool tool;
+            return "each tools row is an object with an id and a name";
         tool.id = rid->Text();
         tool.name = name->Text();
         auto text = [&](const OWJsonValue* v) -> std::optional<std::string> {
@@ -563,24 +609,24 @@ OWOpenersResult OpenersForJson(const OWJsonValue& tools, std::string_view kind, 
         tool.rung = text(r.Find("rung")).value_or(std::string());  // a rung that is not a string is not listed
         const OWJsonValue* o = r.Find("open");
         if (o && !o->IsNull()) {
-            if (!o->IsObject()) return Mistake("tool " + tool.id + ": open is an object or null");
+            if (!o->IsObject()) return "tool " + tool.id + ": open is an object or null";
             OWToolOpen door;
             for (const char* key : {"world", "element"}) {
                 const OWJsonValue* v = o->Find(key);
                 if (v && !v->IsNull() && !v->IsString())
-                    return Mistake("tool " + tool.id + ": open." + key + " is a link template or null");
+                    return "tool " + tool.id + ": open." + key + " is a link template or null";
             }
             door.world = text(o->Find("world"));
             door.element = text(o->Find("element"));
             if (const OWJsonValue* v = o->Find("needs"); v && !v->IsNull()) {
                 if (!v->IsString() || (v->Text() != Account && v->Text() != Device))
-                    return Mistake("tool " + tool.id + ": open.needs is 'account', 'device' or null; got " + Show(*v));
+                    return "tool " + tool.id + ": open.needs is 'account', 'device' or null; got " + Show(*v);
                 door.needs = v->Text();
             }
-            // True or false, absent for false; null, like any other value, is refused (the TypeScript reader's rule).
+            // True or false, absent for false; null, like any other value, is a fault (the TypeScript reader's rule).
             if (const OWJsonValue* v = o->Find("opens_public")) {
                 if (!v->IsBool())
-                    return Mistake("tool " + tool.id + ": open.opens_public is true or false; got " + Show(*v));
+                    return "tool " + tool.id + ": open.opens_public is true or false; got " + Show(*v);
                 door.opens_public = v->AsBool();
             }
             // A list of words, absent or null for none; which words is Rows' check, as for a row built in code.
@@ -595,8 +641,8 @@ OWOpenersResult OpenersForJson(const OWJsonValue& tools, std::string_view kind, 
                         door.element_skips.push_back(word.Text());
                     }
                 if (!words)
-                    return Mistake("tool " + tool.id + ": open.element_skips is a list of room, hidden, proposed, map_space, reading_aid; got " +
-                                   Show(*v));
+                    return "tool " + tool.id +
+                           ": open.element_skips is a list of room, hidden, proposed, map_space, reading_aid; got " + Show(*v);
             }
             // A list of strings, absent or null for every type; which words, and each once, is Rows' check.
             if (const OWJsonValue* v = o->Find("element_types"); v && !v->IsNull()) {
@@ -610,7 +656,7 @@ OWOpenersResult OpenersForJson(const OWJsonValue& tools, std::string_view kind, 
                         }
                         types.push_back(word.Text());
                     }
-                if (!words) return TypesMistake(tool.id, Show(*v));
+                if (!words) return TypesFault(tool.id, Show(*v));
                 door.element_types = std::move(types);
             }
             // A list of strings, absent or null for any world; which ids, and each once, is Rows' check.
@@ -625,14 +671,28 @@ OWOpenersResult OpenersForJson(const OWJsonValue& tools, std::string_view kind, 
                         }
                         ids.push_back(listed.Text());
                     }
-                if (!words) return WorldsMistake(tool.id, Show(*v));
+                if (!words) return WorldsFault(tool.id, Show(*v));
                 door.worlds = std::move(ids);
             }
             tool.open = door;
         }
-        rows.push_back(std::move(tool));
+        return std::string();
+    };
+    std::vector<OWTool> rows(tools.Size());
+    std::vector<ReadRow> read(tools.Size());
+    size_t at = 0;
+    for (const OWJsonValue& r : tools.Items()) {
+        std::string fault = read_row(r, rows[at]);
+        if (fault.empty()) {
+            read[at].tool = &rows[at];
+        } else {
+            const OWJsonValue* rid = r.IsObject() ? r.Find("id") : nullptr;
+            if (rid && rid->IsString()) read[at].id = rid->Text();
+            read[at].fault = std::move(fault);
+        }
+        ++at;
     }
-    return Unnamed(Rows(rows, kind == Element, page, w, t, i, s, marks), unnamed);
+    return Unnamed(Rows(read, kind == Element, page, w, t, i, s, marks, on_skip), unnamed);
 }
 
 }  // namespace OWOpeners

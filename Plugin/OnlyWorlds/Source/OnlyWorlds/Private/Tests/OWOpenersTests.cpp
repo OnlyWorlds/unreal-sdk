@@ -530,13 +530,15 @@ bool FOWOpenersAddressTest::RunTest(const FString& Parameters)
 		}
 		if (ExecutionInfo.GetErrorTotal() > ErrorsBefore) ++Failed;
 	}
-	// The fixture at 140 cases (its two id-case cases carry the element as served, so neither is carried; the held-upper
+	// The fixture at 144 cases (its two id-case cases carry the element as served, so neither is carried; the held-upper
 	// one now wants no rows where it wanted a refusal, which moves only its not-carried reason; of its fourteen worlds
-	// cases the nine with rows are carried, on a world the baked list's Windrose does not open, and the five refusals of
-	// a tools row not; of its fifteen {from} cases the nine with rows are carried, their tool through the Make node, and
-	// the six refusals of a tools row not).
-	TestEqual(TEXT("140 cases"), static_cast<int32>(Cases->Items().size()), 140);
-	TestEqual(TEXT("the row cases carried"), RowCases, 68);
+	// cases the nine with rows are carried, on a world the baked list's Windrose does not open; of its fifteen {from}
+	// cases the nine with rows are carried, their tool through the Make node. Since 4.256.0 a bad tools row is left out,
+	// not refused, so 32 of its 34 cases with skips are carried as row cases (the door's list is baked: its menu is the
+	// core's for the baked list, and its first row the fixture's site row; the two element_skips cases carry the element
+	// as served, so neither is carried); the one tools that is not a list is still a refusal of the list's, not carried).
+	TestEqual(TEXT("144 cases"), static_cast<int32>(Cases->Items().size()), 144);
+	TestEqual(TEXT("the row cases carried"), RowCases, 100);
 	TestEqual(TEXT("the address refusals carried"), Refusals, 6);
 	TestEqual(TEXT("cases failed"), Failed, 0);
 	AddInfo(FString::Printf(TEXT("openers fixture: %d row cases and %d address refusals through the Blueprint path; not carried (%d): %s"),
