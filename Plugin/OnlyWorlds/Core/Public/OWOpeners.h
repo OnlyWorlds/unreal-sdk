@@ -61,7 +61,8 @@
 namespace OnlyWorlds {
 
 // A tool's open in the tools list: its link templates and what they need first. world holds {world} (the world's id);
-// element holds {id} and, if it needs them, {world} and {type} (the type word); either absent without one. needs is
+// element holds {id} and, if it needs them, {world} and {type} (the type word); either absent without one. Either may
+// hold {from}, filled by OpenersFor with the surface's own tool. needs is
 // "account" (signed in to the tool), "device" (the world already in the tool on this device), or absent for nothing. A
 // public page offers those rows, and an "account" row only as one that opens nothing ("Needs an account").
 // element_skips is what the element door does not open, in the lens profile's graph section's words (ElementMarks():
@@ -154,6 +155,11 @@ OW_API std::vector<std::string> MarksOf(const OWJsonValue& element);
 
 // The rows for a world ("world") or one element of it ("element") at these parts (their form is not read: the site's
 // row is always the human form). tools is OWTools::All(), or the list as served through OpenersForJson.
+// A template may hold {from} as a query parameter's whole value, once (?NAME={from} or &NAME={from}, then &, # or the
+// end, in a fragment's own query too): it is filled with surface.tool percent-encoded (every UTF-8 byte but A-Z a-z
+// 0-9 - . _ ~), the surface's own row included; when surface.tool is absent or empty the parameter goes with the
+// separator before it (X?from={from}&a=1 is X?a=1, X?from={from}#top is X#top). Then {world}, {type} and {id} are
+// filled. A template holding {from} in any other form, or more than once, is a row that is not one (message).
 OW_API OWOpenersResult OpenersFor(const std::vector<OWTool>& tools, std::string_view kind, const OWAddressParts& address,
                            const OWOpenerSurface& surface, const OWOpenersOptions& options = {});
 

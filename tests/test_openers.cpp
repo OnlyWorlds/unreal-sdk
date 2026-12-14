@@ -21,12 +21,13 @@ using owtest::P;
 
 namespace {
 
-// The npm SDK's test/fixtures/openers.fixture.json at 125 cases (4.250.0, 794cf41; the Python package's copy at
-// 6e21418 and the Unity SDK's hold the same bytes): its id-case cases, an element held in upper case under a lowercase
-// address (no rows: no address can name it) and a lowercase element under an upper-case address (the rows); its
-// worlds cases, a row offered only on the worlds its open.worlds lists.
-const char* const FixtureSha256 = "df0e062ea79b2039a42116f3694995e9fc47f58fe405fd7844c3bd88f8622ccc";
-const size_t CaseCount = 125;
+// The npm SDK's test/fixtures/openers.fixture.json at 140 cases (4.253.0, a63a3f7; the Python package's copy and the
+// Unity SDK's hold the same bytes): its id-case cases, an element held in upper case under a lowercase address (no
+// rows: no address can name it) and a lowercase element under an upper-case address (the rows); its worlds cases, a
+// row offered only on the worlds its open.worlds lists; its {from} cases, the surface's tool filled into a query
+// parameter or the parameter dropped, and {from} in any other form refused.
+const char* const FixtureSha256 = "d210a3c0f716355972a0071cfb4ff8d775a4ac4dc2cffd3e4cd1ee0c587c797f";
+const size_t CaseCount = 140;
 
 const std::string World = "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f";
 const std::string Element = "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a";

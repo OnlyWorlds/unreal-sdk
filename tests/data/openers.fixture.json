@@ -1,6 +1,6 @@
 {
  "what": "The rows of the Open with menu: openersFor (npm SDK) and openers_for (Python package) on the same cases. Every expected row is written by hand. The same bytes in both packages; each test holds this file's sha256.",
- "keys": "tools names a list in lists; kind is world or element; address is what parseOwLink reads or elementAddress takes; surface is the options object with snake_case keys (signed_in), which the npm test spells signedIn. expect is the rows in order, each {id, name, href, state}; refuse is the refusal: error address with the address error's reason, or error type (a TypeError) whose message names names (spelt signedIn in the npm test), with its kind: unknown_key, a key the object does not take, refused by name; bad_value, a key it takes whose value it refuses, a missing value included. Each package tells the two apart by its own message, so a reader that refuses a known key as unknown fails the case. options, when present, is the fifth argument as written ({element}: the element as served, the mark flat on it); a row whose open.element_skips names a mark the element carries is not there. A row whose open.element_types is a list that does not hold the address's type word is not there on an element's menu, and a world's menu reads no element types. A row whose open.opens_public is true opens a public world for someone not signed in although its needs is account for a private one: on a world's public page it is a live row with no word; anywhere else it reads as its needs says. Absent or false is the same; true is refused beside any needs but account, and a value that is not true or false is refused.",
+ "keys": "tools names a list in lists; kind is world or element; address is what parseOwLink reads or elementAddress takes; surface is the options object with snake_case keys (signed_in), which the npm test spells signedIn. expect is the rows in order, each {id, name, href, state}; refuse is the refusal: error address with the address error's reason, or error type (a TypeError) whose message names names (spelt signedIn in the npm test), with its kind: unknown_key, a key the object does not take, refused by name; bad_value, a key it takes whose value it refuses, a missing value included. Each package tells the two apart by its own message, so a reader that refuses a known key as unknown fails the case. options, when present, is the fifth argument as written ({element}: the element as served, the mark flat on it); a row whose open.element_skips names a mark the element carries is not there. A row whose open.element_types is a list that does not hold the address's type word is not there on an element's menu, and a world's menu reads no element types. A row whose open.opens_public is true opens a public world for someone not signed in although its needs is account for a private one: on a world's public page it is a live row with no word; anywhere else it reads as its needs says. Absent or false is the same; true is refused beside any needs but account, and a value that is not true or false is refused. A template may hold {from} as a query parameter's whole value, once (?NAME={from} or &NAME={from}, then &, # or the end, in a fragment's own query too): it is filled with surface.tool percent-encoded (every byte but A-Z a-z 0-9 - . _ ~ as %XX), or, when the surface names no tool (null, absent or empty), the parameter goes with the separator before it, a & it leaves first or a ? it leaves dangling mended. A {from} in any other form, or twice, is refused as a row that is not one.",
  "lists": {
   "three": [
    {
@@ -757,6 +757,154 @@
      "element_skips": [],
      "element_types": null,
      "worlds": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+    }
+   }
+  ],
+  "from": [
+   {
+    "id": "wren",
+    "name": "Wren",
+    "url": "https://wren.example",
+    "client": "wren",
+    "rung": "listed",
+    "open": {
+     "world": "https://wren.example/w/{world}?from={from}",
+     "element": "https://wren.example/w/{world}/{type}/{id}?from={from}&a=1",
+     "needs": null
+    }
+   },
+   {
+    "id": "finch",
+    "name": "Finch",
+    "url": "https://finch.example",
+    "client": "finch",
+    "rung": "listed",
+    "open": {
+     "world": "https://finch.example/?world={world}&from={from}",
+     "element": "https://finch.example/?world={world}&from={from}&id={id}",
+     "needs": null
+    }
+   },
+   {
+    "id": "heron",
+    "name": "Heron",
+    "url": "https://heron.example",
+    "client": "heron",
+    "rung": "listed",
+    "open": {
+     "world": "https://heron.example/w/{world}?from={from}#top",
+     "element": "https://heron.example/#/open/{world}/{id}?ref={from}",
+     "needs": null
+    }
+   },
+   {
+    "id": "corvid",
+    "name": "Corvid",
+    "url": "https://corvid.example",
+    "client": null,
+    "rung": "listed",
+    "open": {
+     "world": "https://corvid.example/w/{world}",
+     "element": "https://corvid.example/w/{world}/{type}/{id}",
+     "needs": null
+    }
+   }
+  ],
+  "from-mended": [
+   {
+    "id": "snipe",
+    "name": "Snipe",
+    "url": "https://snipe.example",
+    "client": "snipe",
+    "rung": "listed",
+    "open": {
+     "world": "https://snipe.example/w/{world}?&from={from}",
+     "element": "https://snipe.example/w/{world}/{id}?&from={from}&b=2",
+     "needs": null
+    }
+   }
+  ],
+  "from-in-path": [
+   {
+    "id": "skiff",
+    "name": "Skiff",
+    "url": "https://skiff.example",
+    "client": "skiff",
+    "rung": "listed",
+    "open": {
+     "world": "https://skiff.example/w/{world}/{from}",
+     "element": null,
+     "needs": null
+    }
+   }
+  ],
+  "from-twice": [
+   {
+    "id": "skiff",
+    "name": "Skiff",
+    "url": "https://skiff.example",
+    "client": "skiff",
+    "rung": "listed",
+    "open": {
+     "world": "https://skiff.example/w/{world}?from={from}&again={from}",
+     "element": null,
+     "needs": null
+    }
+   }
+  ],
+  "from-part-of-a-value": [
+   {
+    "id": "skiff",
+    "name": "Skiff",
+    "url": "https://skiff.example",
+    "client": "skiff",
+    "rung": "listed",
+    "open": {
+     "world": "https://skiff.example/w/{world}?from=x{from}",
+     "element": null,
+     "needs": null
+    }
+   }
+  ],
+  "from-then-a-slash": [
+   {
+    "id": "skiff",
+    "name": "Skiff",
+    "url": "https://skiff.example",
+    "client": "skiff",
+    "rung": "listed",
+    "open": {
+     "world": "https://skiff.example/w/{world}?from={from}/next",
+     "element": null,
+     "needs": null
+    }
+   }
+  ],
+  "from-no-name": [
+   {
+    "id": "skiff",
+    "name": "Skiff",
+    "url": "https://skiff.example",
+    "client": "skiff",
+    "rung": "listed",
+    "open": {
+     "world": "https://skiff.example/w/{world}?={from}",
+     "element": null,
+     "needs": null
+    }
+   }
+  ],
+  "from-in-element-path": [
+   {
+    "id": "skiff",
+    "name": "Skiff",
+    "url": "https://skiff.example",
+    "client": "skiff",
+    "rung": "listed",
+    "open": {
+     "world": "https://skiff.example/w/{world}",
+     "element": "https://skiff.example/e/{id}/{from}",
+     "needs": null
     }
    }
   ]
@@ -4979,6 +5127,517 @@
    "refuse": {
     "error": "type",
     "names": "worlds",
+    "kind": "bad_value"
+   }
+  },
+  {
+   "name": "from-filled-on-a-world",
+   "why": "the site's own menu (tool onlyworlds) fills each {from} with its name; a row without one is as before",
+   "tools": "from",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true,
+    "tool": "onlyworlds"
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": "You are here"
+    },
+    {
+     "id": "wren",
+     "name": "Wren",
+     "href": "https://wren.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f?from=onlyworlds",
+     "state": null
+    },
+    {
+     "id": "finch",
+     "name": "Finch",
+     "href": "https://finch.example/?world=0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f&from=onlyworlds",
+     "state": null
+    },
+    {
+     "id": "heron",
+     "name": "Heron",
+     "href": "https://heron.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f?from=onlyworlds#top",
+     "state": null
+    },
+    {
+     "id": "corvid",
+     "name": "Corvid",
+     "href": "https://corvid.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "from-filled-on-an-element",
+   "why": "Atlas's menu fills {from} with atlas, in a fragment's own query too, whatever the parameter's name",
+   "tools": "from",
+   "kind": "element",
+   "address": {
+    "form": "text",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+    "type": "character",
+    "id": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true,
+    "tool": "atlas"
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/character/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    },
+    {
+     "id": "wren",
+     "name": "Wren",
+     "href": "https://wren.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/character/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a?from=atlas&a=1",
+     "state": null
+    },
+    {
+     "id": "finch",
+     "name": "Finch",
+     "href": "https://finch.example/?world=0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f&from=atlas&id=0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    },
+    {
+     "id": "heron",
+     "name": "Heron",
+     "href": "https://heron.example/#/open/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a?ref=atlas",
+     "state": null
+    },
+    {
+     "id": "corvid",
+     "name": "Corvid",
+     "href": "https://corvid.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/character/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "from-removed-on-a-world",
+   "why": "a menu that names no tool sends no from: X?from={from} is X, X?a=1&from={from} is X?a=1, X?from={from}#top is X#top",
+   "tools": "from",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    },
+    {
+     "id": "wren",
+     "name": "Wren",
+     "href": "https://wren.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    },
+    {
+     "id": "finch",
+     "name": "Finch",
+     "href": "https://finch.example/?world=0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    },
+    {
+     "id": "heron",
+     "name": "Heron",
+     "href": "https://heron.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f#top",
+     "state": null
+    },
+    {
+     "id": "corvid",
+     "name": "Corvid",
+     "href": "https://corvid.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "from-removed-on-an-element",
+   "why": "tool null: X?from={from}&a=1 is X?a=1, X?a=1&from={from}&b=2 is X?a=1&b=2, and a fragment's own query goes with its ?",
+   "tools": "from",
+   "kind": "element",
+   "address": {
+    "form": "text",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+    "type": "character",
+    "id": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true,
+    "tool": null
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/character/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    },
+    {
+     "id": "wren",
+     "name": "Wren",
+     "href": "https://wren.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/character/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a?a=1",
+     "state": null
+    },
+    {
+     "id": "finch",
+     "name": "Finch",
+     "href": "https://finch.example/?world=0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f&id=0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    },
+    {
+     "id": "heron",
+     "name": "Heron",
+     "href": "https://heron.example/#/open/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    },
+    {
+     "id": "corvid",
+     "name": "Corvid",
+     "href": "https://corvid.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/character/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "from-removed-for-an-empty-tool",
+   "why": "a tool named as the empty string names no tool: the parameter goes, as for null",
+   "tools": "from",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true,
+    "tool": ""
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    },
+    {
+     "id": "wren",
+     "name": "Wren",
+     "href": "https://wren.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    },
+    {
+     "id": "finch",
+     "name": "Finch",
+     "href": "https://finch.example/?world=0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    },
+    {
+     "id": "heron",
+     "name": "Heron",
+     "href": "https://heron.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f#top",
+     "state": null
+    },
+    {
+     "id": "corvid",
+     "name": "Corvid",
+     "href": "https://corvid.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "from-percent-encoded",
+   "why": "the tool's name is percent-encoded: A-Z a-z 0-9 - . _ ~ stay, every other UTF-8 byte is %XX, ! ' ( ) * included",
+   "tools": "from",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true,
+    "tool": "a b/ü&=#%+!'()*~._-"
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    },
+    {
+     "id": "wren",
+     "name": "Wren",
+     "href": "https://wren.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f?from=a%20b%2F%C3%BC%26%3D%23%25%2B%21%27%28%29%2A~._-",
+     "state": null
+    },
+    {
+     "id": "finch",
+     "name": "Finch",
+     "href": "https://finch.example/?world=0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f&from=a%20b%2F%C3%BC%26%3D%23%25%2B%21%27%28%29%2A~._-",
+     "state": null
+    },
+    {
+     "id": "heron",
+     "name": "Heron",
+     "href": "https://heron.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f?from=a%20b%2F%C3%BC%26%3D%23%25%2B%21%27%28%29%2A~._-#top",
+     "state": null
+    },
+    {
+     "id": "corvid",
+     "name": "Corvid",
+     "href": "https://corvid.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "from-on-the-row-you-are-on",
+   "why": "the surface's own row says You are here and keeps its href, filled the same way",
+   "tools": "from",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true,
+    "tool": "finch"
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    },
+    {
+     "id": "wren",
+     "name": "Wren",
+     "href": "https://wren.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f?from=finch",
+     "state": null
+    },
+    {
+     "id": "finch",
+     "name": "Finch",
+     "href": "https://finch.example/?world=0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f&from=finch",
+     "state": "You are here"
+    },
+    {
+     "id": "heron",
+     "name": "Heron",
+     "href": "https://heron.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f?from=finch#top",
+     "state": null
+    },
+    {
+     "id": "corvid",
+     "name": "Corvid",
+     "href": "https://corvid.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "from-removed-leaves-no-dangling-question-mark",
+   "why": "X?&from={from} with no tool: the ? it would leave dangling goes too",
+   "tools": "from-mended",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    },
+    {
+     "id": "snipe",
+     "name": "Snipe",
+     "href": "https://snipe.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "from-removed-leaves-no-ampersand-first",
+   "why": "X?&from={from}&b=2 with no tool: the & it would leave first goes, X?b=2",
+   "tools": "from-mended",
+   "kind": "element",
+   "address": {
+    "form": "text",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+    "type": "character",
+    "id": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/character/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    },
+    {
+     "id": "snipe",
+     "name": "Snipe",
+     "href": "https://snipe.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a?b=2",
+     "state": null
+    }
+   ]
+  },
+  {
+   "name": "from-in-the-path-is-refused",
+   "why": "{from} stands only as a query parameter's whole value",
+   "tools": "from-in-path",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true,
+    "tool": "atlas"
+   },
+   "refuse": {
+    "error": "type",
+    "names": "open.world holds {from} only as a query parameter's whole value",
+    "kind": "bad_value"
+   }
+  },
+  {
+   "name": "from-twice-is-refused",
+   "why": "{from} at most once in a template",
+   "tools": "from-twice",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true,
+    "tool": "atlas"
+   },
+   "refuse": {
+    "error": "type",
+    "names": "open.world holds {from} only as a query parameter's whole value",
+    "kind": "bad_value"
+   }
+  },
+  {
+   "name": "from-as-part-of-a-value-is-refused",
+   "why": "{from} is a parameter's whole value, never part of one",
+   "tools": "from-part-of-a-value",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true,
+    "tool": "atlas"
+   },
+   "refuse": {
+    "error": "type",
+    "names": "open.world holds {from} only as a query parameter's whole value",
+    "kind": "bad_value"
+   }
+  },
+  {
+   "name": "from-then-a-slash-is-refused",
+   "why": "the parameter ends at &, # or the end of the template",
+   "tools": "from-then-a-slash",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "refuse": {
+    "error": "type",
+    "names": "open.world holds {from} only as a query parameter's whole value",
+    "kind": "bad_value"
+   }
+  },
+  {
+   "name": "from-with-no-name-is-refused",
+   "why": "the parameter has a name of one or more characters",
+   "tools": "from-no-name",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true,
+    "tool": "atlas"
+   },
+   "refuse": {
+    "error": "type",
+    "names": "open.world holds {from} only as a query parameter's whole value",
+    "kind": "bad_value"
+   }
+  },
+  {
+   "name": "from-in-an-element-path-is-refused",
+   "why": "the element template is held to the same form",
+   "tools": "from-in-element-path",
+   "kind": "element",
+   "address": {
+    "form": "text",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+    "type": "character",
+    "id": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true,
+    "tool": "atlas"
+   },
+   "refuse": {
+    "error": "type",
+    "names": "open.element holds {from} only as a query parameter's whole value",
     "kind": "bad_value"
    }
   }

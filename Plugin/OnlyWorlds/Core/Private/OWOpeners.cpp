@@ -131,6 +131,75 @@ std::string Fill(const std::string& tpl, const std::string& world, const std::st
     return out;
 }
 
+const std::string_view From = "{from}";
+
+// Where tpl's {from} parameter is, the npm SDK's FROM_PARAM, /([?&])[A-Za-z0-9_.-]+=\{from\}(?=[&#]|$)/: the first
+// {from} that is a query parameter's whole value, [start, end) from its separator to the end of {from}. None: start is
+// npos.
+struct FromParam {
+    size_t start = std::string::npos;
+    size_t end = std::string::npos;
+};
+
+FromParam FindFromParam(const std::string& tpl) {
+    auto name = [](char c) {
+        return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '.' ||
+               c == '-';
+    };
+    for (size_t at = tpl.find(From); at != std::string::npos; at = tpl.find(From, at + 1)) {
+        const size_t end = at + From.size();
+        if (end < tpl.size() && tpl[end] != '&' && tpl[end] != '#') continue;
+        if (at == 0 || tpl[at - 1] != '=') continue;
+        // The name: one or more name characters, back to the separator before them (a separator is no name character,
+        // so the leftmost match starts right before the longest run).
+        size_t i = at - 1;
+        while (i > 0 && name(tpl[i - 1])) --i;
+        if (i == at - 1 || i == 0 || (tpl[i - 1] != '?' && tpl[i - 1] != '&')) continue;
+        return {i - 1, end};
+    }
+    return {};
+}
+
+// How many times {from} stands in tpl.
+size_t FromCount(const std::string& tpl) {
+    size_t n = 0;
+    for (size_t at = tpl.find(From); at != std::string::npos; at = tpl.find(From, at + From.size())) ++n;
+    return n;
+}
+
+// The tool's client name percent-encoded: A-Z a-z 0-9 - . _ ~ stay, every other byte (UTF-8) is %XX.
+std::string EncodeFrom(const std::string& tool) {
+    static const char* const hex = "0123456789ABCDEF";
+    std::string out;
+    for (unsigned char c : tool) {
+        if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.' ||
+            c == '_' || c == '~') {
+            out.push_back(char(c));
+        } else {
+            out.push_back('%');
+            out.push_back(hex[c >> 4]);
+            out.push_back(hex[c & 15]);
+        }
+    }
+    return out;
+}
+
+// A template's {from} parameter filled with tool, or, when tool is absent or empty, removed with the separator before
+// it, a & it leaves first or a ? it leaves dangling mended: the npm SDK's fillFrom. A template without one as is.
+std::string FillFrom(const std::string& tpl, const std::optional<std::string>& tool) {
+    const FromParam m = FindFromParam(tpl);
+    if (m.start == std::string::npos) return tpl;
+    const std::string before = tpl.substr(0, m.start);
+    const std::string after = tpl.substr(m.end);
+    if (tool && !tool->empty())
+        return before + tpl.substr(m.start, m.end - m.start - From.size()) + EncodeFrom(*tool) + after;
+    if (tpl[m.start] == '?') return !after.empty() && after[0] == '&' ? before + "?" + after.substr(1) : before + after;
+    const bool dangling = !before.empty() && before.back() == '?';
+    if (dangling && (after.empty() || after[0] == '#')) return before.substr(0, before.size() - 1) + after;
+    if (dangling && after[0] == '&') return before + after.substr(1);
+    return before + after;
+}
+
 // Schemes that open no app: a row whose link used one would run what it carries when pressed.
 const char* const NoApp[] = {"javascript", "data", "vbscript", "file", "blob", "about"};
 
@@ -150,6 +219,12 @@ std::optional<OWOpenersResult> CheckTemplate(const std::string& row, const char*
     const std::string scheme = AsciiLower(s.substr(0, n));
     if (OneOf(scheme, NoApp))
         return Mistake("tool " + row + ": open." + key + " is a " + scheme + ": link, which opens no app");
+    // {from} only as a query parameter's whole value, once: the npm SDK's templateOf.
+    const size_t froms = FromCount(s);
+    if (froms > 1 || (froms == 1 && FindFromParam(s).start == std::string::npos))
+        return Mistake("tool " + row + ": open." + key +
+                       " holds {from} only as a query parameter's whole value, once: ?NAME={from} or &NAME={from}, "
+                       "then &, # or the end");
     return std::nullopt;
 }
 
@@ -275,7 +350,8 @@ OWOpenersResult Rows(const std::vector<OWTool>& tools, bool element, const std::
         // What the row needs on this surface: a public page shows a public world, which a row that opens one opens with
         // nothing signed in.
         const bool account = o.needs && *o.needs == Account && !(visitor && o.opens_public);
-        const std::string href = Fill(*tpl, world, type, id);
+        // {from} first, then {world}, {type} and {id}.
+        const std::string href = Fill(FillFrom(*tpl, surface.tool), world, type, id);
         if (surface.tool && r.client && *r.client == *surface.tool) state = YouAreHere;
         else if (offline(href)) state = NeedsAConnection;
         else if (visitor && account) state = NeedsAnAccount;
