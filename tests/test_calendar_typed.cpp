@@ -422,3 +422,72 @@ OW_TEST(calendar_resolve_never_chosen_is_apart_from_a_choice_of_none) {
     t.Ok(!OWCalendar::ResolveCalendar(two, std::string("5")).has_value(), "a number id is not its text");
     t.Ok(!OWCalendar::ResolveCalendar(two, std::string("c9")).has_value(), "an id no element has: none");
 }
+
+// npm 4.256.3 (test/calendar-v2.test.mjs, "a leap rule with an offset near the safe line counts each year exactly, as
+// BigInt does"): y + offset in a double rounds past 2^53, so an offset of 2^53 - 1 put year 3's start at step 5, not 6.
+// The core counts in int64_t and every k + offset here lies within 2^53 + 40 of zero, so the count below is exact.
+// Each year's length is checked too, beyond npm's test: a year start is counted in closed form, so only the length
+// reaches the leap check.
+OW_TEST(calendar_a_leap_offset_near_the_safe_line_counts_each_year_exactly) {
+    const int64_t SAFE = 9007199254740991LL;  // 2^53 - 1
+    auto mod = [](int64_t a, int64_t m) { return ((a % m) + m) % m; };
+    auto config = [](int64_t n, const std::vector<int64_t>& except, int64_t offset) {
+        std::string leap = R"({"name":"Leap","after_month":1,"every_years":)" + std::to_string(n) +
+                           R"(,"offset":)" + std::to_string(offset);
+        if (!except.empty()) {
+            leap += R"(,"except":[)";
+            for (size_t i = 0; i < except.size(); ++i) leap += (i ? "," : "") + std::to_string(except[i]);
+            leap += "]";
+        }
+        return OWCalendar::ReadValue(
+            J(R"({"version":2,"grain":"day","bundles":{"months":{"names":["A"],"lengths":[1]}},"intercalary":[)" + leap +
+              "}]}"));
+    };
+    struct Rule {
+        int64_t n;
+        std::vector<int64_t> except;
+    };
+    const std::vector<Rule> rules = {{1, {}}, {3, {}}, {4, {100, 400}}, {7, {49}}};
+    const int64_t offsets[] = {0, 12345, int64_t(1) << 52, SAFE - 2, SAFE - 1, SAFE, -SAFE + 1, -SAFE};
+    std::vector<std::string> wrong;
+    for (const Rule& r : rules) {
+        std::string except_text;
+        for (size_t i = 0; i < r.except.size(); ++i) except_text += (i ? "," : "") + std::to_string(r.except[i]);
+        for (int64_t offset : offsets) {
+            std::optional<OWCalendarConfig> cal = config(r.n, r.except, offset);
+            std::string name = "every " + std::to_string(r.n) + " except " + except_text + " offset " + std::to_string(offset);
+            if (!cal) {
+                wrong.push_back(name + ": not read");
+                continue;
+            }
+            auto leap = [&](int64_t k) {
+                int64_t y = k + offset;
+                bool on = mod(y, r.n) == 0;
+                for (int64_t d : r.except)
+                    if (mod(y, d) == 0) on = !on;
+                return on;
+            };
+            for (int64_t y = -40; y <= 40; ++y) {
+                int64_t start = 0;
+                if (y >= 0)
+                    for (int64_t k = 0; k < y; ++k) start += leap(k) ? 2 : 1;
+                else
+                    for (int64_t k = y; k < 0; ++k) start -= leap(k) ? 2 : 1;
+                if (OWCalendar::YearStartStep(*cal, y) != start) wrong.push_back(name + " year " + std::to_string(y));
+                if (OWCalendar::YearLength(*cal, y) != (leap(y) ? 2 : 1))
+                    wrong.push_back(name + " year " + std::to_string(y) + " length");
+            }
+        }
+    }
+    std::string first;
+    for (size_t i = 0; i < wrong.size() && i < 10; ++i) first += (i ? "; " : "") + wrong[i];
+    t.Eq(wrong.size(), size_t(0), "every year start and length exact (first: " + first + ")");
+    std::optional<OWCalendarConfig> one = config(1, {}, SAFE);
+    std::vector<OWMonthStart> starts = one ? OWCalendar::MonthStartSteps(*one, 3) : std::vector<OWMonthStart>();
+    t.Eq(starts.size(), size_t(1), "year 3: one month start");
+    if (!starts.empty()) {
+        t.Eq(starts[0].month, int64_t(1), "month 1");
+        t.Eq(starts[0].name, std::string("A"), "named A");
+        t.Eq(starts[0].step, int64_t(6), "year 3's month starts at step 6");
+    }
+}
