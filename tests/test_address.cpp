@@ -22,8 +22,8 @@ using owtest::P;
 
 namespace {
 
-// The fixture's sha256 as dist.146's MANIFEST.json records it.
-const char* const DistSha256 = "4846f5dda7607efd9651bebb2f0b89b0df264b9d74496b01a35cca4c52d83895";
+// The fixture's sha256 as dist.161's MANIFEST.json records it.
+const char* const DistSha256 = "679c2a5d4727edfd32d83f3ee8717e1cfc958b488d683d8277327bcc19fe332d";
 
 const std::string World = "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f";
 const std::string Element = "019a1f3c-2b4e-7d10-8c3a-6f2e9b0d4a71";
@@ -51,15 +51,23 @@ OWJsonValue Opt(const std::optional<std::string>& s) { return s ? OWJsonValue::S
 
 // A prose case's index counts code points (the fixture's note; index_utf16 is for UTF-16 readers, serial 127); the
 // core's ReadAt takes a byte offset into the UTF-8 text. Walks that many characters from the text's start, each as
-// long as its lead byte says; npos when the walk leaves the text.
+// long as its lead byte says. A place past the end of the text counts one byte (serial 161: a read at or past the end
+// answers none), so an index past the end stays past it; npos when a character's bytes run past the end.
 size_t ByteOffsetOfCodePoint(std::string_view text, size_t code_points) {
     size_t at = 0;
     for (size_t n = 0; n < code_points; ++n) {
-        if (at >= text.size()) return std::string::npos;
+        if (at == text.size()) return at + (code_points - n);
         const uint8_t lead = static_cast<uint8_t>(text[at]);
         at += lead < 0x80 ? 1 : lead >= 0xF0 ? 4 : lead >= 0xE0 ? 3 : lead >= 0xC0 ? 2 : 1;
     }
     return at <= text.size() ? at : std::string::npos;
+}
+
+// The text's length in code points: its bytes that are not a UTF-8 continuation byte.
+size_t CodePoints(std::string_view text) {
+    size_t n = 0;
+    for (const char ch : text) n += (static_cast<uint8_t>(ch) & 0xC0) != 0x80;
+    return n;
 }
 
 // A reading as the fixture writes one: every key, absent as JSON null.
@@ -132,9 +140,10 @@ void Case(owtest::T& t, const OWJsonValue& c) {
         const OWJsonValue* address = expect ? expect->Find("address") : nullptr;
         const std::string text = Str(c, "text");
         const OWJsonValue* at = c.Find("index");
-        const size_t index =
-            at && at->IsNumber() ? ByteOffsetOfCodePoint(text, size_t(std::stoll(at->Text()))) : std::string::npos;
-        t.Ok(index != std::string::npos, "prose/" + name + ": its code point index is inside the text");
+        const size_t code_point = at && at->IsNumber() ? size_t(std::stoll(at->Text())) : std::string::npos;
+        const size_t index = code_point == std::string::npos ? code_point : ByteOffsetOfCodePoint(text, code_point);
+        t.Ok(index != std::string::npos && (index < text.size()) == (code_point < CodePoints(text)),
+             "prose/" + name + ": its code point index walks to a byte offset, at or past the text's end only where it is");
         std::optional<OWAddressFound> found = OWAddress::ReadAt(text, index);
         if (!address || address->IsNull()) {
             t.Ok(!found, "prose/" + name + ": found " + (found ? text.substr(index, found->end - index) : std::string()) +
@@ -188,7 +197,7 @@ std::string Written(const std::string& json) { return OWAddress::WriteJson(J(jso
 OW_TEST(address_fixture_is_the_pinned_one) {
     OWBytes raw;
     t.Ok(OWFiles::Read(FixturePath(), raw), "the address fixture is vendored: " + FixturePath());
-    t.Eq(owtest::Sha256Hex(raw), std::string(DistSha256), "the fixture's bytes are dist.147's");
+    t.Eq(owtest::Sha256Hex(raw), std::string(DistSha256), "the fixture's bytes are dist.161's");
     auto doc = Fixture();
     t.Eq(Str(*doc, "profile"), std::string("address"), "the address profile's fixture");
     const OWJsonValue* cases = doc->Find("cases");
@@ -202,12 +211,12 @@ OW_TEST(address_fixture_is_the_pinned_one) {
         prose_all += Str(c, "kind") == "prose-all";
         refusals += c.Has("refuse");
     }
-    t.Eq(cases->Size(), size_t(230), "230 cases");
+    t.Eq(cases->Size(), size_t(238), "238 cases");
     t.Eq(format, size_t(36), "36 format cases");
-    t.Eq(parse, size_t(109), "109 parse cases");
-    t.Eq(prose, size_t(83), "83 prose cases (57 at dist.123, four more at dist.126, fifteen at dist.127, one at dist.146, six at dist.147), each through ReadAt");
+    t.Eq(parse, size_t(112), "112 parse cases (three more at dist.161)");
+    t.Eq(prose, size_t(88), "88 prose cases (57 at dist.123, four more at dist.126, fifteen at dist.127, one at dist.146, six at dist.147, five at dist.161), each through ReadAt");
     t.Eq(prose_all, size_t(2), "2 prose-all cases (dist.128), each through FindAll");
-    t.Eq(refusals, size_t(80), "20 format refusals and 60 parse refusals");
+    t.Eq(refusals, size_t(83), "20 format refusals and 63 parse refusals");
 }
 
 // The prose loop walks each case's code point index into a byte offset. Where the text before the index is ASCII the
@@ -229,7 +238,8 @@ OW_TEST(address_fixture_prose_index_walks_to_its_byte_offset) {
         const std::string text = Str(c, "text");
         const size_t index = size_t(std::stoll(c.Find("index")->Text()));
         const size_t bytes = ByteOffsetOfCodePoint(text, index);
-        t.Ok(bytes != std::string::npos, Str(c, "name") + ": inside the text");
+        t.Ok(bytes != std::string::npos && (bytes < text.size()) == (index < CodePoints(text)),
+             Str(c, "name") + ": at or past the text's end only where its index is");
         if (bytes != index) differ.emplace_back(Str(c, "name"), bytes);
         else t.Ok(OWUnicode::IsAscii(std::string_view(text).substr(0, index)), Str(c, "name") + ": ASCII up to its index");
     }

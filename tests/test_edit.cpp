@@ -7,10 +7,13 @@
 
 #include "ow_test.h"
 #include "fake_transport.h"
+#include "sha256.h"
 
 #include "OWClient.h"
 #include "OWEdit.h"
+#include "OWFiles.h"
 #include "OWJson.h"
+#include "OWWorld.h"
 
 #include <algorithm>
 #include <cmath>
@@ -490,4 +493,108 @@ OW_TEST(edit_a_non_finite_number_reaches_the_patch_and_is_refused_by_name) {
     edit.Commit(client, "character", g.H());
     Refused(t, g, *fake, "NaN", "the patch's refusal");
     t.Eq(Names(edit.ChangedFields()), "weight", "and the edit is still pending");
+}
+
+// schema-dist's multi-link order cases (serial 161, rulings.yaml multi-link-order-is-value): a list that holds the same
+// ids in another order is another value, and a tool that decides whether a list has changed compares it place by place.
+namespace {
+
+std::string OrderFixtures() { return owtest::P().root + "/codegen/schema-dist/fixtures/folder-reader/"; }
+
+OWJsonValue OrderCases() {
+    OWBytes bytes;
+    OWFiles::Read(OrderFixtures() + "multi-link-order.cases.json", bytes);
+    return OWJson::Parse(bytes).value;
+}
+
+// Begins a session on body `a`, gives it body `b`'s traits, and answers what it would send; the two bodies differ in
+// their traits alone, and a patch carries b's list in b's order.
+OWJsonValue OrderPatchFor(owtest::T& t, const OWJsonValue& a, const OWJsonValue& b) {
+    const OWJsonValue* traits = b.Find("traits");
+    const OWJsonValue given = traits ? *traits : OWJsonValue::Null();
+    OWJsonValue with_traits_of_b = a;
+    with_traits_of_b.Set("traits", given);
+    t.Ok(with_traits_of_b == b, "the case's two bodies differ in their traits alone");
+    OWEdit edit = OWEdit::Begin(a);
+    edit.Element().Set("traits", given);
+    OWJsonValue patch = edit.BuildPatch();
+    const OWJsonValue* sent = patch.Find("traits");
+    if (patch.Size() > 0) t.Ok(sent && *sent == given, "the list is sent in b's order");
+    return patch;
+}
+
+}  // namespace
+
+OW_TEST(edit_the_multi_link_order_cases_are_the_dists) {
+    OWBytes manifest_bytes;
+    OWFiles::Read(owtest::P().root + "/codegen/schema-dist/MANIFEST.json", manifest_bytes);
+    const OWJsonValue manifest = OWJson::Parse(manifest_bytes).value;
+    const OWJsonValue* files = manifest.Find("files");
+    const OWJsonValue cases = OrderCases();
+    t.Eq(Member(cases, "version"), "1", "the cases' version");
+    std::vector<std::string> rels = {"multi-link-order.cases.json"};
+    if (const OWJsonValue* folders = cases.Find("folders"))
+        for (const OWJsonValue& row : folders->Items())
+            for (const char* side : {"a", "b"}) {
+                const std::string folder = Member(row, side);
+                rels.push_back(folder + "/world.json");
+                for (const char* type : {"character", "trait"})
+                    for (const std::string& name : OWFiles::List(OrderFixtures() + folder + "/elements/" + type, false))
+                        rels.push_back(folder + "/elements/" + type + "/" + name);
+            }
+    t.Eq(rels.size(), size_t(11), "the cases and the ten files of their two folders");
+    for (const std::string& rel : rels) {
+        OWBytes bytes;
+        t.Ok(OWFiles::Read(OrderFixtures() + rel, bytes), rel + " is vendored");
+        const OWJsonValue* want = files ? files->Find("fixtures/folder-reader/" + rel) : nullptr;
+        t.Eq(owtest::Sha256Hex(bytes), want && want->IsString() ? want->Text() : std::string(),
+             rel + "'s bytes are the dist's");
+    }
+}
+
+// Each pair: a session begun on a and given b's traits sends the list, in b's order. The folder pair through the folder
+// reader (an element whose two bodies are the same sends nothing, and the folders are equal only when no element sends),
+// each body pair as given.
+OW_TEST(edit_a_multi_link_holding_the_same_ids_in_another_order_is_sent) {
+    const OWJsonValue cases = OrderCases();
+    int rows = 0;
+    if (const OWJsonValue* folders = cases.Find("folders"))
+        for (const OWJsonValue& row : folders->Items()) {
+            ++rows;
+            const std::string name = Member(row, "name");
+            std::unique_ptr<OWWorld> a = OWWorld::ReadFolder(OrderFixtures() + Member(row, "a"));
+            std::unique_ptr<OWWorld> b = OWWorld::ReadFolder(OrderFixtures() + Member(row, "b"));
+            t.Ok(a && b, name + ": both folders read");
+            if (!a || !b) continue;
+            t.Eq(a->elements.size(), b->elements.size(), name + ": the same elements");
+            std::vector<std::string> sent;
+            for (const OWElement& ea : a->elements) {
+                const OWElement* eb = b->Get(ea.Id());
+                if (!eb || eb->Type() != ea.Type()) {
+                    sent.push_back(ea.Id() + ": not in b");
+                    continue;
+                }
+                if (ea.body == eb->body) continue;
+                const OWJsonValue patch = OrderPatchFor(t, ea.body, eb->body);
+                for (const std::string& key : patch.Keys()) sent.push_back(ea.Name() + "'s " + key);
+            }
+            const OWJsonValue* equal = row.Find("equal");
+            t.Ok(equal && equal->IsBool() && sent.empty() == equal->AsBool(), "folders: " + name + ": sent " + Names(sent));
+            t.Ok(sent == std::vector<std::string>{"Kassad's traits"}, "folders: " + name + ": what differs is " + Names(sent));
+        }
+    if (const OWJsonValue* bodies = cases.Find("bodies"))
+        for (const OWJsonValue& row : bodies->Items()) {
+            ++rows;
+            const OWJsonValue* a = row.Find("a");
+            const OWJsonValue* b = row.Find("b");
+            const OWJsonValue* equal = row.Find("equal");
+            if (!a || !b) {
+                t.Fail("bodies: " + Member(row, "name") + ": a pair");
+                continue;
+            }
+            const OWJsonValue patch = OrderPatchFor(t, *a, *b);
+            t.Ok(equal && equal->IsBool() && (patch.Size() == 0) == equal->AsBool(),
+                 "bodies: " + Member(row, "name") + ": sent " + KeysOf(patch));
+        }
+    t.Eq(rows, 3, "one pair of folders and two pairs of bodies");
 }

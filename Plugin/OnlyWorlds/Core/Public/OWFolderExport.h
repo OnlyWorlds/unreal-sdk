@@ -87,8 +87,10 @@ namespace OWFolderExport {
 // of three or more still one name once folded the first two by code point are named; the writer already did all four,
 // so it changes no writer's bytes. 0.3.31 (serial 158) says an extension key that holds null reads as the key left out,
 // and that a file may keep date_labels, a key a door derives, as served; the writer and the export keep both as they
-// keep any key, so it changes no writer's bytes.
-extern OW_API const char* const FormatVersion;  // "0.3.31"
+// keep any key, so it changes no writer's bytes. 0.3.32 (serial 161) says a multi-link's order is part of its value: a
+// writer writes the entries in the order it holds them, which the writer and the export already did, so it changes no
+// writer's bytes.
+extern OW_API const char* const FormatVersion;  // "0.3.32"
 // The name this plugin's releases publish under (onlyworlds-unreal-X.Y.Z.zip): the producer line's tool.
 extern OW_API const char* const ProducerTool;  // "onlyworlds-unreal"
 // This plugin's version, as OnlyWorlds.uplugin's VersionName says (a test holds the two equal): the producer's version.
