@@ -38,6 +38,9 @@ the detail a maintainer needs; the history before this file is in the git log.
   on Sikelia and Moppetopia and on their elements, a live row after Subs; its client name is `windrose`. Still eight
   rows (tools.json sha256 `eb1b0ce5…`), the same pin as the TypeScript SDK 4.253.0. A menu on Sikelia or Moppetopia
   now has one row more.
+- **Schema pin to serial 162** (`v0.34.1-dist.162`). The README's and the message page's wording and the Markdown
+  profile move, which this plugin does not read; no schema file moved and the folder format stays 0.3.32. Nothing
+  changes in a reader; the generated files changed in their serial stamp only.
 
 ## [0.29.1] - 2026-12-14
 
