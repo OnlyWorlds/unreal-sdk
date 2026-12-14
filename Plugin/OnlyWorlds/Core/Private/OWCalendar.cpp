@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <limits>
 #include <functional>
 #include <memory>
 
@@ -165,18 +166,48 @@ std::vector<LeapRule> LeapRules(const OWCalendarConfig& cal, bool only_out_of_we
     return out;
 }
 
-// ruleHolds: floorMod(y + offset, n) === 0, flipped by each except dividing it.
+// floorMod(y + offset, m), each term reduced first (the TypeScript SDK 4.256.3's sumMod): both remainders are below m,
+// so the sum stays small where y + offset itself would pass int64.
+int64_t SumMod(int64_t y, int64_t offset, int64_t m) { return FloorMod(FloorMod(y, m) + FloorMod(offset, m), m); }
+
+// ruleHolds: floorMod(y + offset, n) === 0, flipped by each except dividing it; exact for every int64 year.
 bool RuleHolds(const LeapRule& r, int64_t y) {
-    int64_t Y = y + r.offset;
-    bool on = FloorMod(Y, r.n) == 0;
+    bool on = SumMod(y, r.offset, r.n) == 0;
     for (int64_t d : r.except)
-        if (FloorMod(Y, d) == 0) on = !on;
+        if (SumMod(y, r.offset, d) == 0) on = !on;
     return on;
 }
 
-// multiplesIn: how many k in [a, b) have floorMod(k + offset, m) === 0.
+// floor((x + k) / m) for -1 <= k < m, exact for every int64 x: floor(x / m) + floor((x mod m + k) / m).
+int64_t FloorShifted(int64_t x, int64_t k, int64_t m) { return FloorDiv(x, m) + FloorDiv(FloorMod(x, m) + k, m); }
+
+// multiplesIn: how many k in [a, b) have floorMod(k + offset, m) === 0. Only the offset's remainder counts (4.256.3),
+// and each floor is split at x's own remainder, so no sum here leaves int64 for any a and b.
 int64_t MultiplesIn(int64_t a, int64_t b, int64_t m, int64_t offset) {
-    return FloorDiv(b - 1 + offset, m) - FloorDiv(a - 1 + offset, m);
+    const int64_t o = FloorMod(offset, m);
+    return FloorShifted(b, o - 1, m) - FloorShifted(a, o - 1, m);
+}
+
+// Checked arithmetic for the year paths: the sum, difference or product, or nothing when it lies past int64. No
+// signed overflow is ever evaluated (an integer answer is exact or absent, gaming decision 139).
+constexpr int64_t Int64Max = std::numeric_limits<int64_t>::max();
+constexpr int64_t Int64Min = std::numeric_limits<int64_t>::min();
+
+std::optional<int64_t> AddChecked(int64_t a, int64_t b) {
+    if ((b > 0 && a > Int64Max - b) || (b < 0 && a < Int64Min - b)) return std::nullopt;
+    return a + b;
+}
+
+std::optional<int64_t> SubChecked(int64_t a, int64_t b) {
+    if ((b < 0 && a > Int64Max + b) || (b > 0 && a < Int64Min + b)) return std::nullopt;
+    return a - b;
+}
+
+// For b >= 1 (a year's length): the bounds are truncated quotients, exact for a positive b.
+std::optional<int64_t> MulChecked(int64_t a, int64_t b) {
+    if (b <= 0) return b == 0 ? std::optional<int64_t>(0) : std::nullopt;
+    if (a > Int64Max / b || a < Int64Min / b) return std::nullopt;
+    return a * b;
 }
 
 // leapYearsBefore: the signed count of the years the rule selects in [0, y), or minus those in [y, 0).
@@ -252,6 +283,34 @@ bool WithinBounds(const OWCalendarConfig& cal) {
 
 constexpr int MaxYearCorrection = 10000;
 
+// The first step of year index y, or nothing when it lies past int64: the one checked reading of a year's start every
+// path takes. The product and each leap count share y's sign, so a sum that fits never passed through one that did not.
+std::optional<int64_t> YearStart(const OWCalendarConfig& cal, int64_t y) {
+    std::optional<int64_t> start = MulChecked(y, BaseLength(cal));
+    for (const LeapRule& r : LeapRules(cal, false)) {
+        if (!start) return std::nullopt;
+        start = AddChecked(*start, LeapYearsBefore(y, r));
+    }
+    return start;
+}
+
+// True when year index y opens after `step`; a year that opens past int64 opens after every step when y is above 0,
+// and before every step when it is below.
+bool OpensAfter(const OWCalendarConfig& cal, int64_t step, int64_t y) {
+    const std::optional<int64_t> start = YearStart(cal, y);
+    return start ? step < *start : y > 0;
+}
+
+// How many steps into year index y `step` lies: exact where the year itself opens past int64 (a step near the bottom
+// of the range), since only the difference of the quotients is multiplied back.
+int64_t IntoYear(const OWCalendarConfig& cal, int64_t step, int64_t y) {
+    const int64_t base = BaseLength(cal);
+    if (base <= 0) return 0;  // a hand-built year of no steps: nothing to count into
+    int64_t n = (FloorDiv(step, base) - y) * base + FloorMod(step, base);
+    for (const LeapRule& r : LeapRules(cal, false)) n -= LeapYearsBefore(y, r);
+    return n;
+}
+
 // -- the year's days ----------------------------------------------------------------------------------------------
 
 struct Position {
@@ -269,7 +328,7 @@ struct Position {
 Position PositionOf(const OWCalendarConfig& cal, int64_t step) {
     Position p;
     p.abs_year = AbsoluteYear(cal, step);
-    p.offset = step - YearStartStep(cal, p.abs_year);
+    p.offset = IntoYear(cal, step, p.abs_year);
     if (!cal.has_months) return p;
     int64_t at = 0;
     auto days_after = [&](int64_t month) -> bool {
@@ -584,7 +643,12 @@ int64_t FloorDiv(int64_t a, int64_t b) {
     return q;
 }
 
-int64_t FloorMod(int64_t a, int64_t b) { return a - FloorDiv(a, b) * b; }
+// The remainder taken first, so a = -2^63 never multiplies back past int64.
+int64_t FloorMod(int64_t a, int64_t b) {
+    int64_t r = a % b;
+    if (r != 0 && ((r < 0) != (b < 0))) r += b;
+    return r;
+}
 
 bool IntercalaryInYear(const OWCalendarConfig& /*cal*/, const OWCalendarIntercalary& ic, int64_t year) {
     if (!ic.every_years) return true;
@@ -592,9 +656,7 @@ bool IntercalaryInYear(const OWCalendarConfig& /*cal*/, const OWCalendarIntercal
 }
 
 int64_t YearStartStep(const OWCalendarConfig& cal, int64_t year) {
-    int64_t start = year * BaseLength(cal);
-    for (const LeapRule& r : LeapRules(cal, false)) start += LeapYearsBefore(year, r);
-    return start;
+    return YearStart(cal, year).value_or(Int64Min);
 }
 
 int64_t YearLength(const OWCalendarConfig& cal, int64_t year) {
@@ -608,9 +670,14 @@ int64_t AbsoluteYear(const OWCalendarConfig& cal, int64_t step) {
     // A seed on the mean year length (leap days included), then bounded laps of correction.
     double mean = static_cast<double>(BaseLength(cal));
     for (const LeapRule& r : LeapRules(cal, false)) mean += MeanLeap(r);
-    int64_t y = static_cast<int64_t>(std::floor(static_cast<double>(step) / mean));
-    for (int i = 0; i < MaxYearCorrection && step < YearStartStep(cal, y); ++i) --y;
-    for (int i = 0; i < MaxYearCorrection && step >= YearStartStep(cal, y + 1); ++i) ++y;
+    // From 2^63 on (a year of one step, near the top) the seed is int64's bound, never a cast past it.
+    const double seed = std::floor(static_cast<double>(step) / mean);
+    if (std::isnan(seed)) return 0;
+    int64_t y = seed >= 9223372036854775807.0 ? Int64Max : seed <= -9223372036854775808.0 ? Int64Min : static_cast<int64_t>(seed);
+    // Each lap reads the year's start checked: a start past int64 lies beyond every step on its side, so a year near
+    // the top of the range is found, never a wrapped start (which read as "not yet" for all 10,000 laps).
+    for (int i = 0; i < MaxYearCorrection && y > Int64Min && OpensAfter(cal, step, y); ++i) --y;
+    for (int i = 0; i < MaxYearCorrection && y < Int64Max && !OpensAfter(cal, step, y + 1); ++i) ++y;
     return y;
 }
 
@@ -662,9 +729,11 @@ int64_t DisplayYear(const OWCalendarConfig& cal, int64_t step, int era) {
     if (era < 0 || era >= static_cast<int>(cal.eras.size())) return abs;
     const OWCalendarEra& e = cal.eras[era];
     if (!e.restart) return abs;
-    // A down era counts back from the year holding the step before its pivot, which is year_base.
-    if (e.down) return AbsoluteYear(cal, e.start - 1) - abs + e.year_base;
-    return abs - AbsoluteYear(cal, e.start) + e.year_base;
+    // A down era counts back from the year holding the step before its pivot, which is year_base. A year past int64
+    // has none: the int64 minimum.
+    const std::optional<int64_t> d = e.down ? SubChecked(AbsoluteYear(cal, e.start - 1), abs) : SubChecked(abs, AbsoluteYear(cal, e.start));
+    const std::optional<int64_t> shown = d ? AddChecked(*d, e.year_base) : std::nullopt;
+    return shown.value_or(Int64Min);
 }
 
 std::optional<std::string> WeekdayForStep(const OWCalendarConfig& cal, int64_t step) {
@@ -798,11 +867,6 @@ std::string RenderTemplate(std::string_view tmpl, const OWCalendarTokens& values
 
 namespace {
 
-// Two's-complement arithmetic for the year sums a typed year feeds (a 64-bit year far past any calendar's): the Godot
-// and Unity SDKs' integers wrap there, and a signed overflow is no answer in C++.
-int64_t AddWrap(int64_t a, int64_t b) { return static_cast<int64_t>(static_cast<uint64_t>(a) + static_cast<uint64_t>(b)); }
-int64_t SubWrap(int64_t a, int64_t b) { return static_cast<int64_t>(static_cast<uint64_t>(a) - static_cast<uint64_t>(b)); }
-
 // JavaScript's toLowerCase, from the core's case folding (Unicode 15.1): the two agree but on the code points below
 // (measured against Node 22's toLowerCase over every code point, which differs further only on letters newer than the
 // core's tables). A lowercase letter that folds to another lowercase form, and a Cherokee small letter (which folds to
@@ -933,15 +997,59 @@ OWCalendarParse Ok(int64_t step) { return {step, std::string()}; }
 OWCalendarParse Err(std::string message) { return {std::nullopt, std::move(message)}; }
 
 // The step of `at` in year index `y`, or an error: no month and no intercalary day is the year's first step.
-OWCalendarParse ResolveInYear(const OWCalendarConfig& cal, int64_t y, const DateAt& at) {
-    int64_t start = YearStartStep(cal, y);
-    if (!at.month && !at.intercalary) return Ok(start);
-    int64_t offset = OffsetInYear(cal, y, at.month.value_or(0), at.day, at.intercalary);
-    if (offset < 0) {
-        if (at.intercalary) return Err(cal.intercalary[*at.intercalary].name + " does not occur in that year");
-        return Err("that day does not exist in that month");
+// A step past int64 is no step: `past` is then 1 above the top or -1 below the bottom, for Parse to place or refuse
+// (never a wrapped step).
+OWCalendarParse ResolveInYear(const OWCalendarConfig& cal, int64_t y, const DateAt& at, int& past) {
+    past = 0;
+    int64_t offset = 0;
+    if (at.month || at.intercalary) {
+        offset = OffsetInYear(cal, y, at.month.value_or(0), at.day, at.intercalary);
+        if (offset < 0) {
+            if (at.intercalary) return Err(cal.intercalary[*at.intercalary].name + " does not occur in that year");
+            return Err("that day does not exist in that month");
+        }
     }
-    return Ok(AddWrap(start, offset));
+    const std::optional<int64_t> start = YearStart(cal, y);
+    const std::optional<int64_t> step = start ? AddChecked(*start, offset) : std::nullopt;
+    if (!step) {
+        past = y > 0 ? 1 : -1;
+        return Err("");
+    }
+    return Ok(*step);
+}
+
+// The year index of `year` in era `era`, or nothing past int64.
+std::optional<int64_t> AbsYearChecked(const OWCalendarConfig& cal, int era, int64_t year) {
+    if (era < 0 || era >= static_cast<int>(cal.eras.size())) return year;
+    const OWCalendarEra& e = cal.eras[static_cast<size_t>(era)];
+    if (!e.restart) return year;
+    const std::optional<int64_t> counted = SubChecked(year, e.year_base);
+    if (!counted) return std::nullopt;
+    return e.down ? SubChecked(AbsoluteYear(cal, e.start - 1), *counted) : AddChecked(AbsoluteYear(cal, e.start), *counted);
+}
+
+// Where AbsYearChecked went past int64: 1 above the top, -1 below the bottom (a down era counts back, so a large year
+// lies low).
+int PastSide(const OWCalendarEra& e, int64_t year) {
+    const bool up = year >= e.year_base;
+    return e.down ? (up ? -1 : 1) : (up ? 1 : -1);
+}
+
+// The era holding every step past int64 on `side` (1 above, -1 below), or -1: EraForStep's choice among the ranges
+// open on that side.
+int EraPast(const OWCalendarConfig& cal, int side) {
+    int best = -1;
+    for (const OWEraDomain& d : EraDomains(cal)) {
+        if (side > 0 ? d.hi.has_value() : d.lo.has_value()) continue;
+        const OWCalendarEra& era = cal.eras[static_cast<size_t>(d.era)];
+        if (best < 0) {
+            best = d.era;
+            continue;
+        }
+        const OWCalendarEra& b = cal.eras[static_cast<size_t>(best)];
+        if (era.start != b.start ? era.start > b.start : era.down != b.down ? !era.down : d.era > best) best = d.era;
+    }
+    return best;
 }
 
 // The era a year with no era named reads in: the era holding `now`, else the latest-started of the eras not closed,
@@ -1099,32 +1207,45 @@ OWCalendarParse Parse(const OWCalendarConfig* cal, std::string_view input, std::
         year = numbers[0];
     }
     DateAt at{month, day.value_or(1), inter};
+    // A date whose step lies past int64: the error a number past it already gets, the whole input quoted.
+    const OWCalendarParse past_int64 = Err("unrecognized: \"" + raw + "\"");
     if (!year) {
         if (!now) return Err("add a year (the world clock has no now set)");
-        return Checked(*cal, ResolveInYear(*cal, AbsoluteYear(*cal, *now), at), weekday);
+        int now_past = 0;
+        OWCalendarParse in_now = ResolveInYear(*cal, AbsoluteYear(*cal, *now), at, now_past);
+        return now_past != 0 ? past_int64 : Checked(*cal, in_now, weekday);
     }
     int target = era >= 0 ? era : DefaultEra(*cal, now);
-    if (target < 0) return Checked(*cal, ResolveInYear(*cal, *year, at), weekday);
+    if (target < 0) {
+        int plain_past = 0;
+        OWCalendarParse plain = ResolveInYear(*cal, *year, at, plain_past);
+        return plain_past != 0 ? past_int64 : Checked(*cal, plain, weekday);
+    }
     // The era's reading first; a step outside the era's own range (a format may print a year index under a literal
-    // era word) falls back to the year index, so FormatStep(ParseDate(FormatStep(n))) holds.
-    OWCalendarParse via_era = ResolveInYear(*cal, AbsYearForEraYear(*cal, target, *year), at);
-    if (via_era.IsError()) return via_era;
-    if (EraForStep(*cal, *via_era.step) == target) return Checked(*cal, via_era, weekday);
-    OWCalendarParse via_abs = ResolveInYear(*cal, *year, at);
+    // era word) falls back to the year index, so FormatStep(ParseDate(FormatStep(n))) holds. A step past int64 lies in
+    // the era only when its range is open on that side: then the date is refused, else the year index is read.
+    const std::optional<int64_t> in_era = AbsYearChecked(*cal, target, *year);
+    int era_past = in_era ? 0 : PastSide(cal->eras[static_cast<size_t>(target)], *year);
+    OWCalendarParse via_era = in_era ? ResolveInYear(*cal, *in_era, at, era_past) : Err("");
+    if (era_past == 0 && via_era.IsError()) return via_era;
+    if (era_past != 0) {
+        if (EraPast(*cal, era_past) == target) return past_int64;
+    } else if (EraForStep(*cal, *via_era.step) == target) {
+        return Checked(*cal, via_era, weekday);
+    }
+    int abs_past = 0;
+    OWCalendarParse via_abs = ResolveInYear(*cal, *year, at, abs_past);
     // A named era names the date's era: a year index that lands in an era is a date the input never named.
-    if (era >= 0 && !via_abs.IsError() && EraForStep(*cal, *via_abs.step) >= 0)
+    if (era >= 0 && (abs_past != 0 || !via_abs.IsError())
+        && (abs_past != 0 ? EraPast(*cal, abs_past) : EraForStep(*cal, *via_abs.step)) >= 0)
         return Err("not a date in " + cal->eras[static_cast<size_t>(era)].name);
-    return Checked(*cal, via_abs, weekday);
+    return abs_past != 0 ? past_int64 : Checked(*cal, via_abs, weekday);
 }
 
 }  // namespace
 
 int64_t AbsYearForEraYear(const OWCalendarConfig& cal, int era, int64_t year) {
-    if (era < 0 || era >= static_cast<int>(cal.eras.size())) return year;
-    const OWCalendarEra& e = cal.eras[static_cast<size_t>(era)];
-    if (!e.restart) return year;
-    if (e.down) return SubWrap(AbsoluteYear(cal, e.start - 1), SubWrap(year, e.year_base));
-    return AddWrap(AbsoluteYear(cal, e.start), SubWrap(year, e.year_base));
+    return AbsYearChecked(cal, era, year).value_or(Int64Min);
 }
 
 OWCalendarParse ParseDate(const OWCalendarConfig& cal, std::string_view input, std::optional<int64_t> now) {
@@ -1601,10 +1722,13 @@ std::vector<OWMonthStart> MonthStartSteps(const OWCalendarConfig& cal, int64_t y
             if (ic.after_month == month && IntercalaryInYear(cal, ic, year)) ++n;
         return n;
     };
-    int64_t start = YearStartStep(cal, year);
+    const std::optional<int64_t> start = YearStart(cal, year);
+    if (!start) return {};
     int64_t offset = days_after(0);
     for (size_t m = 0; m < cal.month_names.size(); ++m) {
-        out.push_back({static_cast<int64_t>(m) + 1, cal.month_names[m], start + offset});
+        const std::optional<int64_t> step = AddChecked(*start, offset);
+        if (!step) return {};
+        out.push_back({static_cast<int64_t>(m) + 1, cal.month_names[m], *step});
         offset += cal.month_lengths[m] + days_after(static_cast<int64_t>(m) + 1);
     }
     return out;

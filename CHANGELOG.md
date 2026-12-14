@@ -33,6 +33,20 @@ the detail a maintainer needs; the history before this file is in the git log.
   `direction` is anything but the string `"down"` (`"sideways"`, `"DOWN"`, a number, an object): such an era counts up
   and ends the open era where it starts, as the reading already had it. A down era is still passed over. Parity with
   serial 164's calendar fixture.
+- **Calendar integers are exact or absent near the ends of a 64-bit int, never wrapped.** Before, a year whose first
+  step lies past int64 wrapped to a step of the other sign (year 1372 of a year of 2^53 - 1 steps opened at a negative
+  step), and so did the month starts and parsed dates in it; a step near either end of the range read a wrong year
+  (`OWCalendar::AbsoluteYear` answered 11024 for the top step where the year is 1024, so `DisplayYear` and a
+  `ParseDate` with such a `now` were wrong too); a leap rule with an `offset` gave a wrong `YearLength` and
+  `IntercalaryInYear` for years near ±2^63; and a year read through an era could flip sign, so `ParseDate` read a date
+  below the range as one inside the era named. The C++ behind these was signed overflow, which C++ leaves undefined; no
+  year path overflows now. Every answer that fits an int64 is exact, and one that does not has none: `MonthStartSteps`
+  (and its Blueprint node) answers an empty list for such a year, `ParseDate` the error `unrecognized: "<the input>"`
+  (the kind a number past int64 already gets; the Blueprint node answers false with that Error), and `YearStartStep`,
+  `AbsYearForEraYear` (its Blueprint node too) and `DisplayYear` answer the int64 minimum, -9223372036854775808. On a
+  year of 2^53 - 1 steps that is year 1025 and -1025 on; on a year of 365 days, years past about ±2.5 × 10^16. The
+  TypeScript SDK answers rounded numbers there. Unchanged: the Blueprint nodes `YearStartStep` and `YearLength` still
+  answer false for a year that opens past ±(2^53 - 1), and `WeekdayForStep` gives no weekday past the exact range.
 
 ## [0.30.0] - 2026-12-14
 
