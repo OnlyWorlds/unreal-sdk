@@ -724,8 +724,9 @@ std::string KindsWhy(const std::string& where, const OWJsonValue& element, std::
 
 // The body of an element write: Sanitize's copy of `element`; else `why` says what is refused (a body that is not an
 // object; a known-of stub, with the words of the Unity SDK's RefuseKnownOf and the TypeScript SDK's refuseKnownOf; a
-// value of another kind, KindsWhy).
-OWJsonValue WriteBody(const std::string& where, const OWJsonValue& element, std::string_view type, std::string& why) {
+// value of another kind, KindsWhy). `create` keeps hidden, the one mark a create takes (create, upsert, a bulk item).
+OWJsonValue WriteBody(const std::string& where, const OWJsonValue& element, std::string_view type, std::string& why,
+                      bool create = false) {
     if (!element.IsObject()) {
         why = where + ": the element is a JSON object; got " + KindName(element) + "." + NothingSent;
         return {};
@@ -738,7 +739,7 @@ OWJsonValue WriteBody(const std::string& where, const OWJsonValue& element, std:
     }
     why = KindsWhy(where, element, type);
     if (!why.empty()) return {};
-    return OWClient::Sanitize(element, type);
+    return OWClient::Sanitize(element, type, create);
 }
 
 // True when a body carries no id to keep: absent, null or "" (the TypeScript SDK's create).
@@ -1464,7 +1465,8 @@ const std::string& OWClient::ClientName() const { return state_->client_name; }
 bool OWClient::Agent() const { return state_->agent; }
 
 const std::vector<std::string>& OWClient::ReadOnlyFields() {
-    static const std::vector<std::string> fields = {"world", "type", "created_at", "updated_at", "change_seq", "known_of"};
+    static const std::vector<std::string> fields = {"world",    "type",     "created_at", "updated_at",
+                                                    "change_seq", "known_of", "hidden",     "x_served_trimmed"};
     return fields;
 }
 
@@ -1479,7 +1481,7 @@ bool OWClient::IsKnownOf(const OWJsonValue& body) {
     return marker && marker->IsBool() && marker->AsBool();
 }
 
-OWJsonValue OWClient::Sanitize(const OWJsonValue& payload, std::string_view type) {
+OWJsonValue OWClient::Sanitize(const OWJsonValue& payload, std::string_view type, bool create) {
     if (!payload.IsObject()) return payload;
     // The base's scalar strings (schema.json's base, id and world aside: an id's null is kept, world is left out) and
     // the type's own (OWLens::FieldsOf, kind Text: schema.json's scalar_str), the Unity SDK's IsStringField.
@@ -1488,7 +1490,10 @@ OWJsonValue OWClient::Sanitize(const OWJsonValue& payload, std::string_view type
     for (const OWLens::OWLensField& f : OWLens::FieldsOf(type))
         if (f.kind == OWLens::OWFieldKind::Text) strings.emplace_back(f.name);
     OWJsonValue body = payload;
-    for (const std::string& f : ReadOnlyFields()) body.Erase(f);
+    // hidden is the one mark a create takes (the TypeScript SDK's CREATE_FIELDS): hidden: true on a create makes the
+    // element hidden from its first moment, and an update ignores it, so a patch and a proposal leave it out.
+    for (const std::string& f : ReadOnlyFields())
+        if (!(create && f == "hidden")) body.Erase(f);
     for (size_t i = 0; i < body.Size(); ++i) {
         // string-empty-is-unset: "" is the wire's unset, and the server has no null to store. A null that was a NaN or an
         // infinity is kept, for the body's own refusal (BodyText) to name.
@@ -1519,7 +1524,7 @@ void OWClient::Create(const std::string& type, const OWJsonValue& element, const
                       OWHandler<OWJsonValue> done) {
     if (!state_->error.empty()) return Refuse(done, NotBuilt(*state_));
     std::string why;
-    OWJsonValue body = WriteBody("create", element, type, why);
+    OWJsonValue body = WriteBody("create", element, type, why, true);
     if (!why.empty()) return Refuse(done, why);
     // An id minted here, so a retry can name the element: keyed under a key, so the retry sends the same body.
     if (NoId(body)) body.Set("id", OWJsonValue::String(OWId::Mint(options.idempotency_key, 0)));
@@ -1537,7 +1542,7 @@ void OWClient::Upsert(const std::string& type, const std::string& id, const OWJs
                       OWHandler<OWJsonValue> done) {
     if (!state_->error.empty()) return Refuse(done, NotBuilt(*state_));
     std::string why;
-    OWJsonValue body = WriteBody("upsert", element, type, why);
+    OWJsonValue body = WriteBody("upsert", element, type, why, true);
     if (!why.empty()) return Refuse(done, why);
     std::string path = "/" + Seg("type", type, why) + "/" + Seg("id", id, why) + "/";
     if (!why.empty()) return Refuse(done, why);
@@ -1617,7 +1622,7 @@ void OWClient::Bulk(const std::vector<OWBulkItem>& items, const OWBulkOptions& o
         std::string why;
         // A null element is an empty one, as the Unity SDK's BulkAsync reads it.
         OWJsonValue element = WriteBody(where, items[i].element.IsNull() ? OWJsonValue::Object() : items[i].element,
-                                        items[i].type, why);
+                                        items[i].type, why, true);
         if (!why.empty()) return Refuse(done, why);
         if (NoId(element))
             element.Set("id", OWJsonValue::String(OWId::Mint(options.idempotency_key, static_cast<int64_t>(i))));

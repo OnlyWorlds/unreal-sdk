@@ -1609,6 +1609,7 @@
   "OnlyWorlds::OWApiError::IsRetryable": {},
   "OnlyWorlds::OWApiError::IsReviewByAnother": {},
   "OnlyWorlds::OWApiError::IsReviewMarkEmpty": {},
+  "OnlyWorlds::OWApiError::IsServedTrimmedNotWritable": {},
   "OnlyWorlds::OWApiError::IsStaleProposal": {},
   "OnlyWorlds::OWApiError::IsTooManyOpen": {},
   "OnlyWorlds::OWApiError::IsValidationError": {},

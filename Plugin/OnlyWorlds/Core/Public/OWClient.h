@@ -956,9 +956,14 @@ public:
     // True when the config declared this client an AI agent (X-OW-Agent wherever the API document declares it).
     bool Agent() const;
 
-    // The keys a write never sends: the server refuses them (a 422) or names them itself (world, from the key): world, type,
-    // created_at, updated_at, change_seq, known_of. A blacklist that must never become a whitelist: extension keys
-    // (x_*) pass through every write untouched. Mirrors the TypeScript SDK's `READ_ONLY_FIELDS`.
+    // The keys an element write leaves out: the server's own (it refuses them, a 422, or names them itself: world, from
+    // the key): world, type, created_at, updated_at, change_seq; and the platform's three marks (schema-dist's
+    // server_fields.json, list marks): known_of, hidden, x_served_trimmed. A mark is the platform's word about a copy it
+    // served, never a person's value, and the server answers a write that carries x_served_trimmed 422, naming the key.
+    // hidden is the one a create takes (Create, Upsert and a Bulk item keep it). A blacklist that must never become a
+    // whitelist: extension keys (x_*) pass through every write untouched, and a mark is not an extension whatever its
+    // prefix; the fields a mark names (characters, narrator) stay, and left_out_seal goes back as served. Mirrors the
+    // TypeScript SDK's `READ_ONLY_FIELDS` (4.255.0).
     static const std::vector<std::string>& ReadOnlyFields();
     // The keys a world read carries that PatchWorld leaves out on top of ReadOnlyFields, so a GetWorld body can be sent
     // back: id, the public page's two (slug, public_page) and the owner's switches (public_read, agent_narrator_rule,
@@ -970,13 +975,14 @@ public:
     // True for a known-of stub (known_of is the JSON true), never a whole element: absent, false or any other value is
     // a whole element. Mirrors the TypeScript SDK's `isKnownOf`.
     static bool IsKnownOf(const OWJsonValue& body);
-    // A write's body: a copy of `payload` with ReadOnlyFields left out and each key `type`'s schema declares a scalar
+    // A write's body: a copy of `payload` with ReadOnlyFields left out (with `create`, a write that may create, hidden
+    // stays: the TypeScript SDK's CREATE_FIELDS) and each key `type`'s schema declares a scalar
     // string (the base name, description, supertype, subtype, image_url, and the type's own) sent as "" where it is
     // null: "" is the wire's unset, and the server has no null to store (string-empty-is-unset). A single link's null, an
     // x_* value and an absent key are left as they are (on a PATCH an absent key means "leave it alone"). Anything but
     // an object is answered as given. Mirrors the TypeScript SDK's `sanitizePayload`, with the Unity SDK's null-string
     // rule (`Sanitize`), which the TypeScript SDK has not.
-    static OWJsonValue Sanitize(const OWJsonValue& payload, std::string_view type);
+    static OWJsonValue Sanitize(const OWJsonValue& payload, std::string_view type, bool create = false);
 
     struct State;
 

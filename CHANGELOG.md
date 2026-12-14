@@ -29,6 +29,11 @@ the detail a maintainer needs; the history before this file is in the git log.
   dropped with its separator, and a `?` left dangling or an `&` left first is mended (`X?from={from}&a=1` opens
   `X?a=1`). Any other use of `{from}` refuses the row, its message naming it. Parity with the TypeScript SDK 4.253.0:
   the shared Open with fixture holds 15 new cases, the same bytes as the TypeScript and Python packages' copies.
+- **`OWApiError::IsServedTrimmedNotWritable()`**: keel refuses a write that carries its `x_served_trimmed` mark with a
+  422 `served_trimmed_not_writable`, naming the key, and nothing is written. The typed element writes leave the mark
+  out, so a hand-made `OWClient::Request` is where this is met: drop the mark and send again. Parity with the
+  TypeScript SDK's `isServedTrimmedNotWritable` and the Unity SDK's `IsServedTrimmedNotWritable`. The core's check;
+  the Blueprint surface's `EOWApiErrorCase` does not have it yet.
 
 ### Changed
 
@@ -38,6 +43,20 @@ the detail a maintainer needs; the history before this file is in the git log.
   on Sikelia and Moppetopia and on their elements, a live row after Subs; its client name is `windrose`. Still eight
   rows (tools.json sha256 `eb1b0ce5…`), the same pin as the TypeScript SDK 4.253.0. A menu on Sikelia or Moppetopia
   now has one row more.
+- **An element write leaves the platform's marks out.** The marks are `hidden`, `known_of` and `x_served_trimmed`
+  (schema-dist's `server_fields.json`, list `marks`): each is the platform's word about a copy it served, never a value
+  a person wrote, so `Create`, `Upsert`, `Patch`, `Bulk` and `Propose` (and the write nodes on them) no longer send
+  `x_served_trimmed`, as they already left out `known_of`; `OWClient::ReadOnlyFields` now lists both, and an `OWEdit`
+  never sends them. A mark is not an extension whatever its prefix: every other `x_*` key still goes as given.
+  `hidden` goes only on a create (`Create`, `Upsert`, `Bulk`; `OWClient::Sanitize` takes a `create` flag, false by
+  default), where `hidden: true` makes the element hidden; `Patch` and `Propose` now leave it out, since an update
+  ignores it. Nothing is lost: the fields a mark names (`characters`, `narrator`) stay in the body, so a trimmed list
+  sent back keeps what the writer cannot see, and `left_out_seal` goes back as served. A whole body read and sent back
+  no longer meets the server's 422 naming `x_served_trimmed`; a hand-made `Request` still sends what it is given.
+  Parity with the TypeScript SDK 4.255.0, its test vector ported.
+- **Schema pin to serial 162** (`v0.34.1-dist.162`). The README's and the message page's wording and the Markdown
+  profile move, which this plugin does not read; no schema file moved and the folder format stays 0.3.32. Nothing
+  changes in a reader; the generated files changed in their serial stamp only.
 
 ## [0.29.1] - 2026-12-14
 
