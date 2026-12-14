@@ -1,11 +1,14 @@
 // OWCalendar against the TypeScript SDK's own answers: tests/data/calendar_parity.json, vendored byte for byte from the
-// Godot SDK (commit 99b6074, tests/data/calendar_parity.json; the Unity SDK holds the same bytes), which made it with its
-// codegen/generate_calendar_parity.mjs from the built code of @onlyworlds/sdk 4.220.1 at commit 7e754d6. It holds, for
+// Godot SDK (commit a3f20da, tests/data/calendar_parity.json; the Unity SDK holds the same bytes), which made it with its
+// codegen/generate_calendar_parity.mjs from the built code of @onlyworlds/sdk 4.256.3 at commit 128e24c. It holds, for
 // every calendar the profile fixture reads as one (named by case, so its value is read from the vendored
 // calendar.fixture.json) and for sixteen calendars written for the traps: year and mid labels, month starts, the year
-// length, durations (a fraction carries its IEEE 754 bits), era years and about 20,000 parses; then 162 validations and
-// 784 resolutions. Then tests/data/weekday-parse.json (the same commit, both SDKs' bytes): 400 seeded calendars with a
-// week, each step's words parsed back and hand-made inputs, 4,000 answers.
+// length, durations (a fraction carries its IEEE 754 bits), era years and about 34,000 parses; then 262 validations and
+// 784 resolutions. Then tests/data/weekday-parse.json (npm 4.220.1 at 7e754d6, both SDKs' bytes): 400 seeded calendars
+// with a week, each step's words parsed back and hand-made inputs, 4,000 answers.
+//
+// A whole number is compared by its text, so an answer here past 2^53 meets npm's rounded double as a difference: each
+// such difference is a Known entry with its exact answer, worked in the test (gaming decision 139).
 //
 // Every record is replayed. Where this SDK answers otherwise on purpose, a Known entry names the difference and why,
 // selects its records by their input and records how many it selects; the replay asserts each of them still differs.
@@ -33,10 +36,10 @@ using owtest::P;
 
 namespace {
 
-// The vectors' sha256 at godot-sdk 99b6074, and the profile fixture they were made from: dist.148's (and dist.147's)
-// calendar.fixture.json, whose 91 cases the vendored dist.149 fixture holds unchanged, by name.
-const char* const VectorsSha256 = "7a8fa0c8ef6a85946e406e2dd3575fedf9c807651900076f184c71aff8b8e789";
-const char* const Dist148FixtureSha256 = "1ae922bc7af243453cac62053a31b2d10180e0ebb4843639dde9479f16e87206";
+// The vectors' sha256 at godot-sdk a3f20da, and the profile fixture they were made from: the vendored
+// calendar.fixture.json.
+const char* const VectorsSha256 = "d6e9709318f8e86369470a4e38316a7097c9acd7ad2a446a92df65ee653f5472";
+const char* const FixtureSha256 = "97c22793bdcb66d71b3cdb068941d22621ffc9939518e148356533092ed207d9";
 const char* const WeekdaySha256 = "2687f11807731574e004eb6e609412890e75cb07a3cd1463d134f496fd1148ef";
 
 std::string DataPath(const char* file) { return P().root + "/tests/data/" + file; }
@@ -74,9 +77,23 @@ const std::map<std::string, OWJsonValue>& FixtureValues() {
 std::string Str(const OWJsonValue* v) { return v && v->IsString() ? v->Text() : std::string(); }
 int64_t Int(const OWJsonValue& v) { return static_cast<int64_t>(v.AsDouble()); }
 
-// The same JSON, a number by its value.
+// A number's text is a whole number's digits (and its sign).
+bool WholeText(const std::string& s) {
+    size_t i = !s.empty() && s[0] == '-' ? 1 : 0;
+    if (i == s.size()) return false;
+    for (; i < s.size(); ++i)
+        if (s[i] < '0' || s[i] > '9') return false;
+    return true;
+}
+
+// The same JSON: a whole number by its digits (exact past 2^53, where a double would round both alike), any other
+// number by its value.
 bool Same(const OWJsonValue& a, const OWJsonValue& b) {
-    if (a.IsNumber() || b.IsNumber()) return a.IsNumber() && b.IsNumber() && a.AsDouble() == b.AsDouble();
+    if (a.IsNumber() || b.IsNumber()) {
+        if (!a.IsNumber() || !b.IsNumber()) return false;
+        if (WholeText(a.Text()) && WholeText(b.Text())) return a.Text() == b.Text();
+        return a.AsDouble() == b.AsDouble();
+    }
     if (a.kind() != b.kind()) return false;
     switch (a.kind()) {
         case OWJsonValue::Kind::Null: return true;
@@ -135,6 +152,8 @@ struct Known {
     size_t count = 0;
     bool no_call = false;
     std::function<bool(const Record&)> selects;
+    // The answer here where npm's is rounded, worked exactly: checked on every record the entry selects.
+    std::function<OWJsonValue(const Record&)> exact;
 };
 
 void Replay(owtest::T& t, const std::string& what, const std::vector<Record>& records, size_t total,
@@ -157,6 +176,12 @@ void Replay(owtest::T& t, const std::string& what, const std::vector<Record>& re
         else if (k >= 0 && same)
             problems.push_back(where + ": the known difference '" + known[static_cast<size_t>(k)].name +
                                "' no longer differs (both " + Show(&got) + "); drop it");
+        else if (k >= 0 && known[static_cast<size_t>(k)].exact) {
+            OWJsonValue exact = known[static_cast<size_t>(k)].exact(r);
+            if (!Same(got, exact))
+                problems.push_back(where + ": '" + known[static_cast<size_t>(k)].name + "' wants the exact " + Show(&exact) +
+                                   ", here " + Show(&got));
+        }
     }
     for (size_t i = 0; i < known.size(); ++i)
         if (hits[i] != known[i].count)
@@ -216,15 +241,16 @@ OW_TEST(calendar_parity_the_vectors_are_the_godot_sdks_bytes) {
     OWBytes raw;
     t.Ok(OWFiles::Read(DataPath("calendar_parity.json"), raw), "the vectors are vendored");
     t.Eq(owtest::Sha256Hex(raw), std::string(VectorsSha256),
-         "the vendored vectors are godot-sdk 99b6074's (re-vendor byte for byte: a checkout's line endings change them)");
+         "the vendored vectors are godot-sdk a3f20da's (re-vendor byte for byte: a checkout's line endings change them)");
     const OWJsonValue& doc = Vectors();
     const OWJsonValue* npm = doc.Find("npm");
     t.Eq(Str(npm ? npm->Find("package") : nullptr), std::string("@onlyworlds/sdk"), "the package");
-    t.Eq(Str(npm ? npm->Find("version") : nullptr), std::string("4.220.1"), "its version");
-    t.Eq(Str(npm ? npm->Find("commit") : nullptr), std::string("7e754d6"), "its commit");
-    // Made from dist.148's fixture, not the vendored dist.149 one: serial 149's hundred new cases are bounds and dates
-    // past the exact range, which npm did not read yet. The 91 cases they cover are unchanged in dist.149.
-    t.Eq(Str(doc.Find("fixture_sha256")), std::string(Dist148FixtureSha256), "made from dist.148's fixture");
+    t.Eq(Str(npm ? npm->Find("version") : nullptr), std::string("4.256.3"), "its version");
+    t.Eq(Str(npm ? npm->Find("commit") : nullptr), std::string("128e24c"), "its commit");
+    t.Eq(Str(doc.Find("fixture_sha256")), std::string(FixtureSha256), "made from the pinned fixture");
+    OWBytes fixture;
+    t.Ok(OWFiles::Read(P().root + "/codegen/schema-dist/profiles/calendar.fixture.json", fixture), "the fixture is vendored");
+    t.Eq(owtest::Sha256Hex(fixture), std::string(FixtureSha256), "the vendored fixture is the one they were made from");
     const OWJsonValue* cs = doc.Find("calendars");
     size_t named = 0;
     if (cs)
@@ -233,13 +259,41 @@ OW_TEST(calendar_parity_the_vectors_are_the_godot_sdks_bytes) {
             ++named;
             t.Ok(ValueOf(c) != nullptr, NameOf(c) + ": the vendored fixture holds the case");
         }
-    t.Eq(named, size_t(48), "every calendar of the fixture");
-    t.Eq(cs ? cs->Size() : 0, size_t(64), "64 calendars");
-    t.Eq(Calendars().size(), size_t(64), "each reads as a calendar here, as in npm");
+    t.Eq(named, size_t(95), "every calendar of the fixture");
+    t.Eq(cs ? cs->Size() : 0, size_t(111), "111 calendars");
+    t.Eq(Calendars().size(), size_t(111), "each reads as a calendar here, as in npm");
     OWBytes week;
     t.Ok(OWFiles::Read(DataPath("weekday-parse.json"), week), "the weekday vectors are vendored");
     t.Eq(owtest::Sha256Hex(week), std::string(WeekdaySha256), "the weekday vectors are godot-sdk 99b6074's");
 }
+
+// -- the known differences past 2^53 (gaming decision 139) ------------------------------------------------------------
+// npm counts in doubles, so past +-(2^53 - 1) its number is rounded where the answer here is exact (the vectors' row 2),
+// and past +-(2^63 - 1) there is no answer here (an empty month list, a parse error) where npm still rounds one (row 3).
+// Each is named by calendar and record kind, and each record is checked against its exact answer, worked here.
+
+namespace {
+
+constexpr int64_t B = 9007199254740991;       // 2^53 - 1: the year of year-length-at-the-safe-integers-line
+constexpr int64_t BOpens = 4503599627370497;  // where month B opens in that year: A's 2^52 days, then Yule
+const char* const Wide = "year-length-at-the-safe-integers-line";
+const char* const LongEra = "era-starting-at-the-line-a-date-whose-year-in-the-era-is-past-it-is-a-plain-number";
+
+// The year-length calendar's parse inputs npm answers rounded, each with its exact step. ("Yule 4" is
+// 40532396646334460, whose shortest decimal npm writes exactly, so it agrees.)
+const std::map<std::string, int64_t>& WideParses() {
+    static const std::map<std::string, int64_t> m = {
+        {"Year 5", 5 * B}, {"YEAR 5", 5 * B},
+        {"A 3 7", 7 * B + 2}, {"3 A 7", 7 * B + 2}, {"A 99 7", 7 * B + 98},
+        {"  a   2 ,  5 ", 5 * B + 1}, {"A, 12, 5", 5 * B + 11},
+        {"B 3 7", 7 * B + BOpens + 2}, {"3 B 7", 7 * B + BOpens + 2}, {"B 99 7", 7 * B + BOpens + 98},
+        {"  b   2 ,  5 ", 5 * B + BOpens + 1}, {"B, 12, 5", 5 * B + BOpens + 11},
+        {"Yule 1", B + BOpens - 1}, {"YULE 8", 8 * B + BOpens - 1},
+    };
+    return m;
+}
+
+}  // namespace
 
 // -- era years and parsing -------------------------------------------------------------------------------------------
 
@@ -253,7 +307,10 @@ OW_TEST(calendar_parity_abs_year_for_era_year) {
                            row.Items()[2], [cal, era, year] { return OWJsonValue::Number(OWCalendar::AbsYearForEraYear(*cal, era, year)); },
                            row});
     });
-    Replay(t, "absYearForEraYear", records, 250);
+    Replay(t, "absYearForEraYear", records, 2870,
+           {{"era-years-past-2^53", "Long starts at year -(2^53 - 1); its year -1 is -(2^53 + 1), which npm rounds to -2^53", 1,
+             false, [](const Record& r) { return r.calendar == LongEra && Int(r.input.Items()[1]) < 0; },
+             [](const Record& r) { return OWJsonValue::Number(-B + Int(r.input.Items()[1]) - 1); }}});
 }
 
 OW_TEST(calendar_parity_parse_date) {
@@ -267,11 +324,15 @@ OW_TEST(calendar_parity_parse_date) {
                            row.Items()[2], [cal, input, now] { return ParseAnswer(OWCalendar::ParseDate(*cal, input, now)); },
                            row});
     });
-    Replay(t, "parseDate", records, 19857,
-           {{"npm-throws-on-a-non-string-abbrev",
-             "the vectors' npm 4.220.1 lowercased every era abbrev in parseDate and threw a TypeError on one that is not a "
-             "string; here such an abbrev is no word to match, so the date parses without it (as npm 4.256.2 does)",
-             159, false, [](const Record& r) { return r.want.Has("throws"); }}});
+    Replay(t, "parseDate", records, 34122,
+           {{"parses-past-2^53", "npm's steps on the year of 2^53 - 1 steps are rounded doubles; the steps here are exact", 42,
+             false,
+             [](const Record& r) { return r.calendar == Wide && WideParses().count(r.input.Items()[0].Text()) > 0; },
+             [](const Record& r) {
+                 OWJsonValue o = OWJsonValue::Object();
+                 o.Set("step", OWJsonValue::Number(WideParses().at(r.input.Items()[0].Text())));
+                 return o;
+             }}});
 }
 
 OW_TEST(calendar_parity_weekday_parse) {
@@ -368,7 +429,7 @@ OW_TEST(calendar_parity_validate_value) {
                            value});
     }
     t.Eq(thrown, where_npm_throws.size(), "every listed answer is a row where npm throws");
-    Replay(t, "validateCalendarConfig", records, 162);
+    Replay(t, "validateCalendarConfig", records, 262);
 }
 
 // -- the year length and durations -----------------------------------------------------------------------------------
@@ -393,7 +454,7 @@ OW_TEST(calendar_parity_approx_year_length) {
         records.push_back({c.name, "ApproxYearLength()", *c.record->Find("approx_year_length"),
                            [cal] { return OptNumber(OWCalendar::ApproxYearLength(*cal)); }, OWJsonValue()});
     }
-    Replay(t, "approxYearLength", records, 64);
+    Replay(t, "approxYearLength", records, 111);
 }
 
 OW_TEST(calendar_parity_format_duration) {
@@ -406,8 +467,8 @@ OW_TEST(calendar_parity_format_duration) {
         records.push_back({c.name, "FormatDuration(" + OWJson::NumberToString(n) + ")", row.Items()[1],
                            [cal, n] { return Text(OWCalendar::FormatDuration(*cal, n)); }, row});
     });
-    Replay(t, "formatDuration", records, 2955);
-    t.Eq(fractions, size_t(946), "the fractions, each read at its exact bits");
+    Replay(t, "formatDuration", records, 4984);
+    t.Eq(fractions, size_t(1652), "the fractions, each read at its exact bits");
 }
 
 // -- month starts ------------------------------------------------------------------------------------------------------
@@ -431,7 +492,29 @@ OW_TEST(calendar_parity_month_start_steps) {
                            },
                            row});
     });
-    Replay(t, "monthStartSteps", records, 1280);
+    Replay(t, "monthStartSteps", records, 2220,
+           {{"month-starts-past-2^53",
+             "npm's month starts on the year of 2^53 - 1 steps are rounded doubles; the starts here are exact, and none for a "
+             "year a month of which opens past int64 (1372, 2000)",
+             17, false,
+             [](const Record& r) {
+                 int64_t y = Int(r.input.Items()[0]);
+                 return r.calendar == Wide && (y >= 2 || y <= -2);
+             },
+             [](const Record& r) {
+                 int64_t y = Int(r.input.Items()[0]);
+                 OWJsonValue out = OWJsonValue::Array();
+                 if (y > 1023 || y < -1024) return out;
+                 const std::pair<const char*, int64_t> months[] = {{"A", y * B}, {"B", y * B + BOpens}};
+                 for (size_t i = 0; i < 2; ++i) {
+                     OWJsonValue one = OWJsonValue::Array();
+                     one.Push(OWJsonValue::Number(int64_t(i + 1)));
+                     one.Push(Text(months[i].first));
+                     one.Push(OWJsonValue::Number(months[i].second));
+                     out.Push(std::move(one));
+                 }
+                 return out;
+             }}});
 }
 
 // -- an axis's labels --------------------------------------------------------------------------------------------------
@@ -449,30 +532,14 @@ std::vector<Record> LabelRecords(size_t column, const std::string& call, std::st
     return records;
 }
 
-// The vectors' three calendars with an era abbrev that is not a string (0, a list, a number), on the steps their eras
-// hold: npm 4.220.1 printed the value as String() does, or left it out when falsy; the profile's ruling of 2026-11-27
-// ignores it, so the era prints its name (npm 4.256.2 answers so too).
-Known AbbrevNotAString() {
-    return {"npm-4.220.1-printed-an-abbrev-that-is-not-a-string",
-            "the vectors' npm 4.220.1 printed an era abbrev that is not a string as String() does (\"1 5\", \"1 a,b\", \"1 \"), "
-            "or left a falsy one out; since the ruling of 2026-11-27 (npm 4.256.2) it is ignored and the era prints its name",
-            60, false, [](const Record& r) {
-                return (r.calendar == "era-label-falsy-abbrev" || r.calendar == "era-label-array-abbrev" ||
-                        r.calendar == "era-label-number-abbrev") &&
-                       Int(r.input.Items()[0]) >= 0;
-            }};
-}
-
 }  // namespace
 
 OW_TEST(calendar_parity_format_year_label) {
-    Replay(t, "formatYearLabel", LabelRecords(1, "FormatYearLabel", &OWCalendar::FormatYearLabel), 4773,
-           {AbbrevNotAString()});
+    Replay(t, "formatYearLabel", LabelRecords(1, "FormatYearLabel", &OWCalendar::FormatYearLabel), 10580);
 }
 
 OW_TEST(calendar_parity_format_mid_label) {
-    Replay(t, "formatMidLabel", LabelRecords(2, "FormatMidLabel", &OWCalendar::FormatMidLabel), 4773,
-           {AbbrevNotAString()});
+    Replay(t, "formatMidLabel", LabelRecords(2, "FormatMidLabel", &OWCalendar::FormatMidLabel), 10580);
 }
 
 // -- choosing a calendar -----------------------------------------------------------------------------------------------

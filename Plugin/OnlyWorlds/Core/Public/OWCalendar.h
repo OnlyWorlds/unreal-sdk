@@ -168,7 +168,9 @@ OW_API int64_t FloorDiv(int64_t a, int64_t b);
 OW_API int64_t FloorMod(int64_t a, int64_t b);
 
 // The year arithmetic (steps 1 and 3): step 0 opens year 0; a year is the months' lengths, each yearly day outside the
-// months, and one step for each leap day its year index earns.
+// months, and one step for each leap day its year index earns. Every answer is exact for every int64 year. A year that
+// opens past int64 (on a year of 2^53 - 1 steps, year 1025 and -1025 on) has no first step: YearStartStep answers the
+// int64 minimum, -9223372036854775808 (a year that opens exactly there answers it too).
 OW_API bool IntercalaryInYear(const OWCalendarConfig& cal, const OWCalendarIntercalary& ic, int64_t year);
 OW_API int64_t YearStartStep(const OWCalendarConfig& cal, int64_t year);
 OW_API int64_t YearLength(const OWCalendarConfig& cal, int64_t year);
@@ -177,7 +179,8 @@ OW_API int64_t AbsoluteYear(const OWCalendarConfig& cal, int64_t step);
 // The era holding a step (step 4): its index, or -1. The latest start wins, then an up era over a down one, then the
 // later in the list; an open up era ends at the next up era's start.
 OW_API int EraForStep(const OWCalendarConfig& cal, int64_t step);
-// The year a step reads in an era (or the absolute year for era -1 or a restart false).
+// The year a step reads in an era (or the absolute year for era -1 or a restart false). An era's year past int64 (a
+// step near either end of the range, in an era that starts far from it) has none: the int64 minimum.
 OW_API int64_t DisplayYear(const OWCalendarConfig& cal, int64_t step, int era);
 
 // The weekday's name, or absent: no week, fewer names than its length, a nested week outside the months, a day
@@ -208,7 +211,7 @@ OW_API std::string EraLabel(const OWCalendarEra& era);
 // The year index of `year` as era `era` (its index in OWCalendarConfig::eras) counts it, the inverse of DisplayYear: a
 // restart false era's year is the year index; an up era counts from the year its start falls in, from its year_base;
 // a down era counts back from the year holding the step before its pivot. Era -1 (or an index past the list): the
-// year itself.
+// year itself. A year index past int64 (an era's year near either end of the range) has none: the int64 minimum.
 OW_API int64_t AbsYearForEraYear(const OWCalendarConfig& cal, int era, int64_t year);
 
 // A written date read to a step. A bare whole number ("-454") is always the raw step. Otherwise the words are the
@@ -224,7 +227,8 @@ OW_API int64_t AbsYearForEraYear(const OWCalendarConfig& cal, int era, int64_t y
 // the step itself is not promised back under a lossy format.
 //
 // Where this differs from the TypeScript SDK: a number past a 64-bit integer is "unrecognized" (the SDK reads it as a
-// rounded double), and one between 2^53 and 2^63 is exact; a final capital sigma lowers to σ, not ς. An abbrev that is
+// rounded double), and one between 2^53 and 2^63 is exact; a date whose step lies past int64 is "unrecognized" too,
+// the whole input quoted (the SDK answers a rounded step); a final capital sigma lowers to σ, not ς. An abbrev that is
 // not a string is no word to match, as in the SDK since 4.256.2.
 OW_API OWCalendarParse ParseDate(const OWCalendarConfig& cal, std::string_view input,
                                  std::optional<int64_t> now = std::nullopt);
@@ -263,7 +267,8 @@ OW_API std::string FormatDuration(const OWCalendarConfig& cal, double steps);
 OW_API std::string FormatDuration(const std::optional<OWCalendarConfig>& cal, double steps);
 
 // The first step of each month of year index `year`, in order, past the intercalary days that fall before it that year.
-// Found by arithmetic, never by listing the days. Empty with no months (or no calendar).
+// Found by arithmetic, never by listing the days. Empty with no months (or no calendar), and for a year any of whose
+// months opens past int64 (the TypeScript SDK answers rounded numbers there).
 OW_API std::vector<OWMonthStart> MonthStartSteps(const OWCalendarConfig& cal, int64_t year);
 OW_API std::vector<OWMonthStart> MonthStartSteps(const std::optional<OWCalendarConfig>& cal, int64_t year);
 
