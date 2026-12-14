@@ -171,6 +171,14 @@ struct OW_API OWApiError {
     // sending and leaves the key out of every other body, so the server should never answer it this. Mirrors the TypeScript
     // SDK's `isKnownOfNotWritable`.
     bool IsKnownOfNotWritable() const;
+    // A write carried x_served_trimmed (422 served_trimmed_not_writable), the server's mark on a body it served with ids
+    // the reader's key may not see left out: the mark is never written, and nothing was. The typed element writes leave
+    // it out themselves (OWClient::ReadOnlyFields), so this is met only on a hand-made OWClient::Request. Drop the mark
+    // and send again: a trimmed list sent back loses nobody the writer cannot see, because the server keeps, after what
+    // was sent, the ids the writer's key cannot see at the write. Keep the same read's left_out_seal in it: that keeps a
+    // link the copy left out and that was shown since. Mirrors the TypeScript SDK's `isServedTrimmedNotWritable` and the
+    // Unity SDK's IsServedTrimmedNotWritable.
+    bool IsServedTrimmedNotWritable() const;
     // OWJoin::Redeem on a table: the picked Character is one a live seat in the world already plays (422
     // character_taken, param character). Pick another from a fresh OWJoin::Preview, whose characters mark each taken.
     // The code is not spent. Mirrors the TypeScript SDK's `isCharacterTaken`.

@@ -359,8 +359,8 @@ OW_TEST(client_write_every_element_write_leaves_the_mark_out_sends_hidden_only_o
     t.Eq(hidden, "true,true,true,absent,absent", "hidden on create, upsert and bulk only");
 }
 
-// The TypeScript SDK 4.255.0's 422 test: a hand-made request carries what it is given, and keel names the mark; the
-// typed patch sends the list without it.
+// The TypeScript SDK 4.255.0's 422 test: a hand-made request carries what it is given, and keel's 422 naming the mark
+// reads as IsServedTrimmedNotWritable; the typed patch sends the list without it.
 OW_TEST(client_write_a_raw_write_carries_the_mark_and_the_typed_patch_leaves_it_out) {
     auto fake = Fake("{\"error\":{\"code\":\"served_trimmed_not_writable\",\"param\":\"x_served_trimmed\"}}");
     fake->status = 422;
@@ -370,6 +370,12 @@ OW_TEST(client_write_a_raw_write_carries_the_mark_and_the_typed_patch_leaves_it_
     o.write = true;
     Got<OWJsonValue> g;
     c.Request("PATCH", "/narrative/m/", o, g.H());
+    t.Ok(g.reply.error && g.reply.error->IsServedTrimmedNotWritable(), "keel names the mark (" + g.Why() + ")");
+    t.Ok(g.reply.error && !g.reply.error->IsKnownOfNotWritable(), "not the stub's code");
+    fake->status = 400;
+    c.Request("PATCH", "/narrative/m/", o, g.H());
+    t.Ok(g.reply.error && !g.reply.error->IsServedTrimmedNotWritable(), "the code on another status is not it");
+    fake->status = 422;
     t.Eq(fake->Last().body.value_or(""), "{\"characters\":[],\"x_served_trimmed\":[\"characters\"]}",
          "a raw request sends the body as given");
     c.Patch("narrative", "m", Parse("{\"characters\":[],\"x_served_trimmed\":[\"characters\"]}"), {}, g.H());
