@@ -284,6 +284,8 @@ enum class EOWApiErrorCase : uint8
 	FilesFull,
 	/** 403 not_author: a contributor's key on an element someone else made. */
 	NotAuthor,
+	/** 422 served_trimmed_not_writable: a write carried the server's x_served_trimmed mark; nothing was written. Drop the mark and send again. */
+	ServedTrimmedNotWritable,
 };
 
 /** One page's options, each sent only when given, in the core's order. The core's OWListOptions. */

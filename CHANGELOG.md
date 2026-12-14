@@ -4,7 +4,7 @@ Notable changes to the OnlyWorlds SDK for Unreal. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Where it stands.** 0.29.1 is the latest release. `onlyworlds-unreal-0.29.1.zip`, on the repository's Releases page,
+**Where it stands.** 0.30.0 is the latest release. `onlyworlds-unreal-0.30.0.zip`, on the repository's Releases page,
 holds the plugin folder to drop into a project's `Plugins/`, as source the project compiles; the [README](README.md)
 has the install and a first run. What a game can do with it: open a world on disk (a world folder, an `.owworld`
 file, or the one-file export onlyworlds.com hands a world's owner) and read its elements of all 22 types as Blueprint structs; read and write a world over the onlyworlds.com API
@@ -19,6 +19,14 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-14
+
+A minor release. An Open with link can tell the tool it opens which menu the reader pressed (`{from}`); an element
+write leaves the platform's marks out, so a body read and sent back is no longer refused for one; a tools row the
+plugin cannot read is left out and named, and the rest of the menu still answers; the server's refusal of a marked
+write has its own check, in C++ and on Blueprints. The plugin follows two steps of the standard, serials 162 and 163,
+neither of which moves a reader.
+
 ### Added
 
 - **`{from}` in an Open with link template: a tool learns which menu a reader pressed.** A tools row's `open.world`
@@ -32,8 +40,8 @@ the detail a maintainer needs; the history before this file is in the git log.
 - **`OWApiError::IsServedTrimmedNotWritable()`**: keel refuses a write that carries its `x_served_trimmed` mark with a
   422 `served_trimmed_not_writable`, naming the key, and nothing is written. The typed element writes leave the mark
   out, so a hand-made `OWClient::Request` is where this is met: drop the mark and send again. Parity with the
-  TypeScript SDK's `isServedTrimmedNotWritable` and the Unity SDK's `IsServedTrimmedNotWritable`. The core's check;
-  the Blueprint surface's `EOWApiErrorCase` does not have it yet.
+  TypeScript SDK's `isServedTrimmedNotWritable` and the Unity SDK's `IsServedTrimmedNotWritable`. On the Blueprint
+  surface, `EOWApiErrorCase::ServedTrimmedNotWritable` through `Is Api Error`.
 
 ### Changed
 

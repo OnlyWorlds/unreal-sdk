@@ -714,9 +714,10 @@ bool FOWInventoryErrorCasesTest::RunTest(const FString& Parameters)
 		{ EOWApiErrorCase::FileTooLarge, &OWApiError::IsFileTooLarge, 413, "file_too_large", "size", "" },
 		{ EOWApiErrorCase::FilesFull, &OWApiError::IsFilesFull, 403, "files_full", "", "" },
 		{ EOWApiErrorCase::NotAuthor, &OWApiError::IsNotAuthor, 403, "not_author", "", "" },
+		{ EOWApiErrorCase::ServedTrimmedNotWritable, &OWApiError::IsServedTrimmedNotWritable, 422, "served_trimmed_not_writable", "", "" },
 	};
 	const UEnum* Enum = StaticEnum<EOWApiErrorCase>();
-	TestEqual(TEXT("thirty cases, each in the table once"), static_cast<int32>(Enum->NumEnums() - 1), static_cast<int32>(UE_ARRAY_COUNT(All)));
+	TestEqual(TEXT("thirty-one cases, each in the table once"), static_cast<int32>(Enum->NumEnums() - 1), static_cast<int32>(UE_ARRAY_COUNT(All)));
 
 	// The inputs: each case's positive as the server sends it, and negatives (the right code under another status, a
 	// proxy's bare 404, another param, a 401 key_revoked, an empty error).

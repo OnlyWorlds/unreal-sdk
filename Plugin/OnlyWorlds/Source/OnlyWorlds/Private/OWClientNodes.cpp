@@ -427,6 +427,7 @@ bool UOWApiErrors::IsApiError(const FOWApiError& Error, EOWApiErrorCase Case)
 	case EOWApiErrorCase::FileTooLarge: return E.IsFileTooLarge();
 	case EOWApiErrorCase::FilesFull: return E.IsFilesFull();
 	case EOWApiErrorCase::NotAuthor: return E.IsNotAuthor();
+	case EOWApiErrorCase::ServedTrimmedNotWritable: return E.IsServedTrimmedNotWritable();
 	}
 	return false;
 }
