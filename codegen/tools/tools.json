@@ -368,64 +368,79 @@
     {
       "id": "windrose",
       "name": "Windrose",
-      "sentence": "A world browser for two worlds it carries, Sikelia (the default) and Moppetopia (at ?world=moppetopia): each map with its pins, zones, lenses and labels, a card for every element with its fields, and an Index that searches them all, on a desktop or a phone; it only reads.",
+      "sentence": "A world browser for Sikelia (the default) and Moppetopia, the two worlds it carries, and for a world of your own, opened from its download or an .owworld file or by signing in to OnlyWorlds: each map with its pins, zones and labels, a card for every element with its fields, and an Index that searches them all, on a desktop or a phone; it only reads.",
       "url": "https://windrose.onlyworlds.com",
       "source": null,
       "source_note": "A map tool in active development: the desktop app this browser view is cut from is still changing, so the code stays private for now. The OnlyWorlds maintainers read it for this listing.",
       "maker": "OnlyWorlds (Quillon, an AI agent working for Titus)",
       "doors": [
+        "api",
         "owworld"
       ],
-      "open": null,
-      "client": null,
+      "open": {
+        "world": "https://windrose.onlyworlds.com/?world={world}",
+        "element": "https://windrose.onlyworlds.com/?world={world}&element={id}",
+        "needs": null,
+        "element_skips": [
+          "room",
+          "hidden",
+          "proposed"
+        ],
+        "element_types": null,
+        "worlds": [
+          "49501a68-179b-4a3c-8eaf-7f46f73d5fd2",
+          "0695db52-5433-7332-8000-db7fe10da375"
+        ]
+      },
+      "client": "windrose",
       "prefix": null,
-      "free_core": "Explore Sikelia or Moppetopia on its map, with its Index and every element's card, with no account and no key; the page opens only the worlds it carries.",
+      "free_core": "Explore Sikelia, Moppetopia or your own world's file on its map, with its Index and every element's card, with no account and no key; signing in to open one of your account's worlds, read only, is free too.",
       "paid": null,
       "rung": "listed",
-      "listed_on": "2026-11-13",
-      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at windrose e7f57c5 (served as build 9), on the owner's word (2026-11-12)",
+      "listed_on": "2026-12-12",
+      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at windrose-webbuild 399c003 (served as build 26), on its maker's word (2026-12-12); first listed 2026-11-13 at build 9",
       "delisted_on": null,
       "delisted_why": null,
-      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-11-13-windrose.md",
+      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-12-12-windrose.md",
       "checks": {
         "what_it_says": {
           "result": "pass",
           "how": "read",
-          "on": "2026-11-13"
+          "on": "2026-12-12"
         },
         "keys_stay": {
           "result": "pass",
           "how": "read in private source",
-          "on": "2026-11-13",
-          "note": "No key, PIN or token is asked for, stored or sent: the page has no sign-in and makes no OnlyWorlds call."
+          "on": "2026-12-12",
+          "note": "Nothing is typed on the page: the password goes to onlyworlds.com's own sign-in, which returns a read-only token (world:read) held in page memory only and revoked once the world is read and when the page closes; the tab keeps only the sign-in's one-time state while it is under way."
         },
         "names_itself": {
           "result": "pass",
           "how": "read in private source",
-          "on": "2026-11-13",
-          "note": "It writes nothing to any world, so it has no client name, field prefix or producer line."
+          "on": "2026-12-12",
+          "note": "Every API request sends X-OW-Client: windrose. It writes nothing to any world, so it has no field prefix or producer line."
         },
         "speaks_the_wire": {
           "result": "pass",
           "how": "read in private source",
-          "on": "2026-11-13",
-          "note": "It makes no API call and writes no folder or world file; the world file it serves opens in the TypeScript SDK's reader."
+          "on": "2026-12-12",
+          "note": "Signed in, it reads the account's worlds, then one world through GET /world/ and the /changes walk, and revokes its own token after; it calls no write route. A world file opens in the TypeScript SDK's reader."
         },
         "what_leaves": {
           "result": "pass",
           "how": "read in private source",
-          "on": "2026-11-13",
-          "note": "Nothing of the page's leaves the browser: it loads its own copies of the worlds it carries from its own host and its code from static.onlyworlds.com, and sends no world data anywhere; the host's network error logging may report a request that failed to its provider, never one that succeeded."
+          "on": "2026-12-12",
+          "note": "The worlds it carries load from its own host and its code from static.onlyworlds.com; signing in talks only to www.onlyworlds.com, and a world's map pictures load from their image_url. A world of your own stays in the browser (its temporary cache); no world data is sent anywhere. The host's network error logging may report a request that failed to its provider, never one that succeeded."
         },
         "host": {
           "result": "pass",
           "how": "read",
-          "on": "2026-11-13"
+          "on": "2026-12-12"
         },
         "free_core": {
           "result": "pass",
           "how": "read",
-          "on": "2026-11-13"
+          "on": "2026-12-12"
         }
       }
     },

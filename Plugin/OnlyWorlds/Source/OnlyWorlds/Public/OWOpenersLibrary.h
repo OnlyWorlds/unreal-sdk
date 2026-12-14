@@ -44,7 +44,7 @@ struct ONLYWORLDS_API FOWOpenerSurface
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Open with")
 	EOWAudience Audience = EOWAudience::Public;
 
-	/** The surface's own tool's client name, when it is a listed tool (its row then says "You are here"); "" for none. */
+	/** The surface's own tool's client name, when it is a listed tool (its row then says "You are here"), and what a link's {from} is filled with; "" for none, and then a {from} parameter is left out. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Open with")
 	FString Tool;
 

@@ -21,12 +21,13 @@ using owtest::P;
 
 namespace {
 
-// The npm SDK's test/fixtures/openers.fixture.json at 125 cases (4.250.0, 794cf41; the Python package's copy at
-// 6e21418 and the Unity SDK's hold the same bytes): its id-case cases, an element held in upper case under a lowercase
-// address (no rows: no address can name it) and a lowercase element under an upper-case address (the rows); its
-// worlds cases, a row offered only on the worlds its open.worlds lists.
-const char* const FixtureSha256 = "df0e062ea79b2039a42116f3694995e9fc47f58fe405fd7844c3bd88f8622ccc";
-const size_t CaseCount = 125;
+// The npm SDK's test/fixtures/openers.fixture.json at 140 cases (4.253.0, a63a3f7; the Python package's copy and the
+// Unity SDK's hold the same bytes): its id-case cases, an element held in upper case under a lowercase address (no
+// rows: no address can name it) and a lowercase element under an upper-case address (the rows); its worlds cases, a
+// row offered only on the worlds its open.worlds lists; its {from} cases, the surface's tool filled into a query
+// parameter or the parameter dropped, and {from} in any other form refused.
+const char* const FixtureSha256 = "d210a3c0f716355972a0071cfb4ff8d775a4ac4dc2cffd3e4cd1ee0c587c797f";
+const size_t CaseCount = 140;
 
 const std::string World = "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f";
 const std::string Element = "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a";
@@ -207,6 +208,16 @@ OW_TEST(openers_a_reading_and_the_parts_give_the_same_rows_as_json) {
             } else {
                 open.Set("element_types", OWJsonValue::Null());
             }
+            open.Set("opens_public", OWJsonValue::Bool(x.open->opens_public));
+            // The only worlds a row opens (Windrose's since the list at 626e166): without them the copy would offer it
+            // on every world.
+            if (x.open->worlds) {
+                OWJsonValue worlds = OWJsonValue::Array();
+                for (const std::string& w : *x.open->worlds) worlds.Push(OWJsonValue::String(w));
+                open.Set("worlds", worlds);
+            } else {
+                open.Set("worlds", OWJsonValue::Null());
+            }
             row.Set("open", open);
         } else {
             row.Set("open", OWJsonValue::Null());
@@ -239,6 +250,10 @@ OW_TEST(openers_the_baked_list_gives_the_sites_row_then_each_listed_tool_with_a_
     std::vector<std::string> want_public_state{""}, got_public_state;
     for (const OWTool& x : all) {
         if (x.rung != "listed" || !x.open || !x.open->world) continue;
+        // A row whose open.worlds names worlds opens only on those (the list's optional key; Windrose's row since
+        // 626e166).
+        if (x.open->worlds && std::find(x.open->worlds->begin(), x.open->worlds->end(), World) == x.open->worlds->end())
+            continue;
         want.push_back(x.id);
         // The public: a tool that needs the device is not there; one that needs an account says so, unless it opens a
         // public world with none (Atlas at 9452529).
@@ -265,6 +280,17 @@ OW_TEST(openers_the_baked_list_gives_the_sites_row_then_each_listed_tool_with_a_
     for (const OWTool& x : all)
         if (x.id == "atlas") atlas_live = x.open && x.open->opens_public;
     t.Ok(atlas_live, "Atlas opens a public world with no account (the list at 9452529)");
+    // On one of its own worlds, a row limited by open.worlds is offered.
+    for (const OWTool& x : all) {
+        if (x.rung != "listed" || !x.open || !x.open->world || !x.open->worlds || x.open->worlds->empty()) continue;
+        OWAddressParts own;
+        own.form = OWAddress::Human;
+        own.world = x.open->worlds->front();
+        bool offered = false;
+        for (const OWOpener& r : OWOpeners::OpenersFor(all, OWOpeners::World, own, Member(true)).rows)
+            offered = offered || r.id == x.id;
+        t.Ok(offered, x.id + " is offered on its own world");
+    }
     t.Eq(std::string(OWTools::Commit).size(), size_t(40), "the pinned commit");
     t.Eq(std::string(OWTools::Sha256).size(), size_t(64), "the list's sha256");
 }
@@ -678,9 +704,9 @@ OW_TEST(openers_the_baked_list_offers_tactical_tangle_on_a_world_and_a_character
     const OWTool* tangle = nullptr;
     for (const OWTool& x : OWTools::All()) {
         if (x.id == "tangle") tangle = &x;
-        // Subs (the list at 0a7539c) opens Characters too, and Windrose (the list at 53a05e4) opens nothing: each has its
-        // own test.
-        else if (x.id != "subs" && x.id != "windrose")
+        // Subs (the list at 0a7539c) opens Characters only: it has its own test. Windrose (the list at 626e166) opens
+        // every type, on its own two worlds.
+        else if (x.id != "subs")
             t.Ok(x.open && !x.open->element_types, x.id + ": opens every type");
     }
     t.Ok(tangle && tangle->rung == "listed" && tangle->open && tangle->open->world && tangle->open->element,
@@ -727,31 +753,63 @@ OW_TEST(openers_the_baked_list_offers_tactical_tangle_on_a_world_and_a_character
          "the public's Character menu: Tangle, then Subs, each Needs an account, the mapper, then the Parlor, last");
 }
 
-// Windrose (the list at 53a05e4): listed with no `open`, so no menu offers it, a member's or the public's, on a world
-// or on any type.
-OW_TEST(openers_the_baked_list_lists_windrose_and_offers_it_on_no_menu) {
+// Windrose (the list at 626e166), a map of the two worlds it carries: it opens a world and an element of either, needs
+// nothing, skips rooms, hidden and proposed elements, and is on no other world's menu, a member's or the public's.
+OW_TEST(openers_the_baked_list_offers_windrose_on_its_two_worlds_only) {
+    const std::string sikelia = "49501a68-179b-4a3c-8eaf-7f46f73d5fd2";
     const OWTool* windrose = nullptr;
     for (const OWTool& x : OWTools::All())
         if (x.id == "windrose") windrose = &x;
-    t.Ok(windrose && windrose->rung == "listed" && !windrose->open, "Windrose: listed, with no open");
+    t.Ok(windrose && windrose->rung == "listed" && windrose->client == std::optional<std::string>("windrose"),
+         "Windrose: listed, its client name windrose");
+    if (!windrose || !windrose->open) {
+        t.Fail("Windrose has an open");
+        return;
+    }
+    t.Ok(!windrose->open->needs, "it needs nothing");
+    t.Ok(windrose->open->element_skips == std::vector<std::string>{"room", "hidden", "proposed"}, "its skips");
+    t.Ok(windrose->open->worlds == std::optional<std::vector<std::string>>(
+                                       std::vector<std::string>{sikelia, "0695db52-5433-7332-8000-db7fe10da375"}),
+         "its two worlds");
     OWOpenerSurface pub;
     pub.audience = OWOpeners::Public;
-    auto offered = [](const OWOpenersResult& r) {
+    auto row = [](const OWOpenersResult& r) -> const OWOpener* {
         for (const OWOpener& o : r.rows)
-            if (o.id == "windrose") return true;
-        return false;
+            if (o.id == "windrose") return &o;
+        return nullptr;
     };
+    OWAddressParts own;
+    own.form = OWAddress::Human;
+    own.world = sikelia;
+    OWAddressParts own_element = own;
+    own_element.type = "character";
+    own_element.id = Element;
+    for (const OWOpenerSurface& s : {Member(true), pub}) {
+        const OWOpenersResult w = OWOpeners::OpenersFor(OWTools::All(), OWOpeners::World, own, s);
+        const OWOpener* r = row(w);
+        t.Ok(r && r->href == "https://windrose.onlyworlds.com/?world=" + sikelia && !r->state,
+             s.audience + ": its world's link, live");
+        const OWOpenersResult e = OWOpeners::OpenersFor(OWTools::All(), OWOpeners::Element, own_element, s);
+        r = row(e);
+        t.Ok(r && r->href == "https://windrose.onlyworlds.com/?world=" + sikelia + "&element=" + Element,
+             s.audience + ": its element's link");
+    }
     OWAddressParts world;
     world.form = OWAddress::Human;
     world.world = World;
-    t.Ok(!offered(OWOpeners::OpenersFor(OWTools::All(), OWOpeners::World, world, Member(true))), "a member's world menu");
-    t.Ok(!offered(OWOpeners::OpenersFor(OWTools::All(), OWOpeners::World, world, pub)), "the public's world menu");
+    t.Ok(!row(OWOpeners::OpenersFor(OWTools::All(), OWOpeners::World, world, Member(true))), "another world: a member's menu");
+    t.Ok(!row(OWOpeners::OpenersFor(OWTools::All(), OWOpeners::World, world, pub)), "another world: the public's menu");
     for (const char* type : OWAddress::TypeWords) {
-        t.Ok(!offered(OWOpeners::OpenersFor(OWTools::All(), OWOpeners::Element, ElementOf(type), Member(true))),
-             std::string("a member's ") + type + " menu");
-        t.Ok(!offered(OWOpeners::OpenersFor(OWTools::All(), OWOpeners::Element, ElementOf(type), pub)),
-             std::string("the public's ") + type + " menu");
+        t.Ok(!row(OWOpeners::OpenersFor(OWTools::All(), OWOpeners::Element, ElementOf(type), Member(true))),
+             std::string("another world: a member's ") + type + " menu");
+        t.Ok(!row(OWOpeners::OpenersFor(OWTools::All(), OWOpeners::Element, ElementOf(type), pub)),
+             std::string("another world: the public's ") + type + " menu");
     }
+    OWOpenerSurface here = pub;
+    here.tool = "windrose";
+    const OWOpenersResult mine = OWOpeners::OpenersFor(OWTools::All(), OWOpeners::World, own, here);
+    const OWOpener* r = row(mine);
+    t.Ok(r && r->state == std::optional<std::string>(OWOpeners::YouAreHere), "Windrose's own menu: You are here");
 }
 
 // The OnlyWorlds mapper (the list at aa00969): a world door and an element door, needs an account but opens a public

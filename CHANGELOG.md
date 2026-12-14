@@ -19,6 +19,26 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Added
+
+- **`{from}` in an Open with link template: a tool learns which menu a reader pressed.** A tools row's `open.world`
+  or `open.element` may hold `{from}` as the whole value of one query parameter (`?NAME={from}` or `&NAME={from}`,
+  then `&`, `#` or the end, at most once). `OWOpeners::OpenersFor`, and the Open with nodes through it, fill it with
+  the surface's `tool` (`Tool` on the Blueprint surface), percent-encoded (`A-Z a-z 0-9 - . _ ~` kept, every other
+  UTF-8 byte as `%XX`), before `{world}`, `{type}` and `{id}`; when the tool is absent or empty, the parameter is
+  dropped with its separator, and a `?` left dangling or an `&` left first is mended (`X?from={from}&a=1` opens
+  `X?a=1`). Any other use of `{from}` refuses the row, its message naming it. Parity with the TypeScript SDK 4.253.0:
+  the shared Open with fixture holds 15 new cases, the same bytes as the TypeScript and Python packages' copies.
+
+### Changed
+
+- **`OWTools` repinned at the tools list's `626e166`: Windrose opens on its two worlds.** Its row now opens a world
+  (`?world={world}`) and an element (`&element={id}`), needs nothing, skips rooms, hidden and proposed elements, and
+  lists the two worlds it carries in `open.worlds`, so `OWOpeners::OpenersFor` and the Open with nodes offer it only
+  on Sikelia and Moppetopia and on their elements, a live row after Subs; its client name is `windrose`. Still eight
+  rows (tools.json sha256 `eb1b0ce5…`), the same pin as the TypeScript SDK 4.253.0. A menu on Sikelia or Moppetopia
+  now has one row more.
+
 ## [0.29.1] - 2026-12-14
 
 A patch release: the plugin follows two steps of the standard, serials 160 and 161, and folder exports stamp format
