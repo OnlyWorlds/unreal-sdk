@@ -21,6 +21,13 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ### Changed
 
+- **Schema pin to serial 161** (`v0.34.1-dist.161`) and folder exports stamp `format_version` 0.3.32. The standard
+  now rules that a multi-link's order is part of its value: the same ids in another order are another value, and a
+  tool that decides whether a list has changed compares it place by place. `OWEdit` already did, so a reorder alone
+  is sent; a test now holds it to the standard's cases. The address profile gains eight cases (`ow://Event` refuses
+  as `bad_world`; a read at or past the end of a text finds nothing), which `OWAddress` already answered. Nothing
+  changes in a reader; the generated files changed in their serial stamp only.
+
 - **Schema pin to serial 160** (`v0.34.1-dist.160`). One phrase in the presentation file `phrases.json` changes: read
   from the Character, the protagonist link now says "protagonist of". This plugin does not read that file. No schema
   file moved; the generated files changed in their serial stamp only.
