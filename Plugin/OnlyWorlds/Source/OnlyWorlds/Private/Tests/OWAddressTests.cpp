@@ -304,9 +304,9 @@ bool FOWAddressFixtureTest::RunTest(const FString& Parameters)
 		}
 		if (ExecutionInfo.GetErrorTotal() > ErrorsBefore) ++Failed;
 	}
-	TestEqual(TEXT("230 cases"), static_cast<int32>(Cases->Items().size()), 230);
-	TestEqual(TEXT("every parse case through ParseAddress"), Parsed, 109);
-	TestEqual(TEXT("every prose case through ReadAddressAt"), Prose, 83);
+	TestEqual(TEXT("238 cases"), static_cast<int32>(Cases->Items().size()), 238);
+	TestEqual(TEXT("every parse case through ParseAddress"), Parsed, 112);
+	TestEqual(TEXT("every prose case through ReadAddressAt"), Prose, 88);
 	TestEqual(TEXT("every prose-all case through FindAddresses"), ProseAll, 2);
 	TestNotNull(TEXT("FindAddresses is a UFUNCTION"), UOWAddresses::StaticClass()->FindFunctionByName(TEXT("FindAddresses")));
 	{
