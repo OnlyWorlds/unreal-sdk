@@ -37,6 +37,18 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ### Changed
 
+- **`OWOpeners::OpenersFor` and `OpenersForJson` leave out a tools row they cannot read, and answer the rest of the
+  menu.** A row that is not an object, has no string `id` or `name`, or carries an `open` value outside the tools
+  list's format (a link template that is refused, a `needs`, `element_skips`, `element_types`, `opens_public` or
+  `worlds` it does not allow) no longer makes the whole call a mistake with no rows: that row is left out, and the
+  menu is answered as if it were not in the list. A row left out is never silent: the new
+  `OWOpenersOptions::on_skip` (and a new last argument of `OpenersForJson`), an `OWOpenerSkipHandler`, is called once
+  for each, in the list's order, with an `OWOpenerSkip` (`id`, `index`, `reason`: the row's id when it has a string
+  one, its place in the list, and what is wrong with it); with none, the call writes one line on the standard error
+  stream naming every row left out. The Blueprint nodes `UOWOpeners::OpenersFor` and `OpenersForAddress` read the
+  baked list, which leaves out no row; were one left out, they say it once per call as a warning on
+  `LogOnlyWorlds`. A caller's own mistakes (the address, the kind, the surface, the options, a `tools` that is not an
+  array) are still refused. Parity with the TypeScript SDK 4.256.0, its test vector ported.
 - **`OWTools` repinned at the tools list's `626e166`: Windrose opens on its two worlds.** Its row now opens a world
   (`?world={world}`) and an element (`&element={id}`), needs nothing, skips rooms, hidden and proposed elements, and
   lists the two worlds it carries in `open.worlds`, so `OWOpeners::OpenersFor` and the Open with nodes offer it only

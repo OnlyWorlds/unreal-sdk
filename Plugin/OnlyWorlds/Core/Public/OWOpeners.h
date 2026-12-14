@@ -39,20 +39,32 @@
 // of the whole address in its own form (the site's when it has none): a form, type, id, pairing, moment or lens
 // (bad_moment, bad_lens), a slug or anything else for the world's id (bad_world); and an address without a world
 // (no_world), the text form inside a world included;
-// reason is empty and message names the rest (the npm SDK's TypeError): a kind that is neither, an element's openers
-// asked of an address with no element, an unknown key on the address, the surface or the options, a missing or unknown
-// audience, a surface value of the wrong type, an element given for a world's menu or naming another element than the
-// address, a tools row that is not one (a needs, an element_skips or an element_types word outside the list's format,
-// an empty or repeating element_types, skips or element_types on a row with no element door, an opens_public that
-// is not true or false or is true beside a needs other than "account", or a worlds that is not null or a non-empty
-// list of distinct world ids in lower case, included). An element whose own id is held in
-// upper case, the address's lowercase id otherwise its own, is no refusal: no address can name it, so the answer is ok
-// with no rows, given only after every other check (a surface draws its mark with an empty menu).
+// reason is empty and message names the rest (the npm SDK's TypeError): a tools that is not an array (OpenersForJson),
+// a kind that is neither, an element's openers asked of an address with no element, an unknown key on the address, the
+// surface or the options, a missing or unknown audience, a surface value of the wrong type, and an element given for a
+// world's menu or naming another element than the address. An element whose own id is held in upper case, the
+// address's lowercase id otherwise its own, is no refusal: no address can name it, so the answer is ok with no rows,
+// given only after every row has been read (a surface draws its mark with an empty menu).
+//
+// A tools row that is not one is left out, and the rest of the menu answered as if it were not in the list: through
+// OpenersForJson a row that is not an object or has no string id or name, an open that is not an object, a template
+// that is not a string, a needs, opens_public, element_skips, element_types or worlds of the wrong JSON type; and
+// through either door a template that does not begin with its scheme, uses one that opens no app (javascript, data,
+// vbscript, file, blob or about, in any case) or holds {from} in any other form or more than once, a needs, an
+// element_skips or an element_types word outside the list's format, an empty or repeating element_types, skips or
+// element_types on a row with no element door, an opens_public true beside a needs other than "account", or a worlds
+// that is not a non-empty list of distinct world ids in lower case; on any row, listed or not. Each row left out is
+// handed to on_skip (OWOpenersOptions::on_skip, or OpenersForJson's last argument) as an OWOpenerSkip, once per row, in
+// the list's order, before the call returns. With no on_skip, the call writes one line to the standard error stream
+// (stderr: the core has no log of its own), naming every row left out (its id, or #index) and why; the plugin's
+// Blueprint nodes pass their own, which writes that line to LogOnlyWorlds as a warning. The site's own row is the
+// function's, never read from the list.
 
 #include "OWAddress.h"
 #include "OWApi.h"
 #include "OWJson.h"
 
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -105,11 +117,23 @@ struct OWOpenerSurface {
     bool online = true;               // false when the device has no connection: every web row says "Needs a connection"
 };
 
+// A tools row OpenersFor left out because it cannot be read, as on_skip is handed it.
+struct OWOpenerSkip {
+    std::optional<std::string> id;  // the row's id, when it has a string one; else absent
+    size_t index = 0;               // the row's place in the tools list, from 0
+    std::string reason;             // what is wrong with it ("tool skiff: open.world is a javascript: link, which opens no app")
+};
+
+// Called once for each tools row left out, in the list's order, before OpenersFor returns.
+using OWOpenerSkipHandler = std::function<void(const OWOpenerSkip&)>;
+
 // What OpenersFor takes beside the surface: the element the menu is for, as the surface was served it (the API's body,
 // the mark flat on it); a row whose door skips a mark it carries is not there. Null: every row, as before. Only for an
-// element's menu, and only the element the address names. Read during the call, never kept.
+// element's menu, and only the element the address names. Read during the call, never kept. on_skip hears each tools
+// row left out; empty: one line on stderr per call that leaves a row out.
 struct OWOpenersOptions {
     const OWJsonValue* element = nullptr;
+    OWOpenerSkipHandler on_skip = nullptr;
 };
 
 // One row of the menu.
@@ -159,7 +183,7 @@ OW_API std::vector<std::string> MarksOf(const OWJsonValue& element);
 // end, in a fragment's own query too): it is filled with surface.tool percent-encoded (every UTF-8 byte but A-Z a-z
 // 0-9 - . _ ~), the surface's own row included; when surface.tool is absent or empty the parameter goes with the
 // separator before it (X?from={from}&a=1 is X?a=1, X?from={from}#top is X#top). Then {world}, {type} and {id} are
-// filled. A template holding {from} in any other form, or more than once, is a row that is not one (message).
+// filled. A template holding {from} in any other form, or more than once, is a row that is not one (left out).
 OW_API OWOpenersResult OpenersFor(const std::vector<OWTool>& tools, std::string_view kind, const OWAddressParts& address,
                            const OWOpenerSurface& surface, const OWOpenersOptions& options = {});
 
@@ -171,9 +195,11 @@ OW_API OWOpenersResult OpenersFor(const std::vector<OWTool>& tools, std::string_
 // array of rows (straight from tools.json: keys it does not read are ignored), the address an object of the address's
 // keys (OWAddress::WriteJson's), the surface an object with snake_case keys (tool, audience, signed_in, browser,
 // phone, online), the options an object ({element}: the element as served, or null) or nullptr for none. Checks in the
-// npm SDK's order.
+// npm SDK's order. on_skip hears each tools row left out, a row the JSON cannot be read as included, at its place in
+// the array; empty: one line on stderr.
 OW_API OWOpenersResult OpenersForJson(const OWJsonValue& tools, std::string_view kind, const OWJsonValue& address,
-                               const OWJsonValue& surface, const OWJsonValue* options = nullptr);
+                               const OWJsonValue& surface, const OWJsonValue* options = nullptr,
+                               const OWOpenerSkipHandler& on_skip = nullptr);
 
 }  // namespace OWOpeners
 

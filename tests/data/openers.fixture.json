@@ -1,6 +1,6 @@
 {
  "what": "The rows of the Open with menu: openersFor (npm SDK) and openers_for (Python package) on the same cases. Every expected row is written by hand. The same bytes in both packages; each test holds this file's sha256.",
- "keys": "tools names a list in lists; kind is world or element; address is what parseOwLink reads or elementAddress takes; surface is the options object with snake_case keys (signed_in), which the npm test spells signedIn. expect is the rows in order, each {id, name, href, state}; refuse is the refusal: error address with the address error's reason, or error type (a TypeError) whose message names names (spelt signedIn in the npm test), with its kind: unknown_key, a key the object does not take, refused by name; bad_value, a key it takes whose value it refuses, a missing value included. Each package tells the two apart by its own message, so a reader that refuses a known key as unknown fails the case. options, when present, is the fifth argument as written ({element}: the element as served, the mark flat on it); a row whose open.element_skips names a mark the element carries is not there. A row whose open.element_types is a list that does not hold the address's type word is not there on an element's menu, and a world's menu reads no element types. A row whose open.opens_public is true opens a public world for someone not signed in although its needs is account for a private one: on a world's public page it is a live row with no word; anywhere else it reads as its needs says. Absent or false is the same; true is refused beside any needs but account, and a value that is not true or false is refused. A template may hold {from} as a query parameter's whole value, once (?NAME={from} or &NAME={from}, then &, # or the end, in a fragment's own query too): it is filled with surface.tool percent-encoded (every byte but A-Z a-z 0-9 - . _ ~ as %XX), or, when the surface names no tool (null, absent or empty), the parameter goes with the separator before it, a & it leaves first or a ? it leaves dangling mended. A {from} in any other form, or twice, is refused as a row that is not one.",
+ "keys": "tools names a list in lists; kind is world or element; address is what parseOwLink reads or elementAddress takes; surface is the options object with snake_case keys (signed_in), which the npm test spells signedIn. expect is the rows in order, each {id, name, href, state}; refuse is the refusal: error address with the address error's reason, or error type (a TypeError) whose message names names (spelt signedIn in the npm test), with its kind: unknown_key, a key the object does not take, refused by name; bad_value, a key it takes whose value it refuses, a missing value included. Each package tells the two apart by its own message, so a reader that refuses a known key as unknown fails the case. options, when present, is the fifth argument as written ({element}: the element as served, the mark flat on it); a row whose open.element_skips names a mark the element carries is not there. A row whose open.element_types is a list that does not hold the address's type word is not there on an element's menu, and a world's menu reads no element types. A row whose open.opens_public is true opens a public world for someone not signed in although its needs is account for a private one: on a world's public page it is a live row with no word; anywhere else it reads as its needs says. Absent or false is the same; true beside any needs but account, or a value that is not true or false, makes a row that is not one. A template may hold {from} as a query parameter's whole value, once (?NAME={from} or &NAME={from}, then &, # or the end, in a fragment's own query too): it is filled with surface.tool percent-encoded (every byte but A-Z a-z 0-9 - . _ ~ as %XX), or, when the surface names no tool (null, absent or empty), the parameter goes with the separator before it, a & it leaves first or a ? it leaves dangling mended. A {from} in any other form, or twice, makes a row that is not one. A tools row that is not one (not an object, no string id or name, an open that is not an object, a template that refuses, a value outside the list's format) is left out and the rest of the menu answered, never a refusal: skips lists the rows left out, in the list's order, each {id, index, names}: the row's id when it is a string, else null; its place in the list from 0; and a text the reason handed to the caller must contain. A case with no skips leaves out no row. A tools that is not a list is still refused. An unknown key inside open is passed over and leaves nothing out.",
  "lists": {
   "three": [
    {
@@ -907,7 +907,302 @@
      "needs": null
     }
    }
-  ]
+  ],
+  "not-rows": [
+   null,
+   "heron",
+   [
+    "heron"
+   ],
+   {
+    "name": "Nameless",
+    "url": "https://nameless.example",
+    "client": null,
+    "rung": "listed",
+    "open": null
+   },
+   {
+    "id": 7,
+    "name": "Seven",
+    "url": "https://seven.example",
+    "client": null,
+    "rung": "listed",
+    "open": null
+   },
+   {
+    "id": "quill",
+    "name": 5,
+    "url": "https://quill.example",
+    "client": null,
+    "rung": "listed",
+    "open": null
+   },
+   {
+    "id": "heron",
+    "name": "Heron",
+    "url": "https://heron.example",
+    "client": "heron",
+    "rung": "listed",
+    "open": {
+     "world": "https://heron.example/w/{world}",
+     "element": "https://heron.example/w/{world}/{type}/{id}",
+     "needs": null,
+     "x_later": {
+      "any": "value"
+     }
+    }
+   }
+  ],
+  "one-of-each": [
+   {
+    "id": "heron",
+    "name": "Heron",
+    "url": "https://heron.example",
+    "client": "heron",
+    "rung": "listed",
+    "open": {
+     "world": "https://heron.example/w/{world}",
+     "element": "https://heron.example/w/{world}/{type}/{id}",
+     "needs": null,
+     "x_later": {
+      "any": "value"
+     }
+    }
+   },
+   42,
+   {
+    "name": "Anon",
+    "url": "https://anon.example",
+    "client": null,
+    "rung": "listed",
+    "open": {
+     "world": "https://anon.example/{world}",
+     "element": null,
+     "needs": null
+    }
+   },
+   {
+    "id": "pane",
+    "name": "Pane",
+    "url": "https://pane.example",
+    "client": "pane",
+    "rung": "listed",
+    "open": "https://pane.example/{world}"
+   },
+   {
+    "id": "flint",
+    "name": "Flint",
+    "url": "https://flint.example",
+    "client": "flint",
+    "rung": "listed",
+    "open": {
+     "world": 5,
+     "element": null,
+     "needs": null
+    }
+   },
+   {
+    "id": "skiff",
+    "name": "Skiff",
+    "url": "https://skiff.example",
+    "client": "skiff",
+    "rung": "listed",
+    "open": {
+     "world": "javascript:alert(1)//{world}",
+     "element": null,
+     "needs": null
+    }
+   },
+   {
+    "id": "gap",
+    "name": "Gap",
+    "url": "https://gap.example",
+    "client": "gap",
+    "rung": "listed",
+    "open": {
+     "world": " https://gap.example/{world}",
+     "element": null,
+     "needs": null
+    }
+   },
+   {
+    "id": "ray",
+    "name": "Ray",
+    "url": "https://ray.example",
+    "client": "ray",
+    "rung": "listed",
+    "open": {
+     "world": "https://ray.example/{world}/{from}",
+     "element": null,
+     "needs": null
+    }
+   },
+   {
+    "id": "ferry",
+    "name": "Ferry",
+    "url": "https://ferry.example",
+    "client": "ferry",
+    "rung": "listed",
+    "open": {
+     "world": "https://ferry.example/{world}",
+     "element": null,
+     "needs": "network"
+    }
+   },
+   {
+    "id": "thorn",
+    "name": "Thorn",
+    "url": "https://thorn.example",
+    "client": "thorn",
+    "rung": "listed",
+    "open": {
+     "world": null,
+     "element": "https://thorn.example/{world}/{id}",
+     "needs": null,
+     "element_skips": [
+      "private"
+     ]
+    }
+   },
+   {
+    "id": "lichen",
+    "name": "Lichen",
+    "url": "https://lichen.example",
+    "client": "lichen",
+    "rung": "listed",
+    "open": {
+     "world": "https://lichen.example/{world}",
+     "element": null,
+     "needs": null,
+     "element_skips": [
+      "hidden"
+     ]
+    }
+   },
+   {
+    "id": "lark",
+    "name": "Lark",
+    "url": "https://lark.example",
+    "client": "lark",
+    "rung": "listed",
+    "open": {
+     "world": null,
+     "element": "https://lark.example/{world}/{id}",
+     "needs": null,
+     "element_types": [
+      "captain"
+     ]
+    }
+   },
+   {
+    "id": "owl",
+    "name": "Owl",
+    "url": "https://owl.example",
+    "client": "owl",
+    "rung": "listed",
+    "open": {
+     "world": "https://owl.example/{world}",
+     "element": null,
+     "needs": null,
+     "element_types": [
+      "character"
+     ]
+    }
+   },
+   {
+    "id": "tern",
+    "name": "Tern",
+    "url": "https://tern.example",
+    "client": "tern",
+    "rung": "listed",
+    "open": {
+     "world": "https://tern.example/{world}",
+     "element": null,
+     "needs": "account",
+     "opens_public": "yes"
+    }
+   },
+   {
+    "id": "gull",
+    "name": "Gull",
+    "url": "https://gull.example",
+    "client": "gull",
+    "rung": "listed",
+    "open": {
+     "world": "https://gull.example/{world}",
+     "element": null,
+     "needs": null,
+     "opens_public": true
+    }
+   },
+   {
+    "id": "kite",
+    "name": "Kite",
+    "url": "https://kite.example",
+    "client": "kite",
+    "rung": "listed",
+    "open": {
+     "world": "https://kite.example/{world}",
+     "element": null,
+     "needs": null,
+     "worlds": []
+    }
+   },
+   {
+    "id": "wren",
+    "name": "Wren",
+    "url": "https://wren.example",
+    "client": null,
+    "rung": "listed",
+    "open": {
+     "world": "wren://open?world={world}",
+     "element": null,
+     "needs": null
+    }
+   }
+  ],
+  "all-bad": [
+   null,
+   {
+    "id": "skiff",
+    "name": "Skiff",
+    "url": "https://skiff.example",
+    "client": "skiff",
+    "rung": "listed",
+    "open": {
+     "world": "javascript:alert(1)//{world}",
+     "element": null,
+     "needs": null
+    }
+   },
+   {
+    "id": "ferry",
+    "name": "Ferry",
+    "url": "https://ferry.example",
+    "client": "ferry",
+    "rung": "listed",
+    "open": {
+     "world": "https://ferry.example/{world}",
+     "element": null,
+     "needs": "network"
+    }
+   }
+  ],
+  "not-a-list": {
+   "id": "heron",
+   "name": "Heron",
+   "url": "https://heron.example",
+   "client": "heron",
+   "rung": "listed",
+   "open": {
+    "world": "https://heron.example/w/{world}",
+    "element": "https://heron.example/w/{world}/{type}/{id}",
+    "needs": null,
+    "x_later": {
+     "any": "value"
+    }
+   }
+  }
  },
  "cases": [
   {
@@ -2901,14 +3196,24 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "needs",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "ferry",
+     "index": 0,
+     "names": "open.needs is"
+    }
+   ]
   },
   {
-   "name": "a-script-link-is-refused",
+   "name": "a-script-link-is-skipped",
    "why": "a template whose scheme opens no app (javascript:, data:, vbscript:, file:, blob:, about:) is refused, never drawn as a row a press would run",
    "tools": "script-link",
    "kind": "world",
@@ -2920,14 +3225,24 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "opens no app",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "skiff",
+     "index": 0,
+     "names": "opens no app"
+    }
+   ]
   },
   {
-   "name": "a-script-link-in-any-case-is-refused",
+   "name": "a-script-link-in-any-case-is-skipped",
    "why": "a scheme is read in any case, as a browser reads it",
    "tools": "script-link-case",
    "kind": "world",
@@ -2939,14 +3254,24 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "opens no app",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "skiff",
+     "index": 0,
+     "names": "opens no app"
+    }
+   ]
   },
   {
-   "name": "a-data-link-is-refused",
+   "name": "a-data-link-is-skipped",
    "why": "the element template is held to the same rule as the world's, on a world menu too",
    "tools": "data-link",
    "kind": "world",
@@ -2958,14 +3283,24 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "opens no app",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "skiff",
+     "index": 0,
+     "names": "opens no app"
+    }
+   ]
   },
   {
-   "name": "a-vbscript-link-is-refused",
+   "name": "a-vbscript-link-is-skipped",
    "why": "each scheme that opens no app has its own case, so a reader that forgets one fails here: vbscript: on the world door",
    "tools": "vbscript-link",
    "kind": "world",
@@ -2977,14 +3312,24 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "opens no app",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "skiff",
+     "index": 0,
+     "names": "opens no app"
+    }
+   ]
   },
   {
-   "name": "a-file-link-is-refused",
+   "name": "a-file-link-is-skipped",
    "why": "each scheme that opens no app has its own case, so a reader that forgets one fails here: file: on the element door",
    "tools": "file-link",
    "kind": "world",
@@ -2996,14 +3341,24 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "opens no app",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "skiff",
+     "index": 0,
+     "names": "opens no app"
+    }
+   ]
   },
   {
-   "name": "a-blob-link-is-refused",
+   "name": "a-blob-link-is-skipped",
    "why": "each scheme that opens no app has its own case, so a reader that forgets one fails here: blob: on the world door",
    "tools": "blob-link",
    "kind": "world",
@@ -3015,14 +3370,24 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "opens no app",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "skiff",
+     "index": 0,
+     "names": "opens no app"
+    }
+   ]
   },
   {
-   "name": "a-about-link-is-refused",
+   "name": "a-about-link-is-skipped",
    "why": "each scheme that opens no app has its own case, so a reader that forgets one fails here: about: on the element door",
    "tools": "about-link",
    "kind": "world",
@@ -3034,11 +3399,21 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "opens no app",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "skiff",
+     "index": 0,
+     "names": "opens no app"
+    }
+   ]
   },
   {
    "name": "a-template-begins-with-its-scheme",
@@ -3053,11 +3428,21 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "begins with its scheme",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "skiff",
+     "index": 0,
+     "names": "begins with its scheme"
+    }
+   ]
   },
   {
    "name": "skips-without-the-element",
@@ -4202,11 +4587,21 @@
      "name": "The element"
     }
    },
-   "refuse": {
-    "error": "type",
-    "names": "element_skips",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/location/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "thorn",
+     "index": 0,
+     "names": "open.element_skips is a list of"
+    }
+   ]
   },
   {
    "name": "skips-without-an-element-door",
@@ -4231,11 +4626,21 @@
      "hidden": true
     }
    },
-   "refuse": {
-    "error": "type",
-    "names": "element_skips",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/location/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "lichen",
+     "index": 0,
+     "names": "element_skips names what an element door leaves out"
+    }
+   ]
   },
   {
    "name": "types-leaves-out-another-type",
@@ -4474,11 +4879,21 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "element_types",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/character/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "lark",
+     "index": 0,
+     "names": "open.element_types is"
+    }
+   ]
   },
   {
    "name": "types-empty-list",
@@ -4495,11 +4910,21 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "element_types",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/character/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "lark",
+     "index": 0,
+     "names": "open.element_types is"
+    }
+   ]
   },
   {
    "name": "types-without-an-element-door",
@@ -4514,11 +4939,21 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "element_types",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "owl",
+     "index": 0,
+     "names": "element_types names what an element door opens"
+    }
+   ]
   },
   {
    "name": "types-repeated-word",
@@ -4535,11 +4970,21 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "element_types",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/character/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "lark",
+     "index": 0,
+     "names": "open.element_types is"
+    }
+   ]
   },
   {
    "name": "types-word-in-another-case",
@@ -4556,11 +5001,21 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "element_types",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/character/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "lark",
+     "index": 0,
+     "names": "open.element_types is"
+    }
+   ]
   },
   {
    "name": "types-word-not-a-string",
@@ -4577,11 +5032,21 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "element_types",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/character/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "lark",
+     "index": 0,
+     "names": "open.element_types is"
+    }
+   ]
   },
   {
    "name": "opens-public-on-the-public-page",
@@ -4756,11 +5221,21 @@
    "surface": {
     "audience": "public"
    },
-   "refuse": {
-    "error": "type",
-    "names": "opens_public",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "tern",
+     "index": 0,
+     "names": "open.opens_public is"
+    }
+   ]
   },
   {
    "name": "opens-public-beside-needs-nothing",
@@ -4774,11 +5249,21 @@
    "surface": {
     "audience": "public"
    },
-   "refuse": {
-    "error": "type",
-    "names": "opens_public",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "tern",
+     "index": 0,
+     "names": "only beside needs 'account'"
+    }
+   ]
   },
   {
    "name": "opens-public-beside-needs-device",
@@ -4793,11 +5278,21 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "opens_public",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "tern",
+     "index": 0,
+     "names": "only beside needs 'account'"
+    }
+   ]
   },
   {
    "name": "worlds-names-the-world",
@@ -5048,11 +5543,21 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "worlds",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "kite",
+     "index": 0,
+     "names": "open.worlds is"
+    }
+   ]
   },
   {
    "name": "worlds-repeated-id",
@@ -5067,11 +5572,21 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "worlds",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "kite",
+     "index": 0,
+     "names": "open.worlds is"
+    }
+   ]
   },
   {
    "name": "worlds-id-in-another-case",
@@ -5086,11 +5601,21 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "worlds",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "kite",
+     "index": 0,
+     "names": "open.worlds is"
+    }
+   ]
   },
   {
    "name": "worlds-not-an-id",
@@ -5105,11 +5630,21 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "worlds",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "kite",
+     "index": 0,
+     "names": "open.worlds is"
+    }
+   ]
   },
   {
    "name": "worlds-not-a-list",
@@ -5124,11 +5659,21 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "worlds",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "kite",
+     "index": 0,
+     "names": "open.worlds is"
+    }
+   ]
   },
   {
    "name": "from-filled-on-a-world",
@@ -5521,7 +6066,7 @@
    ]
   },
   {
-   "name": "from-in-the-path-is-refused",
+   "name": "from-in-the-path-is-skipped",
    "why": "{from} stands only as a query parameter's whole value",
    "tools": "from-in-path",
    "kind": "world",
@@ -5534,14 +6079,24 @@
     "signed_in": true,
     "tool": "atlas"
    },
-   "refuse": {
-    "error": "type",
-    "names": "open.world holds {from} only as a query parameter's whole value",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "skiff",
+     "index": 0,
+     "names": "open.world holds {from} only as a query parameter"
+    }
+   ]
   },
   {
-   "name": "from-twice-is-refused",
+   "name": "from-twice-is-skipped",
    "why": "{from} at most once in a template",
    "tools": "from-twice",
    "kind": "world",
@@ -5554,14 +6109,24 @@
     "signed_in": true,
     "tool": "atlas"
    },
-   "refuse": {
-    "error": "type",
-    "names": "open.world holds {from} only as a query parameter's whole value",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "skiff",
+     "index": 0,
+     "names": "open.world holds {from} only as a query parameter"
+    }
+   ]
   },
   {
-   "name": "from-as-part-of-a-value-is-refused",
+   "name": "from-as-part-of-a-value-is-skipped",
    "why": "{from} is a parameter's whole value, never part of one",
    "tools": "from-part-of-a-value",
    "kind": "world",
@@ -5574,14 +6139,24 @@
     "signed_in": true,
     "tool": "atlas"
    },
-   "refuse": {
-    "error": "type",
-    "names": "open.world holds {from} only as a query parameter's whole value",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "skiff",
+     "index": 0,
+     "names": "open.world holds {from} only as a query parameter"
+    }
+   ]
   },
   {
-   "name": "from-then-a-slash-is-refused",
+   "name": "from-then-a-slash-is-skipped",
    "why": "the parameter ends at &, # or the end of the template",
    "tools": "from-then-a-slash",
    "kind": "world",
@@ -5593,14 +6168,24 @@
     "audience": "member",
     "signed_in": true
    },
-   "refuse": {
-    "error": "type",
-    "names": "open.world holds {from} only as a query parameter's whole value",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "skiff",
+     "index": 0,
+     "names": "open.world holds {from} only as a query parameter"
+    }
+   ]
   },
   {
-   "name": "from-with-no-name-is-refused",
+   "name": "from-with-no-name-is-skipped",
    "why": "the parameter has a name of one or more characters",
    "tools": "from-no-name",
    "kind": "world",
@@ -5613,14 +6198,24 @@
     "signed_in": true,
     "tool": "atlas"
    },
-   "refuse": {
-    "error": "type",
-    "names": "open.world holds {from} only as a query parameter's whole value",
-    "kind": "bad_value"
-   }
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "skiff",
+     "index": 0,
+     "names": "open.world holds {from} only as a query parameter"
+    }
+   ]
   },
   {
-   "name": "from-in-an-element-path-is-refused",
+   "name": "from-in-an-element-path-is-skipped",
    "why": "the element template is held to the same form",
    "tools": "from-in-element-path",
    "kind": "element",
@@ -5635,9 +6230,245 @@
     "signed_in": true,
     "tool": "atlas"
    },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/character/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": "skiff",
+     "index": 0,
+     "names": "open.element holds {from} only as a query parameter"
+    }
+   ]
+  },
+  {
+   "name": "rows-that-are-not-rows-are-skipped",
+   "tools": "not-rows",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    },
+    {
+     "id": "heron",
+     "name": "Heron",
+     "href": "https://heron.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": null,
+     "index": 0,
+     "names": "with an id and a name"
+    },
+    {
+     "id": null,
+     "index": 1,
+     "names": "with an id and a name"
+    },
+    {
+     "id": null,
+     "index": 2,
+     "names": "with an id and a name"
+    },
+    {
+     "id": null,
+     "index": 3,
+     "names": "with an id and a name"
+    },
+    {
+     "id": null,
+     "index": 4,
+     "names": "with an id and a name"
+    },
+    {
+     "id": "quill",
+     "index": 5,
+     "names": "with an id and a name"
+    }
+   ]
+  },
+  {
+   "name": "one-bad-row-of-each-kind-beside-two-good-rows",
+   "tools": "one-of-each",
+   "kind": "element",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+    "type": "character",
+    "id": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/character/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    },
+    {
+     "id": "heron",
+     "name": "Heron",
+     "href": "https://heron.example/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f/character/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a",
+     "state": null
+    },
+    {
+     "id": "wren",
+     "name": "Wren",
+     "href": "wren://open?world=0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": "Opens the world"
+    }
+   ],
+   "skips": [
+    {
+     "id": null,
+     "index": 1,
+     "names": "with an id and a name"
+    },
+    {
+     "id": null,
+     "index": 2,
+     "names": "with an id and a name"
+    },
+    {
+     "id": "pane",
+     "index": 3,
+     "names": "tool pane: open is a"
+    },
+    {
+     "id": "flint",
+     "index": 4,
+     "names": "open.world is a link template"
+    },
+    {
+     "id": "skiff",
+     "index": 5,
+     "names": "opens no app"
+    },
+    {
+     "id": "gap",
+     "index": 6,
+     "names": "begins with its scheme"
+    },
+    {
+     "id": "ray",
+     "index": 7,
+     "names": "open.world holds {from} only as a query parameter"
+    },
+    {
+     "id": "ferry",
+     "index": 8,
+     "names": "open.needs is"
+    },
+    {
+     "id": "thorn",
+     "index": 9,
+     "names": "open.element_skips is a list of"
+    },
+    {
+     "id": "lichen",
+     "index": 10,
+     "names": "element_skips names what an element door leaves out"
+    },
+    {
+     "id": "lark",
+     "index": 11,
+     "names": "open.element_types is"
+    },
+    {
+     "id": "owl",
+     "index": 12,
+     "names": "element_types names what an element door opens"
+    },
+    {
+     "id": "tern",
+     "index": 13,
+     "names": "open.opens_public is"
+    },
+    {
+     "id": "gull",
+     "index": 14,
+     "names": "only beside needs 'account'"
+    },
+    {
+     "id": "kite",
+     "index": 15,
+     "names": "open.worlds is"
+    }
+   ]
+  },
+  {
+   "name": "every-row-bad-answers-the-sites-row",
+   "tools": "all-bad",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "public"
+   },
+   "expect": [
+    {
+     "id": "onlyworlds",
+     "name": "onlyworlds.com",
+     "href": "https://www.onlyworlds.com/w/0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f",
+     "state": null
+    }
+   ],
+   "skips": [
+    {
+     "id": null,
+     "index": 0,
+     "names": "with an id and a name"
+    },
+    {
+     "id": "skiff",
+     "index": 1,
+     "names": "opens no app"
+    },
+    {
+     "id": "ferry",
+     "index": 2,
+     "names": "open.needs is"
+    }
+   ]
+  },
+  {
+   "name": "tools-that-is-not-a-list-is-refused",
+   "tools": "not-a-list",
+   "kind": "world",
+   "address": {
+    "form": "human",
+    "world": "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f"
+   },
+   "surface": {
+    "audience": "member",
+    "signed_in": true
+   },
    "refuse": {
     "error": "type",
-    "names": "open.element holds {from} only as a query parameter's whole value",
+    "names": "tools is the tools list's rows",
     "kind": "bad_value"
    }
   }

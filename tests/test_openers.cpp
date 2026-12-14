@@ -1,7 +1,8 @@
 // OWOpeners on the npm SDK's and the Python package's shared fixture (tests/data/openers.fixture.json, the same bytes,
-// held by its sha256): every case through OpenersForJson, each expected row compared whole, each refusal by the address
-// refusal's reason or by the key its message names and its kind (an unknown key, worded "unknown key 'k'", or a refused
-// value). Then OWTools::All(), the baked tools list, through the typed OpenersFor.
+// held by its sha256): every case through OpenersForJson, each expected row compared whole, each row left out by its id,
+// its place and the words its reason must hold, each refusal by the address refusal's reason or by the key its message
+// names and its kind (an unknown key, worded "unknown key 'k'", or a refused value). Then OWTools::All(), the baked
+// tools list, through the typed OpenersFor.
 
 #include "ow_test.h"
 #include "sha256.h"
@@ -13,21 +14,28 @@
 #include "OWOpeners.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <set>
+
+#include <io.h>
 
 using namespace OnlyWorlds;
 using owtest::P;
 
 namespace {
 
-// The npm SDK's test/fixtures/openers.fixture.json at 140 cases (4.253.0, a63a3f7; the Python package's copy and the
+// The npm SDK's test/fixtures/openers.fixture.json at 144 cases (4.256.0, c8b22dc; the Python package's copy and the
 // Unity SDK's hold the same bytes): its id-case cases, an element held in upper case under a lowercase address (no
 // rows: no address can name it) and a lowercase element under an upper-case address (the rows); its worlds cases, a
 // row offered only on the worlds its open.worlds lists; its {from} cases, the surface's tool filled into a query
-// parameter or the parameter dropped, and {from} in any other form refused.
-const char* const FixtureSha256 = "d210a3c0f716355972a0071cfb4ff8d775a4ac4dc2cffd3e4cd1ee0c587c797f";
-const size_t CaseCount = 140;
+// parameter or the parameter dropped; and its bad-row cases, each row that is not one left out with its skip, the rest
+// of the menu answered.
+const char* const FixtureSha256 = "097c2aa3535cc283b97b6648d8fe7e0ec2b91f614999da7313c3881495cd740a";
+const size_t CaseCount = 144;
 
 const std::string World = "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f";
 const std::string Element = "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e1a";
@@ -84,11 +92,32 @@ OWJsonValue One(const char* key, OWJsonValue v) {
     return o;
 }
 
-// What the fixture says: {expect} or {refuse}.
+// What the fixture says: {expect, skips} (no skips: none) or {refuse}.
 OWJsonValue Want(const OWJsonValue& c) {
     if (const OWJsonValue* refuse = c.Find("refuse")) return One("refuse", *refuse);
     const OWJsonValue* expect = c.Find("expect");
-    return One("expect", expect ? *expect : OWJsonValue());
+    OWJsonValue want = One("expect", expect ? *expect : OWJsonValue());
+    const OWJsonValue* skips = c.Find("skips");
+    want.Set("skips", skips ? *skips : OWJsonValue::Array());
+    return want;
+}
+
+// A skip in the fixture's shape: its reason as names when it holds the case's words for that row, else as given.
+OWJsonValue SkipJson(const OWOpenerSkip& s, const OWJsonValue* want) {
+    OWJsonValue o = OWJsonValue::Object();
+    o.Set("id", s.id ? OWJsonValue::String(*s.id) : OWJsonValue::Null());
+    o.Set("index", OWJsonValue::Number(static_cast<int64_t>(s.index)));
+    if (want && want->IsArray())
+        for (const OWJsonValue& w : want->Items()) {
+            const OWJsonValue* at = w.Find("index");
+            const std::string names = Str(w, "names");
+            if (at && at->Text() == std::to_string(s.index) && s.reason.find(names) != std::string::npos) {
+                o.Set("names", OWJsonValue::String(names));
+                return o;
+            }
+        }
+    o.Set("reason", OWJsonValue::String(s.reason));
+    return o;
 }
 
 // One case's answer in the fixture's own shape.
@@ -98,9 +127,17 @@ OWJsonValue Answer(const OWJsonValue& c) {
     const OWJsonValue* address = c.Find("address");
     const OWJsonValue* surface = c.Find("surface");
     if (!tools || !address || !surface) return One("threw", OWJsonValue::String("the case names no list, address or surface"));
-    // The fixture's options, when present, are the fifth argument as written ({element}).
-    OWOpenersResult r = OWOpeners::OpenersForJson(*tools, Str(c, "kind"), *address, *surface, c.Find("options"));
-    if (r.ok) return One("expect", Rows(r.rows));
+    // The fixture's options, when present, are the fifth argument as written ({element}); every skip is collected.
+    std::vector<OWOpenerSkip> skips;
+    OWOpenersResult r = OWOpeners::OpenersForJson(*tools, Str(c, "kind"), *address, *surface, c.Find("options"),
+                                                  [&skips](const OWOpenerSkip& s) { skips.push_back(s); });
+    if (r.ok) {
+        OWJsonValue got = One("expect", Rows(r.rows));
+        OWJsonValue heard = OWJsonValue::Array();
+        for (const OWOpenerSkip& s : skips) heard.Push(SkipJson(s, c.Find("skips")));
+        got.Set("skips", std::move(heard));
+        return got;
+    }
     OWJsonValue refusal = OWJsonValue::Object();
     if (!r.reason.empty()) {
         refusal.Set("error", OWJsonValue::String("address"));
@@ -132,6 +169,29 @@ OWOpenerSurface Member(std::optional<bool> signed_in) {
     s.audience = OWOpeners::Member;
     s.signed_in = signed_in;
     return s;
+}
+
+// The one row a typed call leaves out, heard through on_skip; the menu holds the site's row alone.
+OWOpenerSkip LeftOut(owtest::T& t, const std::vector<OWTool>& tools, std::string_view kind, const OWAddressParts& at,
+                     const OWOpenerSurface& surface, const std::string& label) {
+    std::vector<OWOpenerSkip> heard;
+    OWOpenersOptions options;
+    options.on_skip = [&heard](const OWOpenerSkip& s) { heard.push_back(s); };
+    OWOpenersResult r = OWOpeners::OpenersFor(tools, kind, at, surface, options);
+    t.Ok(r.ok && r.rows.size() == 1 && r.rows[0].id == "onlyworlds", label + ": the site's row alone, no refusal: " + r.message);
+    t.Eq(heard.size(), size_t(1), label + ": one row left out");
+    return heard.size() == 1 ? heard[0] : OWOpenerSkip{};
+}
+
+// The one row a JSON call leaves out, heard through on_skip; the menu holds the site's row alone.
+OWOpenerSkip LeftOutJson(owtest::T& t, const OWJsonValue& tools, std::string_view kind, const OWJsonValue& address,
+                         const OWJsonValue& surface, const std::string& label, const OWJsonValue* options = nullptr) {
+    std::vector<OWOpenerSkip> heard;
+    OWOpenersResult r = OWOpeners::OpenersForJson(tools, kind, address, surface, options,
+                                                  [&heard](const OWOpenerSkip& s) { heard.push_back(s); });
+    t.Ok(r.ok && r.rows.size() == 1 && r.rows[0].id == "onlyworlds", label + ": the site's row alone, no refusal: " + r.message);
+    t.Eq(heard.size(), size_t(1), label + ": one row left out");
+    return heard.size() == 1 ? heard[0] : OWOpenerSkip{};
 }
 
 }  // namespace
@@ -387,12 +447,11 @@ OW_TEST(openers_offline_the_scheme_in_any_case_and_a_link_with_no_scheme) {
     t.Eq(r.rows[2].state.value_or(""), word, "Http: in mixed case is one");
     t.Ok(!r.rows[3].state, "an app's link is not one");
     t.Ok(!r.rows[4].state, "ftp: is not one");
-    // A link with no scheme (//host, or https// with no colon) is refused since 4.123.2: it begins with its scheme.
+    // A link with no scheme (//host, or https// with no colon) is a row that is not one since 4.123.2 (left out since
+    // 4.256.0): it begins with its scheme.
     for (const char* bare : {"//relative.example/{world}", "https//bare.example/{world}"}) {
-        OWOpenersResult no = OWOpeners::OpenersFor({tool("bare", bare)}, OWOpeners::World, parts, off);
-        t.Ok(!no.ok && no.reason.empty() && no.rows.empty(), std::string(bare) + ": refused, not an address's refusal");
-        t.Ok(no.message.find("tool bare: open.world begins with its scheme") != std::string::npos,
-             std::string(bare) + ": the message names the row and the key: " + no.message);
+        OWOpenerSkip no = LeftOut(t, {tool("bare", bare)}, OWOpeners::World, parts, off, bare);
+        t.Eq(no.reason, std::string("tool bare: open.world begins with its scheme"), std::string(bare) + ": the reason names the row and the key");
     }
     OWOpenerSurface own = off;
     own.tool = "upper";
@@ -483,7 +542,7 @@ OW_TEST(openers_the_baked_list_offers_subs_beside_a_character_only) {
     t.Ok(!has(menu("", OWOpeners::World)), "a world's does not");
 }
 
-OW_TEST(openers_a_skip_outside_the_words_is_refused_a_row_built_in_code_too) {
+OW_TEST(openers_a_skip_outside_the_words_is_left_out_a_row_built_in_code_too) {
     OWTool thorn;
     thorn.id = "thorn";
     thorn.name = "Thorn";
@@ -493,16 +552,16 @@ OW_TEST(openers_a_skip_outside_the_words_is_refused_a_row_built_in_code_too) {
     OWAddressParts world;
     world.form = OWAddress::Human;
     world.world = World;
-    OWOpenersResult r = OWOpeners::OpenersFor({thorn}, OWOpeners::World, world, Member(std::nullopt));
-    t.Ok(!r.ok && r.reason.empty() && r.message.find("tool thorn: open.element_skips") != std::string::npos, "refused: " + r.message);
+    OWOpenerSkip r = LeftOut(t, {thorn}, OWOpeners::World, world, Member(std::nullopt), "built in code");
+    t.Ok(r.reason.find("tool thorn: open.element_skips") != std::string::npos, "left out: " + r.reason);
     OWJsonParseResult address = OWJson::Parse("{\"form\": \"human\", \"world\": \"" + World + "\"}");
     OWJsonParseResult surface = OWJson::Parse("{\"audience\": \"member\"}");
     for (const char* skips : {"\"hidden\"", "[7]", "{}"}) {
         OWJsonParseResult tools = OWJson::Parse(std::string("[{\"id\": \"thorn\", \"name\": \"Thorn\", \"rung\": \"listed\", \"open\": "
                                                             "{\"world\": \"https://thorn.example/{world}\", \"element\": null, \"needs\": null, "
                                                             "\"element_skips\": ") + skips + "}}]");
-        OWOpenersResult j = OWOpeners::OpenersForJson(tools.value, OWOpeners::World, address.value, surface.value);
-        t.Ok(!j.ok && j.message.find("tool thorn: open.element_skips") != std::string::npos, std::string(skips) + ": refused: " + j.message);
+        OWOpenerSkip j = LeftOutJson(t, tools.value, OWOpeners::World, address.value, surface.value, skips);
+        t.Ok(j.reason.find("tool thorn: open.element_skips") != std::string::npos, std::string(skips) + ": left out: " + j.reason);
     }
     OWJsonParseResult bad = OWJson::Parse("[1]");
     OWOpenersResult o = OWOpeners::OpenersForJson(OWJsonValue::Array(), OWOpeners::World, address.value, surface.value, &bad.value);
@@ -638,27 +697,25 @@ const std::string NotOffered = "(not offered)";
 
 }  // namespace
 
-// A row built in code is refused as the JSON form refuses it: a repeat (which no fixture case holds; the npm SDK and
-// the Python package refuse it by name), a word outside the 22, an uppercase one, an empty list, and types on a row
+// A row built in code is left out as the JSON form leaves it out: a repeat (which no fixture case holds; the npm SDK and
+// the Python package leave it out by name), a word outside the 22, an uppercase one, an empty list, and types on a row
 // with only a world door.
-OW_TEST(openers_element_types_that_are_not_a_list_of_distinct_type_words_are_refused_a_row_built_in_code_too) {
+OW_TEST(openers_element_types_that_are_not_a_list_of_distinct_type_words_are_left_out_a_row_built_in_code_too) {
     const std::string types = "tool kite: open.element_types is null or a non-empty list of distinct type words (";
     const std::vector<std::vector<std::string>> bad{
         {"character", "character"}, {"dragon"}, {"Character"}, {}, {"location", "character", "location"}};
     for (const std::vector<std::string>& words : bad) {
-        OWOpenersResult r = OWOpeners::OpenersFor({Kite(words)}, OWOpeners::Element, ElementOf("character"), Member(true));
-        t.Ok(!r.ok && r.reason.empty() && r.rows.empty() && r.message.find(types) != std::string::npos,
-             std::to_string(words.size()) + " words: refused: " + r.message);
+        OWOpenerSkip r = LeftOut(t, {Kite(words)}, OWOpeners::Element, ElementOf("character"), Member(true),
+                                 std::to_string(words.size()) + " words");
+        t.Ok(r.reason.find(types) != std::string::npos, std::to_string(words.size()) + " words: left out: " + r.reason);
     }
     OWAddressParts world;
     world.form = OWAddress::Human;
     world.world = World;
-    OWOpenersResult door =
-        OWOpeners::OpenersFor({Kite(std::vector<std::string>{"character"}, false)}, OWOpeners::World, world, Member(true));
-    t.Ok(!door.ok &&
-             door.message.find("tool kite: open.element_types names what an element door opens, and the row has none") !=
-                 std::string::npos,
-         "types on a row with no element door, refused on a world's menu too: " + door.message);
+    OWOpenerSkip door = LeftOut(t, {Kite(std::vector<std::string>{"character"}, false)}, OWOpeners::World, world,
+                                Member(true), "types with no element door");
+    t.Eq(door.reason, std::string("tool kite: open.element_types names what an element door opens, and the row has none"),
+         "types on a row with no element door, left out on a world's menu too");
     const std::string head = "[{\"id\": \"kite\", \"name\": \"Kite\", \"rung\": \"listed\", \"open\": "
                              "{\"world\": \"https://kite.example/{world}\", \"element\": \"https://kite.example/{world}/{id}\", "
                              "\"needs\": null";
@@ -666,9 +723,9 @@ OW_TEST(openers_element_types_that_are_not_a_list_of_distinct_type_words_are_ref
     OWJsonParseResult surface = OWJson::Parse("{\"audience\": \"member\"}");
     for (const char* v : {"\"character\"", "[7]", "{}", "[\"character\", \"character\"]", "true", "[]"}) {
         OWJsonParseResult tools = OWJson::Parse(head + ", \"element_types\": " + v + "}}]");
-        OWOpenersResult j = OWOpeners::OpenersForJson(tools.value, OWOpeners::World, address.value, surface.value);
-        t.Ok(tools.ok && !j.ok && j.reason.empty() && j.message.find(types) != std::string::npos,
-             std::string(v) + ": refused: " + j.message);
+        t.Ok(tools.ok, std::string(v) + ": the list parses");
+        OWOpenerSkip j = LeftOutJson(t, tools.value, OWOpeners::World, address.value, surface.value, v);
+        t.Ok(j.reason.find(types) != std::string::npos, std::string(v) + ": left out: " + j.reason);
     }
     // Null, or no key at all (a list older than the key), is every type.
     OWJsonParseResult zone =
@@ -935,8 +992,9 @@ OW_TEST(openers_the_elements_own_id_is_read_as_written_the_addresss_in_either_ca
 }
 
 // The order of the held-upper answer: an id that differs by more than case is still the caller's mistake, and the empty
-// answer comes after every other check, so a tools row that is not one is refused for a held-upper element too, through
-// either door (the typed one and the JSON one). Kills an early return of no rows at the element's check.
+// answer comes after every row has been read, so a tools row that is not one is left out and heard for a held-upper
+// element too, through either door (the typed one and the JSON one). Kills an early return of no rows at the element's
+// check.
 OW_TEST(openers_a_held_upper_element_answers_no_rows_only_after_every_other_check) {
     auto upper = [](std::string s) {
         for (char& c : s)
@@ -957,17 +1015,20 @@ OW_TEST(openers_a_held_upper_element_answers_no_rows_only_after_every_other_chec
     past.element = &other_element;
     OWOpenersResult p = OWOpeners::OpenersFor(OWTools::All(), OWOpeners::Element, ElementOf("character"), Member(true), past);
     t.Ok(!p.ok && p.message.find("its id differs") != std::string::npos, "an id that differs past case: refused (" + p.message + ")");
-    // A tools row that is not one: refused before the empty answer.
+    // A tools row that is not one: heard before the empty answer.
     OWTool bad;
     bad.id = "kite";
     bad.name = "Kite";
     bad.url = "https://kite.example";
     bad.rung = "listed";
     bad.open = OWToolOpen{std::string("https://kite.example/{world}"), std::nullopt, std::string("nope")};
+    std::vector<OWOpenerSkip> heard;
+    options.on_skip = [&heard](const OWOpenerSkip& s) { heard.push_back(s); };
     OWOpenersResult r = OWOpeners::OpenersFor({bad}, OWOpeners::Element, ElementOf("character"), Member(true), options);
-    t.Ok(!r.ok && r.message.find("open.needs") != std::string::npos,
-         "a bad tools row, a held-upper element: refused for the row (got " + std::to_string(r.rows.size()) + " rows, '" +
-             r.message + "')");
+    t.Ok(r.ok && r.rows.empty(), "a bad tools row, a held-upper element: no rows, no refusal ('" + r.message + "')");
+    t.Ok(heard.size() == 1 && heard[0].id == std::optional<std::string>("kite") && heard[0].index == 0 &&
+             heard[0].reason.find("open.needs") != std::string::npos,
+         "a bad tools row, a held-upper element: the row heard");
     // The JSON door: the same two answers.
     OWJsonParseResult address = OWJson::Parse("{\"form\": \"human\", \"world\": \"" + World +
                                               "\", \"type\": \"character\", \"id\": \"" + Element + "\"}");
@@ -982,15 +1043,18 @@ OW_TEST(openers_a_held_upper_element_answers_no_rows_only_after_every_other_chec
     OWJsonParseResult nope = OWJson::Parse(
         "[{\"id\": \"kite\", \"name\": \"Kite\", \"rung\": \"listed\", \"open\": {\"world\": \"https://kite.example/{world}\", "
         "\"needs\": \"nope\"}}]");
-    OWOpenersResult jn = OWOpeners::OpenersForJson(nope.value, OWOpeners::Element, address.value, surface.value, &opts);
-    t.Ok(!jn.ok && jn.message.find("open.needs") != std::string::npos,
-         "the JSON door, a bad tools row, a held-upper element: refused for the row ('" + jn.message + "')");
+    std::vector<OWOpenerSkip> jheard;
+    OWOpenersResult jn = OWOpeners::OpenersForJson(nope.value, OWOpeners::Element, address.value, surface.value, &opts,
+                                                   [&jheard](const OWOpenerSkip& s) { jheard.push_back(s); });
+    t.Ok(jn.ok && jn.rows.empty(), "the JSON door, a bad tools row, a held-upper element: no rows, no refusal ('" + jn.message + "')");
+    t.Ok(jheard.size() == 1 && jheard[0].index == 0 && jheard[0].reason.find("open.needs") != std::string::npos,
+         "the JSON door, a bad tools row, a held-upper element: the row heard");
 }
 
 // The same order with a good tools row first and a bad one behind it: the good row gives a row, then the bad one is
-// still refused for a held-upper element, through either door. Kills an answer of no rows given between one tools row
-// and the next (a single bad row is refused before any row is made, so it cannot).
-OW_TEST(openers_a_held_upper_element_is_refused_for_a_bad_tools_row_behind_a_good_one) {
+// still heard, at its place, for a held-upper element, through either door. Kills an answer of no rows given between
+// one tools row and the next (a single bad row is heard before any row is made, so it cannot).
+OW_TEST(openers_a_held_upper_element_hears_a_bad_tools_row_behind_a_good_one) {
     std::string upper = Element;
     for (char& c : upper)
         if (c >= 'a' && c <= 'z') c = char(c - 'a' + 'A');
@@ -1007,11 +1071,14 @@ OW_TEST(openers_a_held_upper_element_is_refused_for_a_bad_tools_row_behind_a_goo
     OWOpenersResult good_alone =
         OWOpeners::OpenersFor({Kite(std::nullopt)}, OWOpeners::Element, ElementOf("character"), Member(true), options);
     t.Ok(good_alone.ok && good_alone.rows.empty(), "the good row alone, a held-upper element: no rows ('" + good_alone.message + "')");
+    std::vector<OWOpenerSkip> heard;
+    options.on_skip = [&heard](const OWOpenerSkip& s) { heard.push_back(s); };
     OWOpenersResult r =
         OWOpeners::OpenersFor({Kite(std::nullopt), bad}, OWOpeners::Element, ElementOf("character"), Member(true), options);
-    t.Ok(!r.ok && r.message.find("open.needs") != std::string::npos,
-         "a good row, then a bad one, a held-upper element: refused for the bad row (got " + std::to_string(r.rows.size()) +
-             " rows, '" + r.message + "')");
+    t.Ok(r.ok && r.rows.empty(), "a good row, then a bad one, a held-upper element: no rows ('" + r.message + "')");
+    t.Ok(heard.size() == 1 && heard[0].id == std::optional<std::string>("bad") && heard[0].index == 1 &&
+             heard[0].reason.find("open.needs") != std::string::npos,
+         "a good row, then a bad one, a held-upper element: the bad row heard at its place");
     OWJsonParseResult address = OWJson::Parse("{\"form\": \"human\", \"world\": \"" + World +
                                               "\", \"type\": \"character\", \"id\": \"" + Element + "\"}");
     OWJsonParseResult surface = OWJson::Parse("{\"audience\": \"member\", \"signed_in\": true}");
@@ -1022,17 +1089,21 @@ OW_TEST(openers_a_held_upper_element_is_refused_for_a_bad_tools_row_behind_a_goo
         "\"element\": \"https://kite.example/{world}/{id}\", \"needs\": null}}, "
         "{\"id\": \"bad\", \"name\": \"Bad\", \"rung\": \"listed\", \"open\": {\"world\": \"https://bad.example/{world}\", "
         "\"needs\": \"nope\"}}]");
-    OWOpenersResult j = OWOpeners::OpenersForJson(tools.value, OWOpeners::Element, address.value, surface.value, &opts);
-    t.Ok(!j.ok && j.message.find("open.needs") != std::string::npos,
-         "the JSON door, a good row then a bad one, a held-upper element: refused for the bad row ('" + j.message + "')");
+    std::vector<OWOpenerSkip> jheard;
+    OWOpenersResult j = OWOpeners::OpenersForJson(tools.value, OWOpeners::Element, address.value, surface.value, &opts,
+                                                  [&jheard](const OWOpenerSkip& s) { jheard.push_back(s); });
+    t.Ok(j.ok && j.rows.empty(), "the JSON door, a good row then a bad one, a held-upper element: no rows ('" + j.message + "')");
+    t.Ok(jheard.size() == 1 && jheard[0].id == std::optional<std::string>("bad") && jheard[0].index == 1 &&
+             jheard[0].reason.find("open.needs") != std::string::npos,
+         "the JSON door, a good row then a bad one, a held-upper element: the bad row heard at its place");
 }
 
 // -- worlds beside the fixture ------------------------------------------------------------------------------------------
 
 // A row built in code with worlds gives the rows the JSON door gives for the same row, on a listed world and on
-// another; an id that is not one is refused through either door, a world id with a final newline included (a pattern
+// another; an id that is not one is left out through either door, a world id with a final newline included (a pattern
 // whose end matches before a final newline would let it through), and an upper-case id the address would match.
-OW_TEST(openers_worlds_a_row_built_in_code_gives_the_json_doors_rows_and_an_id_with_a_final_newline_is_refused) {
+OW_TEST(openers_worlds_a_row_built_in_code_gives_the_json_doors_rows_and_an_id_with_a_final_newline_is_left_out) {
     const std::string other = "0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e3c";
     auto kite = [](std::optional<std::vector<std::string>> worlds) {
         OWTool x = Kite(std::nullopt);
@@ -1045,14 +1116,14 @@ OW_TEST(openers_worlds_a_row_built_in_code_gives_the_json_doors_rows_and_an_id_w
         p.world = w;
         return p;
     };
-    auto json = [&](const std::string& worlds, const std::string& w) {
+    auto json = [&](const std::string& worlds, const std::string& w, const OWOpenerSkipHandler& on_skip = nullptr) {
         OWJsonParseResult tools = OWJson::Parse(
             "[{\"id\": \"kite\", \"name\": \"Kite\", \"url\": \"https://kite.example\", \"client\": \"kite\", \"rung\": "
             "\"listed\", \"open\": {\"world\": \"https://kite.example/{world}\", \"element\": "
             "\"https://kite.example/{world}/{id}\", \"needs\": null, \"worlds\": " + worlds + "}}]");
         OWJsonParseResult address = OWJson::Parse("{\"form\": \"human\", \"world\": \"" + w + "\"}");
         OWJsonParseResult surface = OWJson::Parse("{\"audience\": \"member\", \"signed_in\": true}");
-        return OWOpeners::OpenersForJson(tools.value, OWOpeners::World, address.value, surface.value);
+        return OWOpeners::OpenersForJson(tools.value, OWOpeners::World, address.value, surface.value, nullptr, on_skip);
     };
     const std::vector<std::string> listed{World};
     for (const std::string& w : {World, other}) {
@@ -1068,14 +1139,135 @@ OW_TEST(openers_worlds_a_row_built_in_code_gives_the_json_doors_rows_and_an_id_w
     for (char& c : upper)
         if (c >= 'a' && c <= 'f') c = char(c - 'a' + 'A');
     for (const std::string& bad : {World + "\n", upper, World + " ", std::string(World, 0, 35)}) {
-        OWOpenersResult typed = OWOpeners::OpenersFor({kite(std::vector<std::string>{bad})}, OWOpeners::World, at(World),
-                                                      Member(true));
-        t.Ok(!typed.ok && typed.reason.empty() && typed.message.find("tool kite: open.worlds") != std::string::npos,
-             OWJson::Quote(bad) + ", built in code: refused (" + typed.message + ")");
-        OWOpenersResult j = json("[" + OWJson::Quote(bad) + "]", World);
-        t.Ok(!j.ok && j.reason.empty() && j.message.find("tool kite: open.worlds") != std::string::npos,
-             OWJson::Quote(bad) + ", through JSON: refused (" + j.message + ")");
+        OWOpenerSkip typed = LeftOut(t, {kite(std::vector<std::string>{bad})}, OWOpeners::World, at(World), Member(true),
+                                     OWJson::Quote(bad) + ", built in code");
+        t.Ok(typed.reason.find("tool kite: open.worlds") != std::string::npos,
+             OWJson::Quote(bad) + ", built in code: left out (" + typed.reason + ")");
+        std::vector<OWOpenerSkip> heard;
+        OWOpenersResult j = json("[" + OWJson::Quote(bad) + "]", World, [&heard](const OWOpenerSkip& s) { heard.push_back(s); });
+        t.Ok(j.ok && Ids(j) == std::vector<std::string>{"onlyworlds"} && heard.size() == 1 &&
+                 heard[0].reason.find("tool kite: open.worlds") != std::string::npos,
+             OWJson::Quote(bad) + ", through JSON: left out (" + j.message + ")");
     }
-    OWOpenersResult empty = OWOpeners::OpenersFor({kite(std::vector<std::string>{})}, OWOpeners::World, at(World), Member(true));
-    t.Ok(!empty.ok && empty.message.find("tool kite: open.worlds") != std::string::npos, "an empty list: refused");
+    OWOpenerSkip empty = LeftOut(t, {kite(std::vector<std::string>{})}, OWOpeners::World, at(World), Member(true), "an empty list");
+    t.Ok(empty.reason.find("tool kite: open.worlds") != std::string::npos, "an empty list: left out");
+}
+
+// -- a row left out, beside the fixture ---------------------------------------------------------------------------------
+
+namespace {
+
+// What the standard error stream receives while f runs: the core's line when no on_skip is given.
+template <typename F>
+std::string Stderr(F f) {
+    const std::string path = P().tmp + "/openers-stderr.txt";
+    std::filesystem::create_directories(P().tmp);
+    std::fflush(stderr);
+    const int saved = _dup(_fileno(stderr));
+    FILE* file = nullptr;
+    if (fopen_s(&file, path.c_str(), "wb") != 0) file = nullptr;
+    if (!file || saved < 0) return "(stderr could not be captured)";
+    _dup2(_fileno(file), _fileno(stderr));
+    f();
+    std::fflush(stderr);
+    _dup2(saved, _fileno(stderr));
+    _close(saved);
+    std::fclose(file);
+    std::ifstream in(path, std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
+    std::filesystem::remove(path);
+    return text;
+}
+
+OWJsonValue Parsed(const std::string& text) { return OWJson::Parse(text).value; }
+
+}  // namespace
+
+// With no on_skip, a call that leaves rows out writes one line on stderr naming each (its id, or #index) and why; a
+// call that leaves nothing out writes nothing; with on_skip stderr hears nothing and the handler hears each row once,
+// in the list's order, before the call returns. Kills: a line per row; a line on a clean call; a line beside a handler.
+OW_TEST(openers_a_bad_row_with_no_handler_is_one_stderr_line_per_call_naming_every_row_left_out) {
+    const OWJsonValue tools = Parsed(
+        "[null, {\"id\": \"heron\", \"name\": \"Heron\", \"rung\": \"listed\", \"open\": {\"world\": "
+        "\"https://heron.example/{world}\", \"element\": null, \"needs\": null}}, {\"id\": \"skiff\", \"name\": \"Skiff\", "
+        "\"rung\": \"listed\", \"open\": {\"world\": \"javascript:x//{world}\", \"element\": null, \"needs\": null}}]");
+    const OWJsonValue address = Parsed("{\"form\": \"human\", \"world\": \"" + World + "\"}");
+    const OWJsonValue surface = Parsed("{\"audience\": \"member\"}");
+    OWOpenersResult r;
+    const std::string once = Stderr([&] { r = OWOpeners::OpenersForJson(tools, OWOpeners::World, address, surface); });
+    t.Ok(Ids(r) == std::vector<std::string>{"onlyworlds", "heron"}, "the rest of the menu");
+    t.Eq(once, std::string("OpenersFor: left out tools rows (on_skip takes them): #0 (each tools row is an object with an id "
+                           "and a name); skiff (tool skiff: open.world is a javascript: link, which opens no app)\n"),
+         "one line naming both");
+    const std::string twice = Stderr([&] {
+        OWOpeners::OpenersForJson(tools, OWOpeners::World, address, surface);
+        OWOpeners::OpenersForJson(tools, OWOpeners::World, address, surface);
+    });
+    t.Eq(size_t(std::count(twice.begin(), twice.end(), '\n')), size_t(2), "one line per call");
+    const std::string clean = Stderr([&] { OWOpeners::OpenersFor(OWTools::All(), OWOpeners::World, OWAddressParts{OWAddress::Human, World}, Member(true)); });
+    t.Eq(clean, std::string(), "no line for a call that leaves nothing out");
+    std::vector<OWOpenerSkip> heard;
+    OWOpenersResult handled;
+    const std::string beside = Stderr([&] {
+        handled = OWOpeners::OpenersForJson(tools, OWOpeners::World, address, surface, nullptr,
+                                            [&heard](const OWOpenerSkip& s) { heard.push_back(s); });
+    });
+    t.Eq(beside, std::string(), "no line beside a handler");
+    t.Ok(Ids(handled) == std::vector<std::string>{"onlyworlds", "heron"}, "the rest of the menu, with a handler");
+    t.Ok(heard.size() == 2 && !heard[0].id && heard[0].index == 0 && heard[1].id == std::optional<std::string>("skiff") &&
+             heard[1].index == 2,
+         "each row once, in order, at its place");
+}
+
+// Through the JSON door a row the JSON cannot be read as keeps its place, its string id kept: a later row is heard at its
+// own index, never one moved up. Kills a reader that drops the row before the menu reads the rest.
+OW_TEST(openers_a_row_the_json_cannot_be_read_as_keeps_its_place) {
+    const OWJsonValue tools = Parsed(
+        "[7, {\"id\": \"flint\", \"name\": \"Flint\", \"rung\": \"listed\", \"open\": {\"world\": 7}}, "
+        "{\"id\": \"heron\", \"name\": \"Heron\", \"rung\": \"listed\", \"open\": {\"world\": \"https://heron.example/{world}\"}}, "
+        "{\"id\": \"gap\", \"name\": \"Gap\", \"rung\": \"listed\", \"open\": {\"world\": \" https://gap.example/{world}\"}}]");
+    std::vector<OWOpenerSkip> heard;
+    OWOpenersResult r = OWOpeners::OpenersForJson(tools, OWOpeners::World, Parsed("{\"form\": \"human\", \"world\": \"" + World + "\"}"),
+                                                  Parsed("{\"audience\": \"member\"}"), nullptr,
+                                                  [&heard](const OWOpenerSkip& s) { heard.push_back(s); });
+    t.Ok(Ids(r) == std::vector<std::string>{"onlyworlds", "heron"}, "the rest of the menu: " + r.message);
+    t.Eq(heard.size(), size_t(3), "three rows left out");
+    if (heard.size() != 3) return;
+    t.Ok(!heard[0].id && heard[0].index == 0, "a number: no id, place 0");
+    t.Eq(heard[0].reason, std::string("each tools row is an object with an id and a name"), "a number: why");
+    t.Ok(heard[1].id == std::optional<std::string>("flint") && heard[1].index == 1, "flint: its id, place 1");
+    t.Eq(heard[1].reason, std::string("tool flint: open.world is a link template or null"), "flint: why");
+    t.Ok(heard[2].id == std::optional<std::string>("gap") && heard[2].index == 3, "gap: its id, place 3");
+    t.Eq(heard[2].reason, std::string("tool gap: open.world begins with its scheme"), "gap: why");
+}
+
+// A tools that is not an array is still the caller's mistake, refused by name: no menu, no skip.
+OW_TEST(openers_a_tools_that_is_not_an_array_is_still_refused) {
+    std::vector<OWOpenerSkip> heard;
+    for (const char* v : {"{\"tools\": []}", "null", "\"tools\""}) {
+        OWOpenersResult r = OWOpeners::OpenersForJson(Parsed(v), OWOpeners::World, Parsed("{\"form\": \"human\", \"world\": \"" + World + "\"}"),
+                                                      Parsed("{\"audience\": \"member\"}"), nullptr,
+                                                      [&heard](const OWOpenerSkip& s) { heard.push_back(s); });
+        t.Ok(!r.ok && r.rows.empty() && r.message.find("tools is the tools list's rows") != std::string::npos,
+             std::string(v) + ": refused (" + r.message + ")");
+    }
+    t.Eq(heard.size(), size_t(0), "no skip");
+}
+
+// The baked list leaves out no row: on a world, its public page and an element of three kinds.
+OW_TEST(openers_the_baked_list_leaves_out_no_row) {
+    std::vector<OWOpenerSkip> heard;
+    OWOpenersOptions options;
+    options.on_skip = [&heard](const OWOpenerSkip& s) { heard.push_back(s); };
+    OWAddressParts world;
+    world.form = OWAddress::Human;
+    world.world = World;
+    OWOpeners::OpenersFor(OWTools::All(), OWOpeners::World, world, Member(true), options);
+    OWOpenerSurface visitor;
+    visitor.audience = OWOpeners::Public;
+    OWOpeners::OpenersFor(OWTools::All(), OWOpeners::World, world, visitor, options);
+    for (const char* type : {"character", "location", "map"})
+        OWOpeners::OpenersFor(OWTools::All(), OWOpeners::Element, ElementOf(type), Member(true), options);
+    t.Eq(heard.size(), size_t(0), "no row left out");
 }
