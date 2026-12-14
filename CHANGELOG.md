@@ -19,6 +19,12 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Changed
+
+- **Schema pin to serial 160** (`v0.34.1-dist.160`). One phrase in the presentation file `phrases.json` changes: read
+  from the Character, the protagonist link now says "protagonist of". This plugin does not read that file. No schema
+  file moved; the generated files changed in their serial stamp only.
+
 ## [0.29.0] - 2026-12-13
 
 A minor release because it adds public API. Every reader of the C++ core that a game calls now has a Blueprint node:
