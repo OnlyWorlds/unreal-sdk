@@ -203,15 +203,17 @@ const std::vector<NpmCase>& NpmCases() {
     {"tmpl-intercalary-null", "{\"version\":1,\"grain\":\"day\",\"bundles\":{\"months\":{\"names\":[\"Frost\",\"Thaw\"],\"lengths\":[10,10]}},\"intercalary\":[{\"name\":\"Gap\",\"after_month\":1}],\"format_intercalary\":null,\"format\":null}", true, {{10LL, "Gap, 0"}, {11LL, "1 Thaw, 0"}}},
     {"tmpl-marker-in-name", "{\"version\":1,\"grain\":\"day\",\"bundles\":{\"months\":{\"names\":[\"Fr\\ue000ost\"],\"lengths\":[5]}}}", true, {{0LL, "1 Fr ost, 0"}}},
     {"month-name-empty", "{\"version\":1,\"grain\":\"day\",\"bundles\":{\"months\":{\"names\":[\"\"],\"lengths\":[5]}}}", true, {{0LL, "1 0"}}},
-    {"abbrev-7.0", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Age\",\"abbrev\":7.0,\"start\":0}]}", true, {{0LL, "1 7"}}},
-    {"abbrev-2.5", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Age\",\"abbrev\":2.5,\"start\":0}]}", true, {{0LL, "1 2.5"}}},
-    {"abbrev-true", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Age\",\"abbrev\":true,\"start\":0}]}", true, {{0LL, "1 true"}}},
-    {"abbrev-array", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Age\",\"abbrev\":[\"a\",1,null,[2,3],{}],\"start\":0}]}", true, {{0LL, "1 a,1,,2,3,[object Object]"}}},
-    {"abbrev-object", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Age\",\"abbrev\":{\"x\":1},\"start\":0}]}", true, {{0LL, "1 [object Object]"}}},
+    // An abbrev that is not a string: npm 4.102.4 printed it as String() does; the ruling of 2026-11-27 (npm 4.256.2)
+    // ignores it, so the era prints its name.
+    {"abbrev-7.0", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Age\",\"abbrev\":7.0,\"start\":0}]}", true, {{0LL, "1 Age"}}},
+    {"abbrev-2.5", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Age\",\"abbrev\":2.5,\"start\":0}]}", true, {{0LL, "1 Age"}}},
+    {"abbrev-true", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Age\",\"abbrev\":true,\"start\":0}]}", true, {{0LL, "1 Age"}}},
+    {"abbrev-array", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Age\",\"abbrev\":[\"a\",1,null,[2,3],{}],\"start\":0}]}", true, {{0LL, "1 Age"}}},
+    {"abbrev-object", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Age\",\"abbrev\":{\"x\":1},\"start\":0}]}", true, {{0LL, "1 Age"}}},
     {"abbrev-empty", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Age\",\"abbrev\":\"\",\"start\":0}]}", true, {{0LL, "1"}}},
     {"abbrev-null", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Age\",\"abbrev\":null,\"start\":0}]}", true, {{0LL, "1 Age"}}},
-    {"abbrev-1e400", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Age\",\"abbrev\":1e400,\"start\":0}]}", true, {{0LL, "1 Infinity"}}},
-    {"abbrev-1e21", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Age\",\"abbrev\":1e21,\"start\":0}]}", true, {{0LL, "1 1e+21"}}},
+    {"abbrev-1e400", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Age\",\"abbrev\":1e400,\"start\":0}]}", true, {{0LL, "1 Age"}}},
+    {"abbrev-1e21", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Age\",\"abbrev\":1e21,\"start\":0}]}", true, {{0LL, "1 Age"}}},
     {"era-down-with-end", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Before\",\"abbrev\":\"B\",\"start\":0,\"end\":-5,\"direction\":\"down\"},{\"name\":\"After\",\"abbrev\":\"A\",\"start\":0}]}", true, {{-6LL, "-6"}, {-5LL, "5 B"}, {-1LL, "1 B"}, {0LL, "1 A"}, {3LL, "4 A"}}},
     {"era-up-end-before-start", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Odd\",\"start\":10,\"end\":5}]}", true, {{7LL, "7"}, {10LL, "10"}}},
     {"era-direction-DOWN", "{\"version\":1,\"grain\":\"year\",\"eras\":[{\"name\":\"Shout\",\"start\":10,\"direction\":\"DOWN\"}]}", true, {{5LL, "5"}, {12LL, "3 Shout"}}},
@@ -285,7 +287,8 @@ OW_CASES(calendar_fixture_cases) {
 
 OW_TEST(calendar_beside_the_fixture_as_npm_answers) {
     // Numbers as JavaScript reads them (1.0 is 1, safe to 2^53 - 1, 1e400 Infinity), booleans that are not numbers,
-    // falsy and truthy shapes, the template's white space and separators, the era label's String(), eras, far steps.
+    // falsy and truthy shapes, the template's white space and separators, an era abbrev that is not a string, eras, far
+    // steps.
     size_t n = 0;
     for (const NpmCase& c : NpmCases()) {
         ++n;
@@ -502,4 +505,41 @@ OW_TEST(calendar_a_date_past_the_exact_range_is_a_plain_number_in_every_label) {
     t.Eq(OWCalendar::FormatStep(cal, first), std::string("1 L"), "and is worded");
     t.Ok(OWCalendar::WeekdayForStep(*cal, first).has_value(), "with its weekday");
     t.Ok(OWCalendar::IsPastExactRange(*cal, first - 1), "a step below the line is past it too");
+}
+
+OW_TEST(calendar_an_era_abbrev_not_a_string_is_ignored) {
+    // The TypeScript SDK 4.256.2's vector (sdk ec3cfec, test/calendar-kernel.test.mjs), with 0 and false beside it: an
+    // abbrev of any kind but a string is ignored, so the era prints its name, date entry reads past it, and nothing of
+    // it counts toward a bound.
+    auto with_abbrev = [](const std::string& abbrev) {
+        return Plain(R"(,"eras":[{"name":"Old","start":0,"abbrev":)" + abbrev + "}]");
+    };
+    for (const char* abbrev : {"{}", "12", "true", R"(["AT"])", "0", "false"}) {
+        std::optional<OWCalendarConfig> cal = Read(with_abbrev(abbrev));
+        t.Ok(cal.has_value(), std::string("reads, abbrev ") + abbrev);
+        if (!cal) continue;
+        t.Eq(OWCalendar::FormatStep(*cal, 50), std::string("1 Thaw, 3 Old"), std::string("FormatStep, abbrev ") + abbrev);
+        t.Eq(OWCalendar::FormatYearLabel(*cal, 50), std::string("3 Old"), std::string("FormatYearLabel, abbrev ") + abbrev);
+    }
+    std::optional<OWCalendarConfig> oe = Read(with_abbrev(R"("OE")"));
+    t.Eq(OWCalendar::FormatStep(oe, 50), std::string("1 Thaw, 3 OE"), "a string abbrev still prints");
+    std::optional<OWCalendarConfig> absent = Read(with_abbrev("null"));
+    t.Eq(OWCalendar::FormatStep(absent, 50), std::string("1 Thaw, 3 Old"), "null is absent");
+    for (const char* abbrev : {"{}", "12", "true", "[]"}) {
+        std::optional<OWCalendarConfig> cal = Read(with_abbrev(abbrev));
+        t.Ok(cal.has_value(), std::string("reads, abbrev ") + abbrev);
+        if (!cal) continue;
+        OWCalendarParse bare = OWCalendar::ParseDate(*cal, "1 Thaw, 3");
+        t.Ok(!bare.IsError() && *bare.step == 50, std::string("parse, no era, abbrev ") + abbrev);
+        OWCalendarParse named = OWCalendar::ParseDate(*cal, "1 Thaw, 3 Old");
+        t.Ok(!named.IsError() && *named.step == 50, std::string("parse, the name, abbrev ") + abbrev);
+        t.Ok(OWCalendar::ParseDate(*cal, "1 Thaw, 3 12").IsError(),
+             std::string("parse, its printed form is no era, abbrev ") + abbrev);
+    }
+    std::string letters = "[";
+    for (int i = 0; i < 300; ++i) letters += i ? R"(,"a")" : R"("a")";
+    letters += "]";
+    const std::string list_json = with_abbrev(letters);
+    t.Eq(OWCalendar::ValidateValue(J(list_json)).size(), size_t(0), "a list of 300 one-letter strings: no problem");
+    t.Ok(Read(list_json).has_value(), "a list of 300 one-letter strings stays a calendar");
 }

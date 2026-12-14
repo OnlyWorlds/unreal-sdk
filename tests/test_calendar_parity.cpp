@@ -269,8 +269,8 @@ OW_TEST(calendar_parity_parse_date) {
     });
     Replay(t, "parseDate", records, 19857,
            {{"npm-throws-on-a-non-string-abbrev",
-             "npm's parseDate lowercases every era abbrev and throws a TypeError on one that is not a string; here an abbrev "
-             "that is not a string is no word to match, so the date parses without it (the Godot and Unity SDKs answer so)",
+             "the vectors' npm 4.220.1 lowercased every era abbrev in parseDate and threw a TypeError on one that is not a "
+             "string; here such an abbrev is no word to match, so the date parses without it (as npm 4.256.2 does)",
              159, false, [](const Record& r) { return r.want.Has("throws"); }}});
 }
 
@@ -449,14 +449,30 @@ std::vector<Record> LabelRecords(size_t column, const std::string& call, std::st
     return records;
 }
 
+// The vectors' three calendars with an era abbrev that is not a string (0, a list, a number), on the steps their eras
+// hold: npm 4.220.1 printed the value as String() does, or left it out when falsy; the profile's ruling of 2026-11-27
+// ignores it, so the era prints its name (npm 4.256.2 answers so too).
+Known AbbrevNotAString() {
+    return {"npm-4.220.1-printed-an-abbrev-that-is-not-a-string",
+            "the vectors' npm 4.220.1 printed an era abbrev that is not a string as String() does (\"1 5\", \"1 a,b\", \"1 \"), "
+            "or left a falsy one out; since the ruling of 2026-11-27 (npm 4.256.2) it is ignored and the era prints its name",
+            60, false, [](const Record& r) {
+                return (r.calendar == "era-label-falsy-abbrev" || r.calendar == "era-label-array-abbrev" ||
+                        r.calendar == "era-label-number-abbrev") &&
+                       Int(r.input.Items()[0]) >= 0;
+            }};
+}
+
 }  // namespace
 
 OW_TEST(calendar_parity_format_year_label) {
-    Replay(t, "formatYearLabel", LabelRecords(1, "FormatYearLabel", &OWCalendar::FormatYearLabel), 4773);
+    Replay(t, "formatYearLabel", LabelRecords(1, "FormatYearLabel", &OWCalendar::FormatYearLabel), 4773,
+           {AbbrevNotAString()});
 }
 
 OW_TEST(calendar_parity_format_mid_label) {
-    Replay(t, "formatMidLabel", LabelRecords(2, "FormatMidLabel", &OWCalendar::FormatMidLabel), 4773);
+    Replay(t, "formatMidLabel", LabelRecords(2, "FormatMidLabel", &OWCalendar::FormatMidLabel), 4773,
+           {AbbrevNotAString()});
 }
 
 // -- choosing a calendar -----------------------------------------------------------------------------------------------

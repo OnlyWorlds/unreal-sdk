@@ -19,6 +19,16 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Fixed
+
+- **An era's `abbrev` that is not a string is ignored.** The era token (`{era}` in `OWCalendar::FormatStep`),
+  `FormatYearLabel`, `FormatMidLabel` and `EraLabel` print the era's name where they printed the value as JavaScript's
+  `String()` would (`12`, `true`, `[object Object]`, a list's items joined), and `OWCalendarEra::abbrev` is absent for
+  it. An abbrev of `0` or `false` no longer leaves the year label bare: it prints the name too. A calendar whose era
+  holds a long list as its abbrev (300 one-letter strings) is no longer refused: nothing of such an abbrev counts toward
+  a size bound. Date entry already read past it. A string abbrev, the empty string included, prints as before. Parity
+  with the TypeScript SDK 4.256.2, its test vector ported.
+
 ## [0.30.0] - 2026-12-14
 
 A minor release. An Open with link can tell the tool it opens which menu the reader pressed (`{from}`); an element

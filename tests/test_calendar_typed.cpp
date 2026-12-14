@@ -99,7 +99,7 @@ OW_TEST(calendar_parse_numbers_past_javascripts) {
 }
 
 OW_TEST(calendar_parse_an_abbrev_not_a_string) {
-    // npm's parseDate throws a TypeError here (it lowercases the abbrev); here it is no word to match.
+    // An abbrev that is not a string is ignored: no word to match (npm threw a TypeError here before 4.256.2).
     OWCalendarConfig five = Cal(R"({"version":1,"grain":"year","eras":[{"name":"Fifth","abbrev":5,"start":0}]})");
     t.Eq(Answer(OWCalendar::ParseDate(five, "3 5")), Error("expected a year"), "two numbers, no era word");
     t.Eq(Answer(OWCalendar::ParseDate(five, "Year 3 Fifth")), Step(2), "the name still reads");
@@ -343,10 +343,12 @@ OW_TEST(calendar_labels_read_the_era_word_as_the_typescript_sdk_does) {
     OWCalendarConfig named = Cal(R"({"version":1,"grain":"year","eras":[{"name":"Long Peace","start":0}]})");
     t.Eq(OWCalendar::FormatYearLabel(named, 4), std::string("5 Long Peace"), "no abbrev: the name");
     OWCalendarConfig five = Cal(R"({"version":1,"grain":"year","eras":[{"name":"Fifth","abbrev":5,"start":0}]})");
-    t.Eq(OWCalendar::FormatYearLabel(five, 2), std::string("3 5"), "an abbrev that is a number prints as String() does");
-    for (const char* falsy : {R"("")", "0", "false"}) {
+    t.Eq(OWCalendar::FormatYearLabel(five, 2), std::string("3 Fifth"), "an abbrev that is a number is ignored: the name");
+    OWCalendarConfig quiet = Cal(R"({"version":1,"grain":"year","eras":[{"name":"Quiet","abbrev":"","start":0}]})");
+    t.Eq(OWCalendar::FormatYearLabel(quiet, 2), std::string("3"), "an empty abbrev, the year alone");
+    for (const char* falsy : {"0", "false"}) {
         OWCalendarConfig cal = Cal(std::string(R"({"version":1,"grain":"year","eras":[{"name":"Quiet","abbrev":)") + falsy + R"(,"start":0}]})");
-        t.Eq(OWCalendar::FormatYearLabel(cal, 2), std::string("3"), std::string("a falsy abbrev, the year alone: ") + falsy);
+        t.Eq(OWCalendar::FormatYearLabel(cal, 2), std::string("3 Quiet"), std::string("an abbrev that is not a string, the name: ") + falsy);
     }
     OWCalendarConfig down = Cal(R"({"version":1,"grain":"year","eras":[{"name":"Before","abbrev":"BG","start":0,"direction":"down"},{"name":"After","abbrev":"AG","start":0}]})");
     t.Eq(OWCalendar::FormatYearLabel(down, -1), std::string("1 BG"), "a down era counts back");
