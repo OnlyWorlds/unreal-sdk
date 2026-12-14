@@ -9,8 +9,8 @@
 //
 // What goes: a key whose value changed, a key added, and a key cleared to null (sent as an explicit null: left out, the
 // clear would be lost; a text field's null reaches the wire as "", as Patch sends it). What never goes: the server's own
-// keys (OWClient::ReadOnlyFields); a key taken out of the element (a change to its shape, never a clear the caller asked
-// for); a text field the read held moving between null and "" (one unset state, schema-dist's string-empty-is-unset).
+// keys and the platform's marks (OWClient::ReadOnlyFields); a key taken out of the element (a change to its shape,
+// never a clear the caller asked for); a text field the read held moving between null and "" (one unset state, schema-dist's string-empty-is-unset).
 // Values compare by value, deep: a number by its value however it is spelled (180 against 180.0), an object key by key
 // in any order, a list item by item. A patch that sends anything also carries the read's left_out_seal, unchanged, as the
 // API document asks of a write made from a read, so a link hidden from this reader at the read is not removed by the save;

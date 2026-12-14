@@ -313,6 +313,69 @@ OW_TEST(client_write_patch_sends_what_changed_and_if_match) {
     t.Eq(fake->Last().body.value_or(""), "{}", "an empty patch is an empty object");
 }
 
+// The platform's marks (schema-dist server_fields.json, list marks; serial 162's README: a mark is not an extension, and
+// no write carries x_served_trimmed). The TypeScript SDK 4.255.0's vector: every element write leaves x_served_trimmed
+// out, sends hidden only on a create, and keeps what the mark names.
+OW_TEST(client_write_every_element_write_leaves_the_mark_out_sends_hidden_only_on_a_create_and_keeps_what_it_names) {
+    const std::string id = "0eac22e7-f8d1-40d4-b550-18c164c38678";
+    const OWJsonValue served = Parse(
+        "{\"id\":\"0eac22e7-f8d1-40d4-b550-18c164c38678\",\"type\":\"narrative\",\"name\":\"M\",\"supertype\":\"Message\","
+        "\"characters\":[\"ec5f6f30-70ba-4210-b11f-85456fc0a25c\"],\"narrator\":null,"
+        "\"x_served_trimmed\":[\"characters\",\"narrator\"],\"left_out_seal\":\"seal-1\",\"x_tool_note\":\"kept\",\"hidden\":true}");
+    auto fake = Fake("{\"id\":\"" + id + "\",\"name\":\"M\"}");
+    OWClient c = Make(fake);
+    Got<OWJsonValue> g;
+    c.Create("narrative", served, {}, g.H());
+    c.Upsert("narrative", id, served, g.H());
+    fake->Then(200, "{\"errors\":false,\"items\":[{\"status\":200,\"id\":\"" + id + "\"}]}");
+    Got<OWBulkResult> b;
+    c.Bulk({{"narrative", served}}, {}, b.H());
+    c.Patch("narrative", id, served, {}, g.H());
+    Got<OWProposal> p;
+    c.Propose("narrative", id, served, "e", {}, p.H());
+    t.Eq(fake->calls.size(), size_t(5), "five writes sent");
+    if (fake->calls.size() != 5) return;
+    std::vector<OWJsonValue> bodies;
+    for (const OWRequest& r : fake->calls) bodies.push_back(BodyOf(r));
+    const OWJsonValue* items = bodies[2].Find("items");
+    const OWJsonValue* fields = bodies[4].Find("fields");
+    t.Ok(items && items->Size() == 1 && items->Items()[0].Find("element") && fields, "bulk's item and propose's fields");
+    if (!(items && items->Size() == 1 && items->Items()[0].Find("element") && fields)) return;
+    const std::vector<OWJsonValue> sent = {bodies[0], bodies[1], *items->Items()[0].Find("element"), bodies[3], *fields};
+    const char* names[] = {"create", "upsert", "bulk", "patch", "propose"};
+    std::string hidden;
+    for (size_t i = 0; i < sent.size(); ++i) {
+        const std::string n = names[i];
+        t.Ok(!sent[i].Find("x_served_trimmed"), n + ": the mark is left out");
+        const OWJsonValue* chars = sent[i].Find("characters");
+        t.Ok(chars && chars->Size() == 1 && chars->Items()[0].Text() == "ec5f6f30-70ba-4210-b11f-85456fc0a25c",
+             n + ": what the mark names stays");
+        t.Ok(sent[i].Find("narrator") && sent[i].Find("narrator")->IsNull(), n + ": narrator null stays");
+        t.Eq(TextOf(sent[i], "left_out_seal"), "seal-1", n + ": the seal goes back as served");
+        t.Eq(TextOf(sent[i], "x_tool_note"), "kept", n + ": an x_ extension still passes");
+        const OWJsonValue* h = sent[i].Find("hidden");
+        hidden += (hidden.empty() ? "" : ",") + std::string(h ? (h->IsBool() && h->AsBool() ? "true" : "other") : "absent");
+    }
+    t.Eq(hidden, "true,true,true,absent,absent", "hidden on create, upsert and bulk only");
+}
+
+// The TypeScript SDK 4.255.0's 422 test: a hand-made request carries what it is given, and keel names the mark; the
+// typed patch sends the list without it.
+OW_TEST(client_write_a_raw_write_carries_the_mark_and_the_typed_patch_leaves_it_out) {
+    auto fake = Fake("{\"error\":{\"code\":\"served_trimmed_not_writable\",\"param\":\"x_served_trimmed\"}}");
+    fake->status = 422;
+    OWClient c = Make(fake);
+    OWRequestOptions o;
+    o.body = Parse("{\"characters\":[],\"x_served_trimmed\":[\"characters\"]}");
+    o.write = true;
+    Got<OWJsonValue> g;
+    c.Request("PATCH", "/narrative/m/", o, g.H());
+    t.Eq(fake->Last().body.value_or(""), "{\"characters\":[],\"x_served_trimmed\":[\"characters\"]}",
+         "a raw request sends the body as given");
+    c.Patch("narrative", "m", Parse("{\"characters\":[],\"x_served_trimmed\":[\"characters\"]}"), {}, g.H());
+    t.Eq(fake->Last().body.value_or(""), "{\"characters\":[]}", "the mark goes, the list it names stays");
+}
+
 OW_TEST(client_write_delete_sends_no_body_and_answers_null) {
     auto fake = Fake();
     fake->Then(204, "");
@@ -838,7 +901,8 @@ OW_TEST(client_write_body_is_compact_json_with_javascripts_numbers) {
 OW_TEST(client_write_read_only_fields_and_known_of) {
     std::string names;
     for (const std::string& f : OWClient::ReadOnlyFields()) names += (names.empty() ? "" : ",") + f;
-    t.Eq(names, "world,type,created_at,updated_at,change_seq,known_of", "the TypeScript SDK's READ_ONLY_FIELDS");
+    t.Eq(names, "world,type,created_at,updated_at,change_seq,known_of,hidden,x_served_trimmed",
+         "the TypeScript SDK's READ_ONLY_FIELDS (4.255.0): the server's keys and the platform's three marks");
     t.Ok(OWClient::IsKnownOf(Parse("{\"known_of\":true}")), "the JSON true");
     for (const char* not_one : {"{\"known_of\":false}", "{\"known_of\":\"true\"}", "{\"known_of\":1}", "{\"known_of\":null}",
                                 "{}", "[true]", "true"})
@@ -855,14 +919,18 @@ OW_TEST(client_write_sanitize_leaves_out_the_read_only_and_sends_a_null_string_a
     OWJsonValue out = OWClient::Sanitize(in, "character");
     t.Ok(in == before, "the payload is not changed");
     t.Eq(KeysOf(out),
+         "id,name,description,supertype,subtype,image_url,background,birthplace,friends,level,x_tool,nonsense,motivations",
+         "the server's keys and the marks left out (hidden too, on a write that is not a create), every other key kept "
+         "in its order");
+    t.Eq(KeysOf(OWClient::Sanitize(in, "character", true)),
          "id,name,description,supertype,subtype,image_url,background,birthplace,friends,level,x_tool,nonsense,motivations,"
          "hidden",
-         "the six left out, every other key kept in its order");
+         "on a create, hidden kept in its place");
     for (const char* s : {"name", "description", "supertype", "subtype", "image_url", "background"}) {
         const OWJsonValue* v = out.Find(s);
         t.Ok(v && v->IsString() && v->Text().empty(), std::string(s) + ": a null string sent as \"\"");
     }
-    for (const char* n : {"id", "birthplace", "friends", "level", "x_tool", "nonsense", "hidden"}) {
+    for (const char* n : {"id", "birthplace", "friends", "level", "x_tool", "nonsense"}) {
         const OWJsonValue* v = out.Find(n);
         t.Ok(v && v->IsNull(), std::string(n) + ": not a scalar string, its null kept");
     }

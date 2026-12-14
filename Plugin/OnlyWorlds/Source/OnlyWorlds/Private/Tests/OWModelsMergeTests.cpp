@@ -15,7 +15,7 @@
 // - Upsert: the merge's text through UpsertElement on the fake transport: the body sent carries the extensions and none
 //   of the six read-only keys (the core's Sanitize), and is the merge's JSON so cleaned; the door's JSON alone carries
 //   no extension (the trap the merge closes). A known-of stub's merge keeps known_of, so the upsert is refused and
-//   nothing is sent; a served-trimmed mark is kept for keel to refuse by name.
+//   nothing is sent; a served-trimmed mark is kept in the merge, and the write's Sanitize leaves it out.
 // - Function: MergeElementJson's pins: two string inputs, two string outputs, a bool answer, pure and static.
 //
 // Every helper is in the namespace OWModelsMergeTest, never at file scope (C4459, an error here: CppCompileWarnings.cs).
@@ -475,7 +475,7 @@ bool FOWModelsMergeUpsertTest::RunTest(const FString& Parameters)
 		TestFalse(FString::Printf(TEXT("%s not sent"), *OWConvert::Str(Key)), Body.Has(Key));
 	}
 	TestTrue(TEXT("the body is the merge's JSON as the core's Sanitize cleans it"),
-		OWMM::SameOnTheWire(Body, OnlyWorlds::OWClient::Sanitize(Merged, "character")));
+		OWMM::SameOnTheWire(Body, OnlyWorlds::OWClient::Sanitize(Merged, "character", true)));
 
 	// The door's JSON alone: no extension sent (an Upsert of it clears them at keel).
 	auto Bare = OWMM::UpsertThrough(TEXT("character"), TEXT("c1"), DoorJson);
@@ -492,8 +492,8 @@ bool FOWModelsMergeUpsertTest::RunTest(const FString& Parameters)
 	auto StubFake = OWMM::UpsertThrough(TEXT("character"), TEXT("c1"), StubMerge.Merged);
 	TestEqual(TEXT("a stub's upsert: refused, nothing sent"), static_cast<int32>(StubFake->Sent.size()), 0);
 
-	// A served-trimmed mark as read: kept, so keel refuses the write by name (served_trimmed_not_writable) rather
-	// than the hidden ids being dropped.
+	// A served-trimmed mark as read: kept in the merge, as every key the struct does not set; the write's Sanitize
+	// leaves it out, and the list it names goes as merged.
 	const FString Trimmed = TEXT(R"({"id": "n1", "type": "narrative", "name": "Note", "characters": [], "x_served_trimmed": ["characters"]})");
 	FOWNarrative Note;
 	OWFromJson(OWMM::ParseOrFail(*this, Trimmed, TEXT("the trimmed body")), Note);
