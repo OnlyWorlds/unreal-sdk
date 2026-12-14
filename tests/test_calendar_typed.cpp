@@ -206,6 +206,25 @@ OW_TEST(calendar_validate_reads_a_calendar_the_reader_takes) {
          Joined(V({"Unsupported calendar version: undefined", "Grain is required"})), "a JSON string is a string here");
 }
 
+OW_TEST(calendar_validate_an_open_era_ends_at_the_next_era_that_is_not_down) {
+    // Serial 164 (calendar.md): a direction is down only when it is the string "down"; any other value reads as absent,
+    // so the era counts up and ends an open era before it (the fixture's
+    // era-direction-{sideways,a-number,an-object}-ends-an-open-era-before-it), in the overlap check as in the reading.
+    const std::string head = R"({"version":1,"grain":"day","bundles":{"months":{"names":["Frost","Thaw"],"lengths":[10,10]}},"eras":[)";
+    for (const char* dir : {R"("sideways")", "1", "{}"}) {
+        const std::string raw = head + R"({"name":"Old","start":0},{"name":"New","start":100,"end":200,"direction":)" + dir + "}]}";
+        t.Eq(Joined(OWCalendar::ValidateValue(J(raw))), std::string(), std::string("direction ") + dir + ": no overlap");
+    }
+    // Down eras are still passed over: Old runs past Ebb and Undertow to New, so it overlaps both down eras. An open
+    // end at the next era of any direction would stop at Ebb and miss Undertow; the next exactly-"up" era would miss
+    // New and add Old with New.
+    const std::string skip = head + R"({"name":"Old","start":0},{"name":"Ebb","start":60,"end":50,"direction":"down"},)"
+                             R"({"name":"Undertow","start":80,"end":70,"direction":"down"},)"
+                             R"({"name":"New","start":100,"end":200,"direction":"sideways"}]})";
+    t.Eq(Joined(OWCalendar::ValidateValue(J(skip))),
+         Joined(V({"Eras \"Old\" and \"Ebb\" overlap", "Eras \"Old\" and \"Undertow\" overlap"})), "down eras between");
+}
+
 OW_TEST(calendar_validate_names_the_size_bound_past_its_line_and_not_at_it) {
     auto eras_of = [](int n) {
         std::string eras;

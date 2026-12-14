@@ -1354,8 +1354,8 @@ struct RawDomain {
 };
 
 // resolveEraDomains over the raw eras: sorted by V8's sort with (a, b) => a.start - b.start, an up era's open end the
-// next up era's start, a down era's open end -Infinity; the values as given, so the overlap check compares them as
-// JavaScript does.
+// start of the next era that is not down (serial 164: down only when exactly "down"), a down era's open end -Infinity;
+// the values as given, so the overlap check compares them as JavaScript does.
 std::vector<RawDomain> RawEraDomains(const std::vector<JsV>& eras) {
     std::vector<JsV> sorted = V8Sort(eras, [](const JsV& a, const JsV& b) {
         return ToNumber(Get(a, "start")) - ToNumber(Get(b, "start"));
@@ -1372,7 +1372,7 @@ std::vector<RawDomain> RawEraDomains(const std::vector<JsV>& eras) {
         if (Nullish(end)) {
             hi = PrimOf(INFINITY);
             for (size_t j = i + 1; j < sorted.size(); ++j)
-                if (DirectionIs(Get(sorted[j], "direction"), "up")) {
+                if (!DirectionIs(Get(sorted[j], "direction"), "down")) {  // not down: any other value, absent included
                     JsV next = Get(sorted[j], "start");
                     hi = Nullish(next) ? PrimOf(INFINITY) : PrimOf(next);
                     break;
