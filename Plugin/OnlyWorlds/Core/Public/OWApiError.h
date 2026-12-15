@@ -124,10 +124,12 @@ struct OW_API OWApiError {
     // otherwise, and for any other word. Never empty a copy on your own. Mirrors the TypeScript SDK's `resyncReason`.
     std::optional<std::string> ResyncReason() const;
     // Which size limit a write passed, from the envelope's `limit`: a key of the API document's `info.x-ow-limits`,
-    // where its number and unit are. Set on a 422 invalid_request only, and only for the limits the server names this way
-    // (an element's size, its links, its extension fields); a full world, a file too large or a request body too large
-    // keep their own codes. An open string: more values may come. Absent for any other error, when the server sends none, or
-    // when it is not a string. A bulk slot's error reads it too. Mirrors the TypeScript SDK's `limit`.
+    // where its number and unit are. Set on a 422 invalid_request only, and only for the limits the server names this way:
+    // an element's size, its links, its extension fields, and a world's totals (`world_elements`, `world_bytes`,
+    // `world_links`; a world at or past one can still be read, changed and made smaller). A world with all its players
+    // (IsWorldFull), a file too large or a request body too large keep their own codes. An open string: more values may
+    // come. Absent for any other error, when the server sends none, or when it is not a string. A bulk slot's error
+    // reads it too. Mirrors the TypeScript SDK's `limit`.
     std::optional<std::string> Limit() const;
     // The element a refused link names, from the envelope's `target_type` (its type slug) and `target_id`: set on a 400
     // invalid_link only, and only when the server sends both as strings. The server answers alike for an element the

@@ -19,6 +19,13 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Changed
+
+- **`OWApiError::Limit` names a world's three totals**: keel now refuses a write that would take a world past 50,000
+  elements, 16 MB of text or 250,000 links with a 422 whose `limit` is `world_elements`, `world_bytes` or
+  `world_links` (the numbers are in the API document's `info.x-ow-limits`). The reading was already an open string;
+  its documentation names the three, and a test reads each with no element predicate claiming it.
+
 ### Fixed
 
 - **Validation gives an era whose direction is anything but `"down"` the up check**: its end must come after its

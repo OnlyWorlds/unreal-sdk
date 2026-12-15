@@ -51,7 +51,9 @@ std::optional<OWApiError> CreateRefused(int status, const std::string& body) {
 }  // namespace
 
 OW_TEST(limit_names_the_size_limit_a_422_passed_and_the_three_predicates_read_it) {
-    for (const char* limit : {"element_bytes", "element_link_ids", "extensions_bytes"}) {
+    // a world's three totals are read the same way, and no element predicate claims them
+    for (const char* limit : {"element_bytes", "element_link_ids", "extensions_bytes", "world_elements", "world_bytes",
+                              "world_links"}) {
         std::string name = limit;
         std::optional<OWApiError> e = CreateRefused(422, SizeRefusal(("\"" + name + "\"").c_str()));
         t.Ok(e.has_value(), name + ": an error");
