@@ -19,6 +19,16 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Changed
+
+- **Schema pin to serial 164** (`v0.34.1-dist.164`). The calendar profile now says that `{era}` prints an era's
+  `abbrev`, or its `name` when the `abbrev` is absent, and that an optional key of the wrong kind reads as absent: an
+  era's `direction` is down only when it is the string `"down"` and its `restart` off only when it is `false`, and an
+  `abbrev` or a `step_name` that is not a string is ignored and counts toward no size bound. Its fixture holds 17 new
+  cases, 208 in all, which `OWCalendar` reads as written with the abbrev and the open era's end below. No schema file
+  moved and the folder format stays 0.3.32. Nothing else changes in a reader; the generated files changed in their
+  serial stamp only.
+
 ### Fixed
 
 - **An era's `abbrev` that is not a string is ignored.** The era token (`{era}` in `OWCalendar::FormatStep`),
