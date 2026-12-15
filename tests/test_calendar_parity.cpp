@@ -1,9 +1,9 @@
 // OWCalendar against the TypeScript SDK's own answers: tests/data/calendar_parity.json, vendored byte for byte from the
-// Godot SDK (commit a3f20da, tests/data/calendar_parity.json; the Unity SDK holds the same bytes), which made it with its
-// codegen/generate_calendar_parity.mjs from the built code of @onlyworlds/sdk 4.256.3 at commit 128e24c. It holds, for
+// Godot SDK (commit 6988e6d, tests/data/calendar_parity.json; the Unity SDK holds the same bytes), which made it with its
+// codegen/generate_calendar_parity.mjs from the built code of @onlyworlds/sdk 4.256.5 at commit 776dc9a. It holds, for
 // every calendar the profile fixture reads as one (named by case, so its value is read from the vendored
 // calendar.fixture.json) and for sixteen calendars written for the traps: year and mid labels, month starts, the year
-// length, durations (a fraction carries its IEEE 754 bits), era years and about 34,000 parses; then 262 validations and
+// length, durations (a fraction carries its IEEE 754 bits), era years and about 45,000 parses; then 292 validations and
 // 784 resolutions. Then tests/data/weekday-parse.json (npm 4.220.1 at 7e754d6, both SDKs' bytes): 400 seeded calendars
 // with a week, each step's words parsed back and hand-made inputs, 4,000 answers.
 //
@@ -36,15 +36,10 @@ using owtest::P;
 
 namespace {
 
-// The vectors' sha256 at godot-sdk a3f20da, and the profile fixture they were made from: dist.163's
-// calendar.fixture.json.
-const char* const VectorsSha256 = "d6e9709318f8e86369470a4e38316a7097c9acd7ad2a446a92df65ee653f5472";
-const char* const FixtureSha256 = "97c22793bdcb66d71b3cdb068941d22621ffc9939518e148356533092ed207d9";
-// The vendored calendar.fixture.json: dist.165's. It holds dist.163's 191 cases unchanged (one case's why text aside)
-// and 30 more (17 of serial 164, 13 of serial 165), so every calendar the vectors name reads the same value; the 30 are
-// not in the vectors until they are made again. When the fixture moves, check the named calendars again before moving
-// this.
-const char* const VendoredFixtureSha256 = "12da9a8f2df1fc4c02deeadfb8f3a30684c1086e6c8ba7efc5f5451dca6c2a57";
+// The vectors' sha256 at godot-sdk 6988e6d, and the profile fixture they were made from: the vendored
+// calendar.fixture.json (dist.165's, 125 calendars). When the fixture moves, the vectors are made again.
+const char* const VectorsSha256 = "0dfaa92f765ccd1f3ab01c6fd2ffdef12ce128804462336c0c67a7665c5b7559";
+const char* const FixtureSha256 = "12da9a8f2df1fc4c02deeadfb8f3a30684c1086e6c8ba7efc5f5451dca6c2a57";
 const char* const WeekdaySha256 = "2687f11807731574e004eb6e609412890e75cb07a3cd1463d134f496fd1148ef";
 
 std::string DataPath(const char* file) { return P().root + "/tests/data/" + file; }
@@ -246,31 +241,37 @@ OW_TEST(calendar_parity_the_vectors_are_the_godot_sdks_bytes) {
     OWBytes raw;
     t.Ok(OWFiles::Read(DataPath("calendar_parity.json"), raw), "the vectors are vendored");
     t.Eq(owtest::Sha256Hex(raw), std::string(VectorsSha256),
-         "the vendored vectors are godot-sdk a3f20da's (re-vendor byte for byte: a checkout's line endings change them)");
+         "the vendored vectors are godot-sdk 6988e6d's (re-vendor byte for byte: a checkout's line endings change them)");
     const OWJsonValue& doc = Vectors();
     const OWJsonValue* npm = doc.Find("npm");
     t.Eq(Str(npm ? npm->Find("package") : nullptr), std::string("@onlyworlds/sdk"), "the package");
-    t.Eq(Str(npm ? npm->Find("version") : nullptr), std::string("4.256.3"), "its version");
-    t.Eq(Str(npm ? npm->Find("commit") : nullptr), std::string("128e24c"), "its commit");
+    t.Eq(Str(npm ? npm->Find("version") : nullptr), std::string("4.256.5"), "its version");
+    t.Eq(Str(npm ? npm->Find("commit") : nullptr), std::string("776dc9a"), "its commit");
     t.Eq(Str(doc.Find("fixture_sha256")), std::string(FixtureSha256), "made from the pinned fixture");
     OWBytes fixture;
     t.Ok(OWFiles::Read(P().root + "/codegen/schema-dist/profiles/calendar.fixture.json", fixture), "the fixture is vendored");
-    t.Eq(owtest::Sha256Hex(fixture), std::string(VendoredFixtureSha256),
-         "the vendored fixture is dist.165's, whose calendars the vectors name are dist.163's unchanged");
+    t.Eq(owtest::Sha256Hex(fixture), std::string(FixtureSha256), "the vendored fixture is that one");
     const OWJsonValue* cs = doc.Find("calendars");
     size_t named = 0;
     if (cs)
-        for (const OWJsonValue& c : cs->Items()) {
-            if (!c.Has("case")) continue;
-            ++named;
-            t.Ok(ValueOf(c) != nullptr, NameOf(c) + ": the vendored fixture holds the case");
-        }
-    t.Eq(named, size_t(95), "every calendar of dist.163's fixture");
-    t.Eq(cs ? cs->Size() : 0, size_t(111), "111 calendars");
-    t.Eq(Calendars().size(), size_t(111), "each reads as a calendar here, as in npm");
+        for (const OWJsonValue& c : cs->Items())
+            if (c.Has("case")) ++named;
+    t.Eq(named, size_t(125), "every calendar of the fixture");
+    t.Eq(cs ? cs->Size() : 0, size_t(141), "141 calendars");
+    t.Eq(Calendars().size(), size_t(141), "each reads as a calendar here, as in npm");
     OWBytes week;
     t.Ok(OWFiles::Read(DataPath("weekday-parse.json"), week), "the weekday vectors are vendored");
     t.Eq(owtest::Sha256Hex(week), std::string(WeekdaySha256), "the weekday vectors are godot-sdk 99b6074's");
+}
+
+OW_TEST(calendar_parity_the_vectors_name_only_cases_the_vendored_fixture_holds) {
+    // A case the vectors name and the fixture lacks would be read as no value (a validate row as null), not missed.
+    std::string missing;
+    for (const char* list : {"calendars", "validate"})
+        if (const OWJsonValue* rows = Vectors().Find(list))
+            for (const OWJsonValue& r : rows->Items())
+                if (r.Has("case") && ValueOf(r) == nullptr) missing += (missing.empty() ? "" : ", ") + NameOf(r);
+    t.Eq(missing, std::string(), "the vectors' case names, each in the vendored fixture");
 }
 
 // -- the known differences past 2^53 (gaming decision 139) ------------------------------------------------------------
@@ -313,7 +314,7 @@ OW_TEST(calendar_parity_abs_year_for_era_year) {
                            row.Items()[2], [cal, era, year] { return OWJsonValue::Number(OWCalendar::AbsYearForEraYear(*cal, era, year)); },
                            row});
     });
-    Replay(t, "absYearForEraYear", records, 2870,
+    Replay(t, "absYearForEraYear", records, 3020,
            {{"era-years-past-2^53", "Long starts at year -(2^53 - 1); its year -1 is -(2^53 + 1), which npm rounds to -2^53", 1,
              false, [](const Record& r) { return r.calendar == LongEra && Int(r.input.Items()[1]) < 0; },
              [](const Record& r) { return OWJsonValue::Number(-B + Int(r.input.Items()[1]) - 1); }}});
@@ -330,7 +331,7 @@ OW_TEST(calendar_parity_parse_date) {
                            row.Items()[2], [cal, input, now] { return ParseAnswer(OWCalendar::ParseDate(*cal, input, now)); },
                            row});
     });
-    Replay(t, "parseDate", records, 34122,
+    Replay(t, "parseDate", records, 44784,
            {{"parses-past-2^53", "npm's steps on the year of 2^53 - 1 steps are rounded doubles; the steps here are exact", 42,
              false,
              [](const Record& r) { return r.calendar == Wide && WideParses().count(r.input.Items()[0].Text()) > 0; },
@@ -435,7 +436,7 @@ OW_TEST(calendar_parity_validate_value) {
                            value});
     }
     t.Eq(thrown, where_npm_throws.size(), "every listed answer is a row where npm throws");
-    Replay(t, "validateCalendarConfig", records, 262);
+    Replay(t, "validateCalendarConfig", records, 292);
 }
 
 // -- the year length and durations -----------------------------------------------------------------------------------
@@ -460,7 +461,7 @@ OW_TEST(calendar_parity_approx_year_length) {
         records.push_back({c.name, "ApproxYearLength()", *c.record->Find("approx_year_length"),
                            [cal] { return OptNumber(OWCalendar::ApproxYearLength(*cal)); }, OWJsonValue()});
     }
-    Replay(t, "approxYearLength", records, 111);
+    Replay(t, "approxYearLength", records, 141);
 }
 
 OW_TEST(calendar_parity_format_duration) {
@@ -473,8 +474,8 @@ OW_TEST(calendar_parity_format_duration) {
         records.push_back({c.name, "FormatDuration(" + OWJson::NumberToString(n) + ")", row.Items()[1],
                            [cal, n] { return Text(OWCalendar::FormatDuration(*cal, n)); }, row});
     });
-    Replay(t, "formatDuration", records, 4984);
-    t.Eq(fractions, size_t(1652), "the fractions, each read at its exact bits");
+    Replay(t, "formatDuration", records, 6574);
+    t.Eq(fractions, size_t(2042), "the fractions, each read at its exact bits");
 }
 
 // -- month starts ------------------------------------------------------------------------------------------------------
@@ -498,7 +499,7 @@ OW_TEST(calendar_parity_month_start_steps) {
                            },
                            row});
     });
-    Replay(t, "monthStartSteps", records, 2220,
+    Replay(t, "monthStartSteps", records, 2820,
            {{"month-starts-past-2^53",
              "npm's month starts on the year of 2^53 - 1 steps are rounded doubles; the starts here are exact, and none for a "
              "year a month of which opens past int64 (1372, 2000)",
@@ -541,11 +542,11 @@ std::vector<Record> LabelRecords(size_t column, const std::string& call, std::st
 }  // namespace
 
 OW_TEST(calendar_parity_format_year_label) {
-    Replay(t, "formatYearLabel", LabelRecords(1, "FormatYearLabel", &OWCalendar::FormatYearLabel), 10580);
+    Replay(t, "formatYearLabel", LabelRecords(1, "FormatYearLabel", &OWCalendar::FormatYearLabel), 12973);
 }
 
 OW_TEST(calendar_parity_format_mid_label) {
-    Replay(t, "formatMidLabel", LabelRecords(2, "FormatMidLabel", &OWCalendar::FormatMidLabel), 10580);
+    Replay(t, "formatMidLabel", LabelRecords(2, "FormatMidLabel", &OWCalendar::FormatMidLabel), 12973);
 }
 
 // -- choosing a calendar -----------------------------------------------------------------------------------------------

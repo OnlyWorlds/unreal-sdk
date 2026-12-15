@@ -201,7 +201,7 @@ OW_TEST(calendar_validate_reads_a_calendar_the_reader_takes) {
          "null (npm throws): a value with no keys");
     t.Eq(Joined(OWCalendar::ValidateValue(J(R"({"version":1,"grain":"   "})"))), Joined(V({"Grain is required"})), "a grain of white space");
     t.Eq(Joined(OWCalendar::ValidateValue(J(R"({"version":1,"grain":"year","eras":[{"name":"S","start":10,"end":5,"direction":"Up"}]})"))),
-         std::string(), "a direction neither up nor down is checked as neither");
+         Joined(V({"Era \"S\": end must be after start"})), "a direction neither up nor down is checked as up (npm 4.256.4)");
     t.Eq(Joined(OWCalendar::ValidateValue(OWJsonValue::String(raw))),
          Joined(V({"Unsupported calendar version: undefined", "Grain is required"})), "a JSON string is a string here");
 }
@@ -223,6 +223,16 @@ OW_TEST(calendar_validate_an_open_era_ends_at_the_next_era_that_is_not_down) {
                              R"({"name":"New","start":100,"end":200,"direction":"sideways"}]})";
     t.Eq(Joined(OWCalendar::ValidateValue(J(skip))),
          Joined(V({"Eras \"Old\" and \"Ebb\" overlap", "Eras \"Old\" and \"Undertow\" overlap"})), "down eras between");
+}
+
+OW_TEST(calendar_validate_checks_an_era_whose_direction_is_not_down_as_up) {
+    // npm 4.256.4: the end-after-start check is for every era whose direction is not the string "down" (absent, "up",
+    // or a value of any other kind), as the reading counts such an era up. The down check stays for "down" alone.
+    for (const char* dir : {"1", "{}"}) {
+        const std::string raw = std::string(R"({"version":1,"grain":"year","eras":[{"name":"S","start":10,"end":5,"direction":)") + dir + "}]}";
+        t.Eq(Joined(OWCalendar::ValidateValue(J(raw))), Joined(V({"Era \"S\": end must be after start"})),
+             std::string("direction ") + dir + ": refused");
+    }
 }
 
 OW_TEST(calendar_validate_names_the_size_bound_past_its_line_and_not_at_it) {
