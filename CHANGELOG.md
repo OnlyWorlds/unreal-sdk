@@ -21,11 +21,14 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ### Changed
 
-- **Schema pin to serial 164** (`v0.34.1-dist.164`). The calendar profile now says that `{era}` prints an era's
+- **Schema pin to serial 165** (`v0.34.1-dist.165`). The calendar profile now says that `{era}` prints an era's
   `abbrev`, or its `name` when the `abbrev` is absent, and that an optional key of the wrong kind reads as absent: an
   era's `direction` is down only when it is the string `"down"` and its `restart` off only when it is `false`, and an
-  `abbrev` or a `step_name` that is not a string is ignored and counts toward no size bound. Its fixture holds 17 new
-  cases, 208 in all, which `OWCalendar` reads as written with the abbrev and the open era's end below. No schema file
+  `abbrev` or a `step_name` that is not a string is ignored and counts toward no size bound. Its steps 4 and 5 now say
+  what every reader here already did: an `up` era holds the steps from its `start` up to its `end`, which is not in it,
+  and a `down` era the steps below its pivot down to its `end`, which is; an `up` era without `end` runs to the next
+  `up` era in order of `start`; and a line closes up around an empty token in three passes. Its fixture holds 30 new
+  cases, 221 in all, which `OWCalendar` reads as written with the abbrev and the open era's end below. No schema file
   moved and the folder format stays 0.3.32. Nothing else changes in a reader; the generated files changed in their
   serial stamp only.
 
