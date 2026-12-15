@@ -36,10 +36,14 @@ using owtest::P;
 
 namespace {
 
-// The vectors' sha256 at godot-sdk a3f20da, and the profile fixture they were made from: the vendored
+// The vectors' sha256 at godot-sdk a3f20da, and the profile fixture they were made from: dist.163's
 // calendar.fixture.json.
 const char* const VectorsSha256 = "d6e9709318f8e86369470a4e38316a7097c9acd7ad2a446a92df65ee653f5472";
 const char* const FixtureSha256 = "97c22793bdcb66d71b3cdb068941d22621ffc9939518e148356533092ed207d9";
+// The vendored calendar.fixture.json: dist.164's. It holds dist.163's 191 cases unchanged (one case's why text aside)
+// and 17 more, so every calendar the vectors name reads the same value; the 17 are not in the vectors until they are
+// made again. When the fixture moves, check the named calendars again before moving this.
+const char* const VendoredFixtureSha256 = "9ba0e65b47622fe23c78d4aa10bf31ab1cc8846758b7c5568638a5a512104fd0";
 const char* const WeekdaySha256 = "2687f11807731574e004eb6e609412890e75cb07a3cd1463d134f496fd1148ef";
 
 std::string DataPath(const char* file) { return P().root + "/tests/data/" + file; }
@@ -250,7 +254,8 @@ OW_TEST(calendar_parity_the_vectors_are_the_godot_sdks_bytes) {
     t.Eq(Str(doc.Find("fixture_sha256")), std::string(FixtureSha256), "made from the pinned fixture");
     OWBytes fixture;
     t.Ok(OWFiles::Read(P().root + "/codegen/schema-dist/profiles/calendar.fixture.json", fixture), "the fixture is vendored");
-    t.Eq(owtest::Sha256Hex(fixture), std::string(FixtureSha256), "the vendored fixture is the one they were made from");
+    t.Eq(owtest::Sha256Hex(fixture), std::string(VendoredFixtureSha256),
+         "the vendored fixture is dist.164's, whose calendars the vectors name are dist.163's unchanged");
     const OWJsonValue* cs = doc.Find("calendars");
     size_t named = 0;
     if (cs)
@@ -259,7 +264,7 @@ OW_TEST(calendar_parity_the_vectors_are_the_godot_sdks_bytes) {
             ++named;
             t.Ok(ValueOf(c) != nullptr, NameOf(c) + ": the vendored fixture holds the case");
         }
-    t.Eq(named, size_t(95), "every calendar of the fixture");
+    t.Eq(named, size_t(95), "every calendar of dist.163's fixture");
     t.Eq(cs ? cs->Size() : 0, size_t(111), "111 calendars");
     t.Eq(Calendars().size(), size_t(111), "each reads as a calendar here, as in npm");
     OWBytes week;
