@@ -1,4 +1,4 @@
-// OWCalendar on the calendar profile's conformance fixture (schema-dist profiles/calendar.fixture.json, dist.164's
+// OWCalendar on the calendar profile's conformance fixture (schema-dist profiles/calendar.fixture.json, dist.165's
 // copy): every case by name, a refused value refused, each step's words and breakdown as the fixture gives them, and
 // the calendars found on a case's elements.
 // Then the readings the fixture leaves open (its gaps), as npm @onlyworlds/sdk 4.102.4 answers them (the profile's
@@ -23,8 +23,8 @@ using owtest::P;
 
 namespace {
 
-// The fixture's sha256 as dist.164's MANIFEST.json records it.
-const char* const DistSha256 = "9ba0e65b47622fe23c78d4aa10bf31ab1cc8846758b7c5568638a5a512104fd0";
+// The fixture's sha256 as dist.165's MANIFEST.json records it.
+const char* const DistSha256 = "12da9a8f2df1fc4c02deeadfb8f3a30684c1086e6c8ba7efc5f5451dca6c2a57";
 
 std::string FixturePath() { return P().root + "/codegen/schema-dist/profiles/calendar.fixture.json"; }
 
@@ -237,7 +237,7 @@ std::string Plain(const std::string& extra = "") {
 OW_TEST(calendar_fixture_is_the_pinned_one) {
     OWBytes raw;
     t.Ok(OWFiles::Read(FixturePath(), raw), "the calendar fixture is vendored: " + FixturePath());
-    t.Eq(owtest::Sha256Hex(raw), std::string(DistSha256), "the fixture's bytes are dist.164's");
+    t.Eq(owtest::Sha256Hex(raw), std::string(DistSha256), "the fixture's bytes are dist.165's");
     // And the vendored manifest says the same.
     OWBytes manifest;
     OWFiles::Read(P().root + "/codegen/schema-dist/MANIFEST.json", manifest);
@@ -262,10 +262,10 @@ OW_TEST(calendar_fixture_is_the_pinned_one) {
             ++refused;
         }
     }
-    t.Eq(cases->Size(), size_t(208), "208 cases (the profile page says 208)");
-    t.Eq(read, size_t(112), "112 calendars");
+    t.Eq(cases->Size(), size_t(221), "221 cases (the profile page says 221)");
+    t.Eq(read, size_t(125), "125 calendars");
     t.Eq(refused, size_t(96), "96 values a reader must refuse");
-    t.Eq(steps, size_t(441), "441 steps");
+    t.Eq(steps, size_t(464), "464 steps");
     t.Eq(with_elements, size_t(13), "13 cases with a world's elements");
     t.Eq(with_world, size_t(12), "12 with the World's own keys");
 }
