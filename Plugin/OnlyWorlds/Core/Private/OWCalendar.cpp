@@ -1637,7 +1637,7 @@ std::vector<std::string> ValidateValue(const OWJsonValue& raw) {
         if (!Truthy(Get(era, "name"))) errors.push_back("Every era needs a name");
         if (!IsFinite(start)) errors.push_back("Era \"" + name + "\": start must be a number");
         if (!Nullish(end) && !IsFinite(end)) errors.push_back("Era \"" + name + "\": end must be a number");
-        if (DirectionIs(direction, "up") && !Nullish(end) && LessOrEqual(end, start))
+        if (!DirectionIs(direction, "down") && !Nullish(end) && LessOrEqual(end, start))
             errors.push_back("Era \"" + name + "\": end must be after start");
         if (DirectionIs(direction, "down") && !Nullish(end) && LessOrEqual(start, end))
             errors.push_back("Era \"" + name + "\": a counting-down era must end below its start");
