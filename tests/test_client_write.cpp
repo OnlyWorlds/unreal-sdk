@@ -638,6 +638,32 @@ OW_TEST(client_write_agent_and_client_name_go_on_writes_alone) {
     }
 }
 
+// The TypeScript SDK's vector (4.256.7), as the Unity SDK's Client_TheImageAndFileTickets_CarryTheName ports it: the
+// image and file tickets carry X-OW-Client, the caller's name or the default, as the element writes do (the API
+// document declares it on POST /media/ticket and the 22 POST /{type}/{id}/files, so a ticket refused at a world's daily
+// count names its tool).
+OW_TEST(client_write_the_image_and_file_tickets_carry_the_name) {
+    const std::vector<std::pair<std::optional<std::string>, std::string>> cases = {{std::string("atlas"), "atlas"},
+                                                                                  {std::nullopt, "unreal-sdk"}};
+    for (const auto& [name, want] : cases) {
+        auto fake = Fake();
+        fake->status = 201;
+        fake->body = R"({"ticket":"t","upload_url":"https://u","exp":0,"prefix":"p/","max_bytes":10})";
+        OWClientConfig config = Config(fake);
+        config.client = name;
+        OWClient c(config);
+        Got<OWMediaTicket> media;
+        Got<OWFileTicket> file;
+        OWFileTicketRequest req;
+        req.name = "a.pdf";
+        req.size = 3;
+        c.CreateMediaTicket(media.H());
+        c.CreateFileTicket("character", "x", req, file.H());
+        t.Eq(fake->calls.size(), size_t(2), want + ": two requests");
+        for (const OWRequest& r : fake->calls) t.Eq(HeaderOr(r, "X-OW-Client"), want, r.method + " " + r.url);
+    }
+}
+
 OW_TEST(client_write_a_client_not_built_writes_nothing) {
     auto fake = Fake();
     OWClientConfig config = Config(fake);

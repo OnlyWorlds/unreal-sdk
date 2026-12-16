@@ -5,7 +5,7 @@
     "X-Session-Token",
     "Authorization"
   ],
-  "document_sha256": "fc9df2614316329f34f14ac40e14e73f37c22ccca7244e96455c9daecbe3800f",
+  "document_sha256": "a56c47f90a30ea3503b028d8a86da53f74ebfacb365c49ec76465d1f86a08813",
   "error_codes": {
     "already_member": 409,
     "already_reported": 409,
@@ -115,7 +115,7 @@
     "types_with_field",
     "unknown_fields"
   ],
-  "fetched": "2026-12-12T18:12+01:00",
+  "fetched": "2026-12-16T20:26+01:00",
   "openapi_version": "2.0",
   "paths": {
     "/api/v2/ability": {
@@ -509,7 +509,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -2637,7 +2638,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -3311,7 +3313,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -4068,7 +4071,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -4768,7 +4772,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -5490,7 +5495,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -6135,7 +6141,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -6799,7 +6806,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -7501,7 +7509,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -8126,7 +8135,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -9008,7 +9018,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -9625,7 +9636,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -10209,7 +10221,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -10623,7 +10636,9 @@
     },
     "/api/v2/media/ticket": {
       "POST": {
-        "header": [],
+        "header": [
+          "X-OW-Client"
+        ],
         "query": [],
         "response": [
           "exp",
@@ -11174,7 +11189,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -11845,7 +11861,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -12467,7 +12484,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -13054,7 +13072,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -13782,7 +13801,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -14494,7 +14514,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -15234,7 +15255,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -15898,7 +15920,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [
@@ -16725,7 +16748,8 @@
           "size"
         ],
         "header": [
-          "X-OW-Agent"
+          "X-OW-Agent",
+          "X-OW-Client"
         ],
         "query": [],
         "response": [

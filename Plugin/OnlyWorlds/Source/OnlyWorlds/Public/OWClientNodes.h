@@ -80,7 +80,7 @@ struct ONLYWORLDS_API FOWClientConfig
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
 	int64 PageSize = 100;
 
-	/** This tool's name, sent as X-OW-Client on every element write and on no read; the server stores it on what the write changed. Lower case letters, digits and hyphens, 1 to 32 ("my-game", no version), else every call refuses. "" for the core's own, unreal-sdk. */
+	/** This tool's name, sent as X-OW-Client on every element write and on the image and file tickets, and on no read; the server stores it on what the write changed. Lower case letters, digits and hyphens, 1 to 32 ("my-game", no version), else every call refuses. "" for the core's own, unreal-sdk. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
 	FString Client;
 
@@ -955,7 +955,7 @@ struct ONLYWORLDS_API FOWRequestOptions
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
 	bool bWrite = false;
 
-	/** One of the element writes the server reads X-OW-Client on: the config's Client goes. */
+	/** One of the writes the server reads X-OW-Client on (the element writes, the image and file tickets): the config's Client goes. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Client")
 	bool bElementWrite = false;
 
