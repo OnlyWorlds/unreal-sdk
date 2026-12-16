@@ -112,7 +112,7 @@ bool FOWFileNodesImageTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("UploadImage: the type"), Run.Probe->Image.Type, FString(TEXT("image/png")));
 		if (TestEqual(TEXT("UploadImage: two requests"), static_cast<int32>(Run.Fake->Sent.size()), 2))
 		{
-			TestEqual(TEXT("the ticket"), OWFNT::Line(Run.Fake->Sent[0]), FString(TEXT("POST /media/ticket|API-Key=ow_w_test; API-Pin=1234")));
+			TestEqual(TEXT("the ticket"), OWFNT::Line(Run.Fake->Sent[0]), FString(TEXT("POST /media/ticket|API-Key=ow_w_test; API-Pin=1234; X-OW-Client=unreal-sdk")));
 			TestEqual(TEXT("the host"), OWFNT::Line(Run.Fake->Sent[1]),
 				FString(TEXT("POST https://upload.test/v1/upload|Authorization=Bearer t.sig; X-Key=u/w1/x.png")));
 			TestTrue(TEXT("the bytes whole"), Run.Fake->Sent[1].body && *Run.Fake->Sent[1].body == std::string("\x89P\0", 3));
@@ -231,7 +231,7 @@ bool FOWFileNodesFilesTest::RunTest(const FString& Parameters)
 		if (TestEqual(TEXT("UploadElementFile: two requests"), static_cast<int32>(Run.Fake->Sent.size()), 2))
 		{
 			TestEqual(TEXT("the ticket"), OWFNT::Line(Run.Fake->Sent[0]),
-				FString(TEXT("POST /location/l1/files|API-Key=ow_w_test; API-Pin=1234; Content-Type=application/json")));
+				FString(TEXT("POST /location/l1/files|API-Key=ow_w_test; API-Pin=1234; Content-Type=application/json; X-OW-Client=unreal-sdk")));
 			TestEqual(TEXT("its body"), OWFNT::BodyLine(Run.Fake->Sent[0]),
 				FString(TEXT("{\"name\":\"Map.pdf\",\"kind\":\"pdf\",\"size\":5,\"label\":\"description\"}")));
 			TestEqual(TEXT("the host"), OWFNT::Line(Run.Fake->Sent[1]), FString(TEXT("POST https://upload.test/v1/file|Authorization=Bearer f.sig")));

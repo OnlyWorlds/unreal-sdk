@@ -111,11 +111,12 @@ struct OWClientConfig {
     // stores that the header was there, never its value). It describes the caller, so only the caller sets it: off in
     // a tool people use. An agent seat's key is recorded as an agent without it. Off by default.
     bool agent = false;
-    // This client's own name, sent as X-OW-Client on every element write and on no read: the server stores it on the element
-    // (changed_client) and on a feed's delete row (deleted_client), so a reader can tell which tool made a change.
-    // Absent: OWClient::DefaultClientName. The server's rule, exact: lower case letters, digits and hyphens, 1 to 32
-    // characters ([a-z0-9-]{1,32}), no version ("atlas", not "atlas-1.76"); anything else, "" included, is refused when
-    // the client is built, nothing trimmed.
+    // This client's own name, sent as X-OW-Client on every element write and on the image and file tickets, and on no
+    // read: the server stores it on the element (changed_client) and on a feed's delete row (deleted_client), so a
+    // reader can tell which tool made a change, and names it in its record of a ticket refused at the world's daily
+    // count. Absent: OWClient::DefaultClientName. The server's rule, exact: lower case letters, digits and hyphens, 1
+    // to 32 characters ([a-z0-9-]{1,32}), no version ("atlas", not "atlas-1.76"); anything else, "" included, is
+    // refused when the client is built, nothing trimmed.
     std::optional<std::string> client;
 };
 
@@ -507,7 +508,7 @@ struct OWRequestOptions {
     // unhide, propose, accept, review): an agent client (OWClientConfig::agent) sends it.
     bool write = false;
     // One of the writes the server reads X-OW-Client on (create, put, patch, delete, links, bulk, propose, accept,
-    // review): the client's name (OWClient::ClientName) goes.
+    // review, the image and file tickets): the client's name (OWClient::ClientName) goes.
     bool element_write = false;
     // A write the server may answer 202 with {proposal} (put, patch, links): a 202 is then an error with IsProposed and
     // its `proposal`, never a body that is not the element.
@@ -852,18 +853,19 @@ public:
 
     // -- Images (OWMedia.h) ------------------------------------------------------------------------------------------
     //
-    // An image is two steps: a ticket from the server (a write: the key and its PIN, no X-OW-*), then the bytes straight to
-    // the upload host the ticket names, as a POST with Authorization: Bearer <ticket> and nothing else of this
-    // client's: no key, PIN, account token or X-OW-*. The host's refusals arrive as kind Api with its code (its
-    // {"error": "<code>"} read as one); no answer from it is kind Transport naming its URL, never the ticket. An
-    // account token and a keyless client are refused at the ticket, nothing sent. Mirrors the TypeScript SDK's
-    // createMediaTicket ... removeImage and the Unity SDK's CreateMediaTicketAsync ... RemoveImageAsync.
+    // An image is two steps: a ticket from the server (a write: the key and its PIN, X-OW-Client and no X-OW-Agent),
+    // then the bytes straight to the upload host the ticket names, as a POST with Authorization: Bearer <ticket> and
+    // nothing else of this client's: no key, PIN, account token or X-OW-*. The host's refusals arrive as kind Api with
+    // its code (its {"error": "<code>"} read as one); no answer from it is kind Transport naming its URL, never the
+    // ticket. An account token and a keyless client are refused at the ticket, nothing sent. Mirrors the TypeScript
+    // SDK's createMediaTicket ... removeImage and the Unity SDK's CreateMediaTicketAsync ... RemoveImageAsync.
 
     // POST /media/ticket, no body: permission to upload one image into this world, short-lived (exp) and single-use,
     // counted toward the world's daily limit. UploadImage asks for one itself; ask here to send the bytes yourself.
-    // The server's refusals: 403 storage_full (the account's image storage is used up), 429 quota_exceeded
+    // Sent with X-OW-Client, the client's name, which the server names in its record of a ticket refused at the world's
+    // daily count. The server's refusals: 403 storage_full (the account's image storage is used up), 429 quota_exceeded
     // (IsQuotaExceeded, with retry_after) or rate_limited (wrong PINs), 503 media_unavailable. Mirrors the TypeScript
-    // SDK's `createMediaTicket`.
+    // SDK's `createMediaTicket` (X-OW-Client from 4.256.7).
     void CreateMediaTicket(OWHandler<OWMediaTicket> done);
     // Upload one image and get its permanent public URL: a ticket (CreateMediaTicket, unless options.ticket is given),
     // then the bytes to its upload_url, with X-Key when options.key is not empty. webp, png, jpeg or avif, read from the
@@ -902,11 +904,12 @@ public:
     // POST /{type}/{id}/files with {name, kind, size, label?}: permission to upload one file onto this element, 10
     // minutes and single-use. The kind is read from the name when request.kind is absent; a name that is empty, or
     // whose extension the server takes no file with, is refused, nothing sent, naming the extensions it takes. X-OW-Agent on
-    // an agent client (the one files route the API document lists it on), no X-OW-Client, no Idempotency-Key (the
-    // single-use ticket is the idempotency). The server's refusals: 413 file_too_large (IsFileTooLarge), 403 files_full
+    // an agent client (the one files route the API document lists it on), X-OW-Client with the client's name (which the
+    // server names in its record of a ticket refused at the world's daily count), no Idempotency-Key (the single-use
+    // ticket is the idempotency). The server's refusals: 413 file_too_large (IsFileTooLarge), 403 files_full
     // (IsFilesFull) or not_author (IsNotAuthor), 422 invalid_request (param kind, name, size or label), 429
     // quota_exceeded (IsQuotaExceeded) or rate_limited, 503 media_unavailable. Mirrors the TypeScript SDK's
-    // `createFileTicket`.
+    // `createFileTicket` (X-OW-Client from 4.256.7).
     void CreateFileTicket(const std::string& type, const std::string& id, const OWFileTicketRequest& request,
                           OWHandler<OWFileTicket> done);
     // Attach one file to an element: a ticket (CreateFileTicket with the bytes' length as its size, unless
@@ -951,7 +954,7 @@ public:
 
     // The name sent as X-OW-Client when the config gives none.
     static const char* const DefaultClientName;  // "unreal-sdk"
-    // The name this client sends as X-OW-Client on element writes.
+    // The name this client sends as X-OW-Client on element writes and on the image and file tickets.
     const std::string& ClientName() const;
     // True when the config declared this client an AI agent (X-OW-Agent wherever the API document declares it).
     bool Agent() const;

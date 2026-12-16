@@ -19,6 +19,18 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Changed
+
+- **The image and file tickets name the client.** `CreateMediaTicket` (so `UploadImage` too) and `CreateFileTicket`
+  (so `UploadFile` too) now send `X-OW-Client` with the client's name (`OWClientConfig::client`, or `unreal-sdk` when
+  none is given), as the element writes do; on Blueprints, the upload nodes send the config's `Client` the same way.
+  The server's API document declares the header on `POST /media/ticket` and the 22 `POST /{type}/{id}/files` routes,
+  and the server names the tool in its record of a ticket refused at a world's daily count. The file ticket still
+  sends `X-OW-Agent` on a client declared an agent; the image ticket still sends none. Nothing the server answers
+  changes. Parity with the TypeScript SDK 4.256.7, its test vector ported.
+- Tests only: the wire fixture re-vendored from the Unity SDK (the server's API document `a56c47f90a30`), which
+  declares `X-OW-Client` on the image and file ticket routes; no route, body key or error code moved.
+
 ## [0.30.2] - 2026-12-15
 
 A patch release. Validation gives an era whose direction is anything but `"down"` the up check, as the reading

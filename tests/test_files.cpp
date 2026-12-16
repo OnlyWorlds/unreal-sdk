@@ -2,10 +2,10 @@
 // ListFiles, WorldFiles, CreateFileTicket, UploadFile, FileDownloadLink and RemoveFile: each route's method, path and
 // body; no Idempotency-Key on the ticket; the kind read from the name as keel reads it; the two-step upload (the ticket
 // from keel, the raw bytes to upload_url with the ticket alone); keel's and the upload host's refusals as typed errors;
-// X-OW-Agent on the ticket alone; on_progress once after success; an account token refused with nothing sent. The
-// TypeScript SDK's test/files.test.mjs, ported test by test (its four XMLHttpRequest tests have no twin here: the
-// transport reports no progress), with its account-token rows; added_by.owner as served and a ticket or a download link
-// never in an error's words are the Unity SDK's OWFileRouteTests.
+// X-OW-Agent and X-OW-Client on the ticket alone; on_progress once after success; an account token refused with nothing
+// sent. The TypeScript SDK's test/files.test.mjs, ported test by test (its four XMLHttpRequest tests have no twin here:
+// the transport reports no progress), with its account-token rows; added_by.owner as served and a ticket or a download
+// link never in an error's words are the Unity SDK's OWFileRouteTests.
 
 #include "ow_test.h"
 #include "fake_transport.h"
@@ -201,8 +201,8 @@ OW_TEST(files_create_file_ticket_posts_name_kind_size_label_with_the_key_and_pin
          "name, kind, size, label");
     t.Eq(BodyOr(fake->calls[1]), std::string(R"({"name":"Map notes.pdf","kind":"pdf","size":5})"), "no label: none sent");
     for (const OWRequest& r : fake->calls)
-        t.Eq(Headers(r), std::string("API-Key=ow_w_test|API-Pin=1234|Content-Type=application/json"),
-             "the key and the PIN; no Idempotency-Key, no X-OW-Client, no X-OW-Agent on a person's client");
+        t.Eq(Headers(r), std::string("API-Key=ow_w_test|API-Pin=1234|Content-Type=application/json|X-OW-Client=unreal-sdk"),
+             "the key and the PIN, the client's name; no Idempotency-Key, no X-OW-Agent on a person's client");
 }
 
 OW_TEST(files_the_kind_is_read_from_the_name_as_keel_reads_it) {
@@ -493,7 +493,8 @@ OW_TEST(files_an_agent_client_sends_x_ow_agent_on_the_ticket_alone) {
         const OWRequest& r = fake->calls[i];
         const bool ticket = i == 2;
         t.Eq(HeaderOr(r, "X-OW-Agent"), std::string(ticket ? "1" : "<absent>"), r.method + " " + r.url);
-        t.Eq(HeaderOr(r, "X-OW-Client"), std::string("<absent>"), "no client name: " + r.method + " " + r.url);
+        t.Eq(HeaderOr(r, "X-OW-Client"), std::string(ticket ? "unreal-sdk" : "<absent>"),
+             "the client's name on the ticket alone: " + r.method + " " + r.url);
     }
     auto plain = Fake();
     plain->body = Ticket;

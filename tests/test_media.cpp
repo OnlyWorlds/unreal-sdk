@@ -1,10 +1,10 @@
 // OWClient's images through a fake transport (tests/fake_transport.h): no test touches the network. CreateMediaTicket,
-// UploadImage, CreateRemovalTicket and RemoveImage: the keel ticket (the key and its PIN, no X-OW-*), then the upload
-// host's step (the ticket's own URL, the ticket as a Bearer and nothing else of the client's), keel's and the host's
-// refusals as typed errors, a ticket's max_bytes held before any byte is sent, an account token refused with nothing
-// sent, and a ticket never in an error's words. The TypeScript SDK's image tests (test/v2-client.test.mjs, "Images:
-// the keel ticket, then the bytes to the edge", and the agent and account-token rows), ported test by test; the
-// ticket-in-words case is the Unity SDK's OWMediaRouteTests.
+// UploadImage, CreateRemovalTicket and RemoveImage: the keel ticket (the key and its PIN, and X-OW-Client), then the
+// upload host's step (the ticket's own URL, the ticket as a Bearer and nothing else of the client's), keel's and the
+// host's refusals as typed errors, a ticket's max_bytes held before any byte is sent, an account token refused with
+// nothing sent, and a ticket never in an error's words. The TypeScript SDK's image tests (test/v2-client.test.mjs,
+// "Images: the keel ticket, then the bytes to the edge", and the agent and account-token rows), ported test by test;
+// the ticket-in-words case is the Unity SDK's OWMediaRouteTests.
 
 #include "ow_test.h"
 #include "fake_transport.h"
@@ -96,7 +96,8 @@ OW_TEST(media_ticket_posts_with_the_key_and_pin_and_no_body) {
     t.Eq(r.url, Base + "/media/ticket", "the route");
     t.Eq(r.method, std::string("POST"), "the method");
     t.Eq(BodyOr(r), std::string("<none>"), "no body");
-    t.Eq(Headers(r), std::string("API-Key=ow_w_test|API-Pin=1234"), "the key and the PIN, nothing else");
+    t.Eq(Headers(r), std::string("API-Key=ow_w_test|API-Pin=1234|X-OW-Client=unreal-sdk"),
+         "the key and the PIN, and the client's name");
     t.Ok(g.reply.Ok(), "the ticket: " + g.Why());
     t.Eq(g.reply.value.ticket, std::string("tkt.sig"), "ticket");
     t.Eq(g.reply.value.upload_url, std::string("https://upload.example/v1/upload"), "upload_url");
@@ -275,7 +276,7 @@ OW_TEST(media_an_agent_client_sends_no_x_ow_agent_on_the_image_ticket_or_to_the_
     t.Eq(fake->calls.size(), size_t{2}, "two requests");
     if (fake->calls.size() != 2) return;
     t.Eq(HeaderOr(fake->calls[0], "X-OW-Agent"), std::string("<absent>"), "none on the ticket");
-    t.Eq(HeaderOr(fake->calls[0], "X-OW-Client"), std::string("<absent>"), "no client name on the ticket");
+    t.Eq(HeaderOr(fake->calls[0], "X-OW-Client"), std::string("unreal-sdk"), "the client's name on the ticket");
     t.Eq(Headers(fake->calls[1]), std::string("Authorization=Bearer tkt.sig|X-Key=u/w1/x.png"), "the edge's two");
 }
 

@@ -38,7 +38,8 @@ struct OWClient::State {
     OWKeyKind kind = OWKeyKind::None;
     std::optional<std::string> world;
     std::shared_ptr<OWTransport> transport;
-    // The name sent as X-OW-Client on element writes, and whether X-OW-Agent goes with them.
+    // The name sent as X-OW-Client on element writes and the image and file tickets, and whether X-OW-Agent goes with
+    // the writes.
     std::string client_name;
     bool agent = false;
     // The last tip read's ETag ("" when it sent none) and the tip its 200 answered, which a 304 hands back.
@@ -257,10 +258,11 @@ struct How {
     // An element write, a propose, an accept or a review: X-OW-Client, and X-OW-Agent on an agent client, the operations
     // the API document declares both on.
     bool write = false;
-    // X-OW-Agent alone on an agent client, never X-OW-Client: the file ticket, the one files route the API document
-    // declares it on (its upload's added_by.agent then reads true).
+    // X-OW-Agent on an agent client, without write's X-OW-Client: the file ticket, the one files route the API document
+    // declares it on (its upload's added_by.agent then reads true), which sets named beside it.
     bool agent = false;
-    // X-OW-Client alone, never X-OW-Agent: a raw request's element_write without its write.
+    // X-OW-Client, without write's X-OW-Agent: a raw request's element_write without its write, and the image and file
+    // tickets (the server names the tool in its record of a ticket refused at the world's daily count).
     bool named = false;
     // A write the server may answer 202 with {proposal} (an upsert, a patch, a link edit): a 202 is then a proposal, never
     // the element.
@@ -350,7 +352,7 @@ void SendRequest(const StatePtr& s, const std::string& method, const std::string
     if (!how.idempotency_key.empty()) request.headers.emplace_back("Idempotency-Key", how.idempotency_key);
     // Presence is the declaration, the value is never stored: opt-in, and only on the writes the API document declares it
     // on (write: the element writes, a propose, an accept and a review; agent: the file ticket). The client's name goes on
-    // the writes (and a raw request's named one), and never on a read.
+    // the writes (and a raw request's named one, and the image and file tickets), and never on a read.
     if (s->agent && (how.write || how.agent)) request.headers.emplace_back("X-OW-Agent", "1");
     if (how.write || how.named) request.headers.emplace_back("X-OW-Client", s->client_name);
     if (!how.if_none_match.empty()) request.headers.emplace_back("If-None-Match", how.if_none_match);
@@ -2053,7 +2055,9 @@ void HostSend(const StatePtr& s, const std::string& what, const std::string& hos
 
 void MediaTicketOn(const StatePtr& s, OWHandler<OWMediaTicket> done) {
     std::string path = "/media/ticket";
-    SendRequest(s, "POST", path, {}, How{}, TypedAnswer<OWMediaTicket>("POST " + path, std::move(done)));
+    How how;
+    how.named = true;
+    SendRequest(s, "POST", path, {}, how, TypedAnswer<OWMediaTicket>("POST " + path, std::move(done)));
 }
 
 void RemovalTicketOn(const StatePtr& s, const std::string& key_or_url, OWHandler<OWRemovalTicket> done) {
@@ -2094,6 +2098,7 @@ void FileTicketOn(const StatePtr& s, const std::string& type, const std::string&
     if (req.label) body.Set("label", OWJsonValue::String(*req.label));
     How how;
     how.agent = true;
+    how.named = true;
     how.body = BodyText(body, why);
     if (!why.empty()) return Refuse(done, why);
     SendRequest(s, "POST", path, {}, how, TypedAnswer<OWFileTicket>("POST " + path, std::move(done)));
