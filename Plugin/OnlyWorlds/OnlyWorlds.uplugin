@@ -1,7 +1,7 @@
 {
 	"FileVersion": 3,
-	"Version": 39,
-	"VersionName": "0.30.2",
+	"Version": 40,
+	"VersionName": "0.30.3",
 	"FriendlyName": "OnlyWorlds",
 	"Description": "OnlyWorlds worlds in your game: a world folder or .owworld file on disk as Blueprint structs, and the onlyworlds.com API as JSON text through Blueprint nodes and C++. Win64, Unreal Engine 5.8.",
 	"Category": "OnlyWorlds",
