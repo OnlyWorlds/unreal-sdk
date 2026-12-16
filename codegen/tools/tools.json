@@ -378,8 +378,8 @@
         "owworld"
       ],
       "open": {
-        "world": "https://windrose.onlyworlds.com/?world={world}",
-        "element": "https://windrose.onlyworlds.com/?world={world}&element={id}",
+        "world": "https://windrose.onlyworlds.com/?world={world}&from={from}",
+        "element": "https://windrose.onlyworlds.com/?world={world}&element={id}&from={from}",
         "needs": null,
         "element_skips": [
           "room",

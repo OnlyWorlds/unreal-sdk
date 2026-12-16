@@ -28,6 +28,10 @@ the detail a maintainer needs; the history before this file is in the git log.
   and the server names the tool in its record of a ticket refused at a world's daily count. The file ticket still
   sends `X-OW-Agent` on a client declared an agent; the image ticket still sends none. Nothing the server answers
   changes. Parity with the TypeScript SDK 4.256.7, its test vector ported.
+- **`OWTools` repinned at the tools list's `c49b245`: Windrose's links carry `{from}`.** Its world and element links
+  now end in `&from={from}`, which `OWOpeners::OpenersFor` and the Open with nodes fill with the surface's own tool as
+  they fill every other row's (and remove when the surface names none), so Windrose can tell a press from
+  onlyworlds.com. Still eight rows (tools.json sha256 `8a9d4be3…`), the same pin as the TypeScript SDK 4.258.1.
 - Tests only: the wire fixture re-vendored from the Unity SDK (the server's API document `a56c47f90a30`), which
   declares `X-OW-Client` on the image and file ticket routes; no route, body key or error code moved.
 

@@ -867,6 +867,19 @@ OW_TEST(openers_the_baked_list_offers_windrose_on_its_two_worlds_only) {
     const OWOpenersResult mine = OWOpeners::OpenersFor(OWTools::All(), OWOpeners::World, own, here);
     const OWOpener* r = row(mine);
     t.Ok(r && r->state == std::optional<std::string>(OWOpeners::YouAreHere), "Windrose's own menu: You are here");
+    // Since the list at c49b245 both links end in &from={from}: filled with the surface's own tool, removed without one
+    // (the links above).
+    OWOpenerSurface atlas = pub;
+    atlas.tool = "atlas";
+    const OWOpenersResult from_world = OWOpeners::OpenersFor(OWTools::All(), OWOpeners::World, own, atlas);
+    r = row(from_world);
+    t.Eq(r ? r->href : std::string("<no row>"), "https://windrose.onlyworlds.com/?world=" + sikelia + "&from=atlas",
+         "Atlas's menu: the world's link names Atlas");
+    const OWOpenersResult from_element = OWOpeners::OpenersFor(OWTools::All(), OWOpeners::Element, own_element, atlas);
+    r = row(from_element);
+    t.Eq(r ? r->href : std::string("<no row>"),
+         "https://windrose.onlyworlds.com/?world=" + sikelia + "&element=" + Element + "&from=atlas",
+         "Atlas's menu: the element's link names Atlas");
 }
 
 // The OnlyWorlds mapper (the list at aa00969): a world door and an element door, needs an account but opens a public
