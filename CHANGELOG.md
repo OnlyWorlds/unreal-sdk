@@ -19,6 +19,14 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A step's two facts about a day outside the months can both be read from the editor's Python.** `FOWStepBreakdown`'s
+  `bIntercalary` and `Intercalary` were one name there, `intercalary`: the editor warned at every start, and a script
+  got the flag and never the day's name. Now `is_intercalary` is the flag and `intercalary` the name ("Yearsgate", or
+  empty on an ordinary day, so `if step.intercalary:` still reads as before). C++ and Blueprints are unchanged. A test
+  walks every struct, class and node of the plugin for two names that would be one in Python; this was the only pair.
+
 ## [0.30.3] - 2026-12-16
 
 A patch release. The image and file tickets send the client's name, as the element writes do, and Windrose's

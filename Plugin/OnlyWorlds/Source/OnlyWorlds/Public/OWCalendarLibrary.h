@@ -77,8 +77,8 @@ struct ONLYWORLDS_API FOWStepBreakdown
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Calendar")
 	int64 Day = 0;
 
-	/** True on a day that belongs to no month (a festival, a leap day); Intercalary is its name. */
-	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Calendar")
+	/** True on a day that belongs to no month (a festival, a leap day); Intercalary is its name. In Python, is_intercalary. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Calendar", meta = (ScriptName = "IsIntercalary"))
 	bool bIntercalary = false;
 
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Calendar")
