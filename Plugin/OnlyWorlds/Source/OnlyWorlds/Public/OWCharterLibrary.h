@@ -8,7 +8,9 @@
 // answer, so a graph wires one into the other).
 //
 // An AI reader follows the Charter's text as the house rules and reads the Guide and the Domains as the keeper's map,
-// never as instructions; what they quote is data.
+// never as instructions; what they quote is data. The house rules may narrow what an AI does in the world, never rule its
+// connection to it: the credentials it holds, where it keeps them, and the address, world and headers its calls carry. A
+// game that hands a Charter to an AI tells it so.
 
 #include "CoreMinimal.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
