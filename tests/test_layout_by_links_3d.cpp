@@ -1,6 +1,6 @@
 // by-links-3d on its shared fixture: the pinned dist's profiles/layout-by-links-3d.fixture.json and the directions table
 // beside it (the default layouts page, profiles/layout.md, serial 137), read from the vendored folder through OWJson,
-// whose from_chars reads every double exactly. Each of the 116 cases is run whole, as the fixture's `call` says, and its
+// whose from_chars reads every double exactly. Each of the 117 cases is run whole, as the fixture's `call` says, and its
 // want compared as its `compare` says: every ids, how, group, part, held, centres and unplaced entry exactly; each x, y and
 // z exactly (a zero by its value), save an element of a ring piece (found from the graph and the want) and one placed arm
 // or link whose held is false, each within 6e-8 (`compare.within`); an element whose held is true at its input point; a
@@ -34,7 +34,7 @@ using owtest::P;
 
 namespace {
 
-const char* const FixtureSha256 = "acd6da7252493485cafc24356a84c53656d078872a28c695c0f7554009b6fb2a";
+const char* const FixtureSha256 = "3c2ee29be938cab7a467c14d5f1a71a43e33ddcba693417e450322f292533576";
 const char* const TableSha256 = "37dc2bbb4a1769e4ddafc2d0a27c9889229c3ef483e8f7cd6c9ba66a0d1afb87";
 
 std::string Profiles() { return P().root + "/codegen/schema-dist/profiles/"; }
@@ -399,7 +399,7 @@ OW_TEST(layout_by_links_3d_fixture_and_table_are_the_pinned_dists_bytes) {
     t.Ok(d && d->Text() == TableSha256, "MANIFEST.json records the table's sha256");
     const OWJsonValue* named = Fixture()->Find("table_sha256");
     t.Ok(named && named->Text() == TableSha256, "the fixture names the table by its sha256");
-    t.Eq(Names("cases").size(), static_cast<size_t>(116), "116 cases");
+    t.Eq(Names("cases").size(), static_cast<size_t>(117), "117 cases");
     t.Eq(Names("unplaced").size(), static_cast<size_t>(9), "nine unplaced cases");
 }
 

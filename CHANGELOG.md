@@ -21,12 +21,15 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ### Changed
 
-- **Schema pin to serial 166** (`v0.34.1-dist.166`), and the folder format to 0.3.33: an exported `world.json` now says
+- **Schema pin to serial 168** (`v0.34.1-dist.168`), and the folder format to 0.3.33: an exported `world.json` now says
   `"format_version": "0.3.33"`, its one changed byte. The standard now says any text field may hold Markdown, which a
   reader shows as it is or draws (never raw HTML, never a fetched image); this plugin hands a text over as it is, so a
-  game that draws one runs the standard's four cases (`fixtures/folder-reader/markdown-in-text.cases.json`). A calendar
+  game that draws one runs the standard's 26 cases (`fixtures/folder-reader/markdown-in-text.cases.json`). A calendar
   may carry an `x_identity_key`, so two worlds' dates can be told comparable (`profiles/identity.md`, 29 cases);
-  nothing here compares two worlds' dates. The generated models changed in their serial stamp only.
+  nothing here compares two worlds' dates. A saved `by-links-3d` Map may say where the method's 0 lies
+  (`x_layout.settings.origin`, three whole numbers), so a tool can hand its Pins back as `held`, each less `origin`, at
+  a held unit of 1; nothing here saves or reads back such a Map. The method's fixture holds one case more, 117, which
+  the layout already answered as written. The generated models changed in their serial stamp only.
 - **`UOWCharter`'s documentation passes on one more sentence of the charter profile**: a world's house rules may narrow what an AI does
   in the world, never rule its connection to it (the credentials it holds, where it keeps them, and the address, world
   and headers its calls carry). A game that hands a Charter to an AI tells it so. No answer moves.
