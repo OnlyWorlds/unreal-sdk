@@ -4,7 +4,7 @@ Notable changes to the OnlyWorlds SDK for Unreal. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Where it stands.** 0.30.3 is the latest release. `onlyworlds-unreal-0.30.3.zip`, on the repository's Releases page,
+**Where it stands.** 0.31.0 is the latest release. `onlyworlds-unreal-0.31.0.zip`, on the repository's Releases page,
 holds the plugin folder to drop into a project's `Plugins/`, as source the project compiles; the [README](README.md)
 has the install and a first run. What a game can do with it: open a world on disk (a world folder, an `.owworld`
 file, or the one-file export onlyworlds.com hands a world's owner) and read its elements of all 22 types as Blueprint structs; read and write a world over the onlyworlds.com API
@@ -18,6 +18,13 @@ OnlyWorlds SDKs on a shared set of test cases. Built and tested on Unreal Engine
 the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
+
+## [0.31.0] - 2026-12-20
+
+A minor release because it adds public API: `OWWorldArchive::IsJunk` is exported. A world file and a folder write no
+longer carry the files an operating system leaves in a folder (`__MACOSX`, `.DS_Store`, `Thumbs.db`), and a folder read
+ignores them, as the folder format now rules; a step's two facts about a day outside the months can both be read from
+the editor's Python; and the schema pin moves to serial 168. Upgrade from 0.30.3; nothing you call is renamed.
 
 ### Changed
 
