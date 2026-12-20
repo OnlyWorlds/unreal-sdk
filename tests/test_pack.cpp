@@ -12,6 +12,7 @@
 #include "OWWorldArchive.h"
 #include "OWZip.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <iterator>
@@ -346,4 +347,111 @@ OW_TEST(pack_zip64_from_65535_entries) {
     t.Eq(r.files.size(), size_t(65535), "every file back");
     OWPacked small = OWWorldArchive::PackFiles({{"world.json", B("{\"id\":\"w\"}")}}, "w");
     t.Ok(!OWZip::Walk(small.bytes.data(), small.bytes.size()).zip64, "a small world is a classic zip");
+}
+
+// Folder spec OW-4: a path segment exactly __MACOSX, .DS_Store or Thumbs.db, as written, is the operating system's and
+// never the world's: no writer emits one, records/ and media/ included, whatever it is handed, and the folder read holds
+// none. Any other name keeps what it had (thumbs.db is a producer's own file).
+namespace {
+
+std::vector<std::string> OsJunkIn(const std::vector<std::string>& names) {
+    std::vector<std::string> found;
+    for (const std::string& name : names) {
+        size_t start = 0;
+        for (;;) {
+            size_t slash = name.find('/', start);
+            std::string seg = name.substr(start, slash == std::string::npos ? std::string::npos : slash - start);
+            if (seg == "__MACOSX" || seg == ".DS_Store" || seg == "Thumbs.db") {
+                found.push_back(name);
+                break;
+            }
+            if (slash == std::string::npos) break;
+            start = slash + 1;
+        }
+    }
+    return found;
+}
+
+std::vector<std::string> KeysOf(const OWFileMap& files) {
+    std::vector<std::string> keys;
+    for (const auto& kv : files) keys.push_back(kv.first);
+    return keys;
+}
+
+bool Holds(const std::vector<std::string>& names, const std::string& name) {
+    return std::find(names.begin(), names.end(), name) != names.end();
+}
+
+}  // namespace
+
+OW_TEST(pack_the_three_os_names_are_never_written_at_any_depth) {
+    OWArchiveRead base = OWWorldArchive::ReadFile(P().fixtures + "/pass-good.owworld");
+    t.Ok(base.ok, "the base world reads");
+    OWFileMap junk;
+    junk["records/test-producer/a.json"] = B("{}");
+    junk["records/test-producer/Thumbs.db"] = B("x");
+    junk["records/test-producer/.DS_Store"] = B("x");
+    junk["records/test-producer/__MACOSX/._a.json"] = B("x");
+    junk["records/Thumbs.db"] = B("x");
+    junk["media/Thumbs.db"] = B("x");
+    junk["media/.DS_Store"] = B("x");
+    junk["media/__MACOSX/._a.png"] = B("x");
+    junk["elements/Thumbs.db"] = B("x");
+    junk["elements/__MACOSX/x.json"] = B("{\"id\":\"mac\"}");
+    junk["elements/character/Thumbs.db"] = B("x");
+    junk["elements/character/__MACOSX/x.txt"] = B("x");
+    junk["__MACOSX/._world.json"] = B("x");
+    junk["records/other-producer/thumbs.db"] = B("kept");
+    std::string root = P().tmp + "/junk-abbey";
+    OWFiles::RemoveTree(root);
+    WriteTree(root, base.files);
+    WriteTree(root, junk);
+    const std::vector<std::string> kept = {"records/test-producer/a.json", "media/a.png", "records/other-producer/thumbs.db"};
+
+    // PackFolder and Pack, from the folder on disk.
+    OWPacked packed = OWWorldArchive::PackFolder(root);
+    t.Ok(packed.ok, "packed (" + packed.message + ")");
+    t.Eq(Join(OsJunkIn(packed.names)), std::string("none"), "PackFolder emits none of the three");
+    for (const std::string& k : kept) t.Ok(Holds(packed.names, "junk-abbey/" + k), "PackFolder keeps " + k);
+    std::string out = P().tmp + "/junk-abbey.owworld";
+    OWPacked written = OWWorldArchive::Pack(root, out);
+    t.Eq(Join(OsJunkIn(written.names)), std::string("none"), "Pack emits none of the three");
+
+    // PackFiles, handed them.
+    OWFileMap files = base.files;
+    for (const auto& kv : junk) files[kv.first] = kv.second;
+    OWPacked handed = OWWorldArchive::PackFiles(files, "abbey");
+    t.Eq(Join(OsJunkIn(handed.names)), std::string("none"), "PackFiles emits none of the three it is handed");
+    for (const std::string& k : kept) t.Ok(Holds(handed.names, "abbey/" + k), "PackFiles keeps " + k);
+
+    // ReadFolder holds none of them, and so WriteFolder and OWWorld::Pack write none.
+    auto w = OWWorld::ReadFolder(root);
+    t.Ok(w != nullptr, "the folder reads");
+    if (!w) return;
+    t.Eq(Join(OsJunkIn(KeysOf(w->other_files))), std::string("none"), "ReadFolder's other_files hold none of the three");
+    for (const std::string& k : kept) t.Ok(w->other_files.count(k) == 1, "ReadFolder holds " + k);
+    t.Eq(Join(OsJunkIn(w->errors)), std::string("none"), "ReadFolder names none of the three in its errors");
+    std::string again = P().tmp + "/junk-abbey-written";
+    OWFiles::RemoveTree(again);
+    std::string error;
+    t.Ok(w->WriteFolder(again, false, &error), "written (" + error + ")");
+    std::vector<std::string> on_disk;
+    owtest::ListTree(again, "", on_disk);
+    t.Eq(Join(OsJunkIn(on_disk)), std::string("none"), "WriteFolder writes none of the three");
+    for (const std::string& k : kept) t.Ok(Holds(on_disk, k), "WriteFolder keeps " + k);
+    OWPacked world_packed = w->Pack("abbey");
+    t.Ok(world_packed.ok, "the world packs (" + world_packed.message + ")");
+    t.Eq(Join(OsJunkIn(world_packed.names)), std::string("none"), "OWWorld::Pack emits none of the three");
+
+    // A world handed them among its other files writes and packs none of them.
+    auto handed_world = OWWorld::FromFiles(files);
+    t.Ok(handed_world != nullptr, "the files make a world");
+    if (handed_world) {
+        t.Eq(Join(OsJunkIn(KeysOf(handed_world->ToFiles()))), std::string("none"), "ToFiles holds none of the three");
+        t.Eq(Join(OsJunkIn(handed_world->Pack("abbey").names)), std::string("none"),
+             "OWWorld::Pack of a world handed them emits none");
+    }
+    OWFiles::RemoveTree(root);
+    OWFiles::RemoveTree(again);
+    OWFiles::RemoveTree(out);
 }

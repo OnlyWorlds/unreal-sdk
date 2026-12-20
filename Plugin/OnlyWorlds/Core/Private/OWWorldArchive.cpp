@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <iterator>
 #include <set>
 #include <system_error>
 #include <unordered_map>
@@ -61,12 +62,6 @@ std::string Show(const std::string& s) {
         }
     }
     return out + "'";
-}
-
-bool IsJunk(const std::string& name) {
-    for (const std::string& seg : Split(name))
-        if (seg == "__MACOSX" || seg == ".DS_Store" || seg == "Thumbs.db") return true;
-    return false;
 }
 
 // Whether `rel` sits under a folder whose name starts with a dot, at any depth (its last segment, the file, not
@@ -138,6 +133,12 @@ std::string FileAndFolderFault(const std::vector<std::string>& file_names) {
 }
 
 }  // namespace
+
+bool IsJunk(const std::string& path) {
+    for (const std::string& seg : Split(path))
+        if (seg == "__MACOSX" || seg == ".DS_Store" || seg == "Thumbs.db") return true;
+    return false;
+}
 
 std::string PathFault(const std::string& name) {
     if (name.find('\\') != std::string::npos) return "holds a backslash";
@@ -368,6 +369,7 @@ OWPacked PackFiles(const OWFileMap& files, const std::string& top) {
     out.names.push_back(Marker);
     std::string pre = top.empty() ? "" : top + "/";
     for (const auto& kv : files) {  // std::map: UTF-8 byte order (OW-13)
+        if (IsJunk(kv.first)) continue;  // OW-4: the operating system's, never the world's
         if (!zw.Add(pre + kv.first, kv.second, true)) {
             out.message = "could not deflate " + kv.first;
             return out;
@@ -415,11 +417,13 @@ bool IsUnityMeta(const std::string& dir, const std::string& name) {
     return i >= s.size() || s[i] == '\n';
 }
 
-// A producer's directory whole: its files are its own, dot-files and its own .meta included; only Unity's .meta goes.
+// A producer's directory whole: its files are its own, dot-files and its own .meta included; only Unity's .meta goes,
+// and the operating system's three names (IsJunk, OW-4), a folder so named with everything under it.
 void CollectProducer(const std::string& dir, const std::string& rel, OWFileMap& into) {
     for (const std::string& name : OWFiles::List(dir, false))
-        if (!IsUnityMeta(dir, name)) OWFiles::Read(dir + "/" + name, into[rel + "/" + name]);
-    for (const std::string& name : OWFiles::List(dir, true)) CollectProducer(dir + "/" + name, rel + "/" + name, into);
+        if (!IsJunk(name) && !IsUnityMeta(dir, name)) OWFiles::Read(dir + "/" + name, into[rel + "/" + name]);
+    for (const std::string& name : OWFiles::List(dir, true))
+        if (!IsJunk(name)) CollectProducer(dir + "/" + name, rel + "/" + name, into);
 }
 
 // The producers a RECORDS.json marks "private": true, each by OW-18's fold. "" or why it cannot be told.
@@ -448,20 +452,20 @@ std::string PrivateProducers(const OWBytes& manifest, std::set<std::string>& int
 
 void CollectContent(const std::string& dir, const std::string& rel, OWFileMap& into) {
     for (const std::string& name : OWFiles::List(dir, false)) {
-        if (name[0] == '.' || EndsWithMeta(name)) continue;
+        if (name[0] == '.' || IsJunk(name) || EndsWithMeta(name)) continue;
         OWFiles::Read(dir + "/" + name, into[rel + "/" + name]);
     }
     for (const std::string& name : OWFiles::List(dir, true))
-        if (name[0] != '.') CollectContent(dir + "/" + name, rel + "/" + name, into);
+        if (name[0] != '.' && !IsJunk(name)) CollectContent(dir + "/" + name, rel + "/" + name, into);
 }
 
 void CollectRecords(const std::string& folder, OWFileMap& into) {
     std::string records = folder + "/records";
     if (!OWFiles::IsDir(records)) return;
     for (const std::string& name : OWFiles::List(records, false))
-        if (!IsUnityMeta(records, name)) OWFiles::Read(records + "/" + name, into["records/" + name]);
+        if (!IsJunk(name) && !IsUnityMeta(records, name)) OWFiles::Read(records + "/" + name, into["records/" + name]);
     for (const std::string& name : OWFiles::List(records, true))
-        CollectProducer(records + "/" + name, "records/" + name, into);
+        if (!IsJunk(name)) CollectProducer(records + "/" + name, "records/" + name, into);
 }
 
 const char* const AuthorFields[5] = {"created_by", "changed_by", "changed_via", "changed_client", "doors"};
@@ -602,6 +606,8 @@ OWPacked PackWorld(const OWFileMap& files_in, const std::string& top, bool keep_
         return out;
     }
     OWFileMap files = files_in;
+    // OW-4: a path the operating system wrote is never the world's, so nothing below counts or writes it.
+    for (auto it = files.begin(); it != files.end();) it = IsJunk(it->first) ? files.erase(it) : std::next(it);
     if (!keep_api && info.value.Erase("api")) files[World] = OWJson::ToBytes(info.value);  // OW-10
     std::vector<std::string> left_out;
     auto manifest = files.find("records/RECORDS.json");

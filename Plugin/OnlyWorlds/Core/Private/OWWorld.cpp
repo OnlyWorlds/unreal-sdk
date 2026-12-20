@@ -177,10 +177,11 @@ std::unique_ptr<OWWorld> OWWorld::ReadFolder(const std::string& path_in, bool ot
     for (const char* top : ElementFolders) {
         std::string base = path + "/" + top;
         if (!OWFiles::IsDir(base)) continue;
+        // OW-4: a name the operating system writes (OWWorldArchive::IsJunk) is ignored at any depth, with all under it.
         for (const std::string& name : OWFiles::List(base, false))  // a file loose in elements/: not an element
-            if (name[0] != '.' && other_parts && !EndsWith(AsciiLower(name), ".meta")) OWFiles::Read(base + "/" + name, w->other_files[std::string(top) + "/" + name]);
+            if (name[0] != '.' && !OWWorldArchive::IsJunk(name) && other_parts && !EndsWith(AsciiLower(name), ".meta")) OWFiles::Read(base + "/" + name, w->other_files[std::string(top) + "/" + name]);
         for (const std::string& type : OWFiles::List(base, true)) {
-            if (type[0] == '.') continue;
+            if (type[0] == '.' || OWWorldArchive::IsJunk(type)) continue;
             std::string dir = base + "/" + type;
             if (!IsTypeFolder(top, type)) {
                 w->errors.push_back(std::string(top) + "/" + type + NotTypeFolderWhy(top));
@@ -188,7 +189,7 @@ std::unique_ptr<OWWorld> OWWorld::ReadFolder(const std::string& path_in, bool ot
                 continue;
             }
             for (const std::string& name : OWFiles::List(dir, false)) {
-                if (name[0] == '.') continue;
+                if (name[0] == '.' || OWWorldArchive::IsJunk(name)) continue;
                 std::string rel = std::string(top) + "/" + type + "/" + name;
                 OWBytes b;
                 OWFiles::Read(dir + "/" + name, b);
@@ -203,7 +204,7 @@ std::unique_ptr<OWWorld> OWWorld::ReadFolder(const std::string& path_in, bool ot
             }
             if (other_parts)
                 for (const std::string& sub : OWFiles::List(dir, true))
-                    if (sub[0] != '.') OWWorldArchive::CollectContent(dir + "/" + sub, std::string(top) + "/" + type + "/" + sub, w->other_files);
+                    if (sub[0] != '.' && !OWWorldArchive::IsJunk(sub)) OWWorldArchive::CollectContent(dir + "/" + sub, std::string(top) + "/" + type + "/" + sub, w->other_files);
         }
     }
     if (other_parts) {
@@ -550,7 +551,9 @@ void OWWorld::AssignPaths() {
 OWFileMap OWWorld::ToFiles(bool only_edited) {
     AssignPaths();
     OWFileMap out;
-    if (!only_edited) out = other_files;
+    if (!only_edited)  // OW-4: a path the operating system wrote is never the world's, so no writer gets it
+        for (const auto& kv : other_files)
+            if (!OWWorldArchive::IsJunk(kv.first)) out.insert(kv);
     if (info_edited && world_unread_.empty()) out[World] = OWJson::ToBytes(info);
     else if (!only_edited) out[World] = world_bytes;
     for (const OWElement& e : elements) {
