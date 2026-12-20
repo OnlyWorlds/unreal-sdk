@@ -16,6 +16,7 @@
 #include <chrono>
 #include <cstdio>
 #include <iterator>
+#include <map>
 #include <set>
 
 using namespace OnlyWorlds;
@@ -454,4 +455,94 @@ OW_TEST(pack_the_three_os_names_are_never_written_at_any_depth) {
     OWFiles::RemoveTree(root);
     OWFiles::RemoveTree(again);
     OWFiles::RemoveTree(out);
+}
+
+// The junk source's two writer cases (OW-4, serial 169): the source (records/lab/ and media/ each holding a Thumbs.db
+// and a .DS_Store), every file taken from the reader case's own entries and held to the source's sha256, written to a
+// folder and packed. The judge, as the set judges its writer cases (the reader accepts it, every file the writer keeps
+// is there byte for byte and nothing else is held, and no entry has one of OW-4's names, which the reader drops, so only
+// the entries show one), accepts the -written case and what PackFolder, PackFiles and a world's Pack emit, each with
+// the -written case's files byte for byte, and refuses the fail- case, which carries records/lab/Thumbs.db. The
+// archive's own MUST rules are WriterFaults' (above), which the set's files, made by its generator, need not meet: this
+// package's own output is held to both.
+namespace {
+
+std::vector<std::string> Ow4Faults(const OWBytes& bytes, const std::map<std::string, std::string>& kept) {
+    OWArchiveRead r = OWWorldArchive::Read(bytes);
+    if (!r.ok) return {"the reader refuses it: " + r.message};
+    std::vector<std::string> faults;
+    for (const auto& kv : kept) {
+        auto it = r.files.find(kv.first);
+        if (it == r.files.end() || owtest::Sha256Hex(it->second) != kv.second)
+            faults.push_back("OW-8/11: " + kv.first + " is not the source's bytes");
+    }
+    if (r.files.size() != kept.size())
+        faults.push_back(std::to_string(r.files.size()) + " files, the writer keeps " + std::to_string(kept.size()));
+    OWZipWalk w = OWZip::Walk(bytes.data(), bytes.size());
+    std::vector<std::string> names;
+    for (const OWZipEntry& e : w.entries) names.push_back(e.name);
+    for (const std::string& n : OsJunkIn(names)) faults.push_back("OW-4: " + n + " is the operating system's");
+    return faults;
+}
+
+}  // namespace
+
+OW_TEST(pack_the_junk_source_packs_as_its_two_writer_cases_say) {
+    OWJsonValue doc = VerdictsDoc();
+    const OWJsonValue* src = doc.Find("sources") ? doc.Find("sources")->Find("junk") : nullptr;
+    t.Ok(src != nullptr, "verdicts.json holds the junk source");
+    if (!src) return;
+    const std::string top = src->Find("top")->Text() + "/";
+    const OWJsonValue& files_want = *src->Find("files");
+    std::set<std::string> junk;
+    for (const OWJsonValue& x : src->Find("junk")->Items()) junk.insert(x.Text());
+    OWBytes raw;
+    OWFiles::Read(P().fixtures + "/pass-OW-4-junk-inside-records.owworld", raw);
+    OWFileMap files;
+    OWZipWalk walk = OWZip::Walk(raw.data(), raw.size());
+    for (const OWZipEntry& e : walk.entries) {
+        if (e.name.rfind(top, 0) != 0 || e.name.back() == '/') continue;
+        std::string reason, message;
+        OWBytes out;
+        t.Ok(OWZip::Inflate(raw.data(), raw.size(), e, out, reason, message), e.name + " inflates (" + message + ")");
+        files[e.name.substr(top.size())] = out;
+    }
+    t.Eq(files.size(), files_want.Size(), "the source's files, from the reader case's entries");
+    std::map<std::string, std::string> kept;
+    for (size_t i = 0; i < files_want.Size(); ++i) {
+        const std::string& rel = files_want.Keys()[i];
+        auto it = files.find(rel);
+        t.Ok(it != files.end() && owtest::Sha256Hex(it->second) == files_want.Items()[i].Text(), rel + " is the source's bytes");
+        if (!junk.count(rel)) kept[rel] = files_want.Items()[i].Text();
+    }
+    const std::string written_path = P().fixtures + "/pass-OW-4-junk-inside-records-written.owworld";
+    OWBytes written_raw, fail_raw;
+    OWFiles::Read(written_path, written_raw);
+    OWFiles::Read(P().fixtures + "/fail-OW-4-junk-written.owworld", fail_raw);
+    t.Eq(Join(Ow4Faults(written_raw, kept)), std::string("none"), "the judge accepts the -written case");
+    t.Eq(Join(Ow4Faults(fail_raw, kept)), std::string("OW-4: abbey/records/lab/Thumbs.db is the operating system's"),
+         "the judge refuses the fail- case, for its one name");
+    const OWFileMap written = OWWorldArchive::Read(written_raw).files;
+    std::string root = P().tmp + "/abbey-junk-source";
+    OWFiles::RemoveTree(root);
+    WriteTree(root, files);
+    OWPacked from_folder = OWWorldArchive::PackFolder(root);
+    t.Ok(from_folder.ok, "PackFolder packs the source (" + from_folder.message + ")");
+    OWPacked handed = OWWorldArchive::PackFiles(files, "abbey");
+    auto world = OWWorld::FromFiles(files);
+    t.Ok(world != nullptr, "the source makes a world");
+    OWPacked world_packed = world ? world->Pack("abbey") : OWPacked();
+    const std::pair<const char*, const OWPacked*> packs[] = {
+        {"PackFolder", &from_folder}, {"PackFiles", &handed}, {"OWWorld::Pack", &world_packed}};
+    OWJsonValue kept_source = OWJsonValue::Object();
+    OWJsonValue kept_files = OWJsonValue::Object();
+    for (const auto& kv : kept) kept_files.Set(kv.first, OWJsonValue::String(kv.second));
+    kept_source.Set("files", std::move(kept_files));
+    for (const auto& p : packs) {
+        t.Eq(Join(Ow4Faults(p.second->bytes, kept)), std::string("none"),
+             std::string(p.first) + ": the judge accepts it, as the -written case says");
+        t.Eq(Join(WriterFaults(p.second->bytes, kept_source)), std::string("none"), std::string(p.first) + ": writer faults");
+        t.Ok(OWWorldArchive::Read(p.second->bytes).files == written, std::string(p.first) + ": the -written case's files, byte for byte");
+    }
+    OWFiles::RemoveTree(root);
 }

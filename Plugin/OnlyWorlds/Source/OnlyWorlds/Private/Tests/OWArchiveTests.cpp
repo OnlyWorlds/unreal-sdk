@@ -79,7 +79,7 @@ bool FOWArchiveSetTest::RunTest(const FString& Parameters)
 	TArray<FString> Zips;
 	IFileManager::Get().FindFiles(Zips, *(OWTestPaths::Fixtures() / TEXT("*.zip")), true, false);
 	TestEqual(TEXT("every generated fixture is on disk, and nothing else"), OnDisk.Num() + Zips.Num(), NumGenerated);
-	TestEqual(TEXT("the set's 120 generated fixtures"), NumGenerated, 120);
+	TestEqual(TEXT("the set's 123 generated fixtures"), NumGenerated, 123);
 
 	// The core's thirteen causes: section 4.7's twelve and section 4.8's name_case. A set from before the serial that adds
 	// it (serial 145 lists twelve) holds all of them but that one; a set from after it, the same thirteen.
@@ -139,6 +139,26 @@ bool FOWArchiveConformanceTest::RunTest(const FString& Parameters)
 	if (!Strips.IsEmpty())
 	{
 		TestFalse(Strips + TEXT(" stripped from the world"), World->Native()->info.Has(OWConvert::Utf8(Strips)));
+	}
+	// OW-4's junk (serial 169), as the core's runner reads it: the operating system's names a reader case lists under
+	// left_out.junk are held by none of what the reader reads, silently (decision 150), and the same directories' other
+	// files are held.
+	const OWJsonValue* LeftOut = Case->Find("left_out");
+	const OWJsonValue* Junk = LeftOut && LeftOut->IsObject() && !Case->Has("side") ? LeftOut->Find("junk") : nullptr;
+	if (Junk && Junk->IsArray())
+	{
+		OnlyWorlds::OWArchiveRead R = OnlyWorlds::OWWorldArchive::ReadFile(OWConvert::Utf8(Path));
+		TestTrue(TEXT("the file reads"), R.ok);
+		for (const OWJsonValue& X : Junk->Items())
+		{
+			TestTrue(OWConvert::Str(X.Text()) + TEXT(" not held"), R.files.count(X.Text()) == 0);
+		}
+		int32 Held = 0;
+		for (const auto& Kv : R.files)
+		{
+			if (Kv.first.rfind("records/", 0) == 0 || Kv.first.rfind("media/", 0) == 0) ++Held;
+		}
+		TestTrue(TEXT("the same directories' other files are held"), Held > 0);
 	}
 	// OW-9's round trip, as the core's runner makes it: read, pack the files, read again, every entry byte-equal.
 	const OWJsonValue* RoundTrip = Case->Find("roundtrip");

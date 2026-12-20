@@ -1,6 +1,7 @@
 // OWWorldArchive::Read on every .owworld in the conformance set (schema-dist fixtures/owworld/, the pinned copy): the
 // fixture's bytes are the set's, the reader verdict and the reason as verdicts.json gives them, the files a reader
-// leaves out by reason (OW-25), OW-10's strip, and OW-9's round trip (read, pack, read again). As Unity's NUnit class and the Godot SDK's test_archive_fixtures do.
+// leaves out by reason (OW-25; OW-4's junk as an absence from what it holds), OW-10's strip, and OW-9's round trip
+// (read, pack, read again). As Unity's NUnit class and the Godot SDK's test_archive_fixtures do.
 
 #include "ow_test.h"
 #include "sha256.h"
@@ -70,6 +71,16 @@ void Case(owtest::T& t, const OWJsonValue& v) {
         t.Ok(w != nullptr, "the files read as a world");
         for (size_t i = 0; w && i < left->Keys().size(); ++i) {
             const std::string& reason = left->Keys()[i];
+            if (reason == "junk") {
+                // OW-4: the operating system's names are left out of what the reader holds, silently (decision 150).
+                for (const OWJsonValue& x : left->Items()[i].Items())
+                    t.Ok(r.files.count(x.Text()) == 0 && r.files.count(r.prefix + x.Text()) == 0, x.Text() + " not held");
+                size_t held = 0;
+                for (const auto& kv : r.files)
+                    if (kv.first.rfind("records/", 0) == 0 || kv.first.rfind("media/", 0) == 0) ++held;
+                t.Ok(held > 0, "the same directories' other files are held (" + std::to_string(held) + ")");
+                continue;
+            }
             std::vector<std::string> want, skipped;
             for (const OWJsonValue& x : left->Items()[i].Items()) want.push_back(x.Text());
             for (const std::string& e : w->errors) {
