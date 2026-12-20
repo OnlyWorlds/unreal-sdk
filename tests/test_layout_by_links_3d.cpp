@@ -34,7 +34,7 @@ using owtest::P;
 
 namespace {
 
-const char* const FixtureSha256 = "3c2ee29be938cab7a467c14d5f1a71a43e33ddcba693417e450322f292533576";
+const char* const FixtureSha256 = "3049891cd0acbb6d9fc6feaec00cd98a46e3d0ddb31b4a2d0de3dfc35623c2cb";
 const char* const TableSha256 = "37dc2bbb4a1769e4ddafc2d0a27c9889229c3ef483e8f7cd6c9ba66a0d1afb87";
 
 std::string Profiles() { return P().root + "/codegen/schema-dist/profiles/"; }

@@ -90,8 +90,10 @@ namespace OWFolderExport {
 // keep any key, so it changes no writer's bytes. 0.3.32 (serial 161) says a multi-link's order is part of its value: a
 // writer writes the entries in the order it holds them, which the writer and the export already did, so it changes no
 // writer's bytes. 0.3.33 (serial 166) says a text may hold Markdown, which a reader shows as it is or draws; the writer
-// and the export keep a text as it is, so it changes no writer's bytes.
-extern OW_API const char* const FormatVersion;  // "0.3.33"
+// and the export keep a text as it is, so it changes no writer's bytes. 0.3.34 (serial 169) says a writer never emits
+// a path with a segment that is exactly __MACOSX, .DS_Store or Thumbs.db, at any depth, records/ and media/ included;
+// the writer and the export already left them out (0.31.0), so it changes no writer's bytes.
+extern OW_API const char* const FormatVersion;  // "0.3.34"
 // The name this plugin's releases publish under (onlyworlds-unreal-X.Y.Z.zip): the producer line's tool.
 extern OW_API const char* const ProducerTool;  // "onlyworlds-unreal"
 // This plugin's version, as OnlyWorlds.uplugin's VersionName says (a test holds the two equal): the producer's version.
