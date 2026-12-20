@@ -4,7 +4,7 @@ Notable changes to the OnlyWorlds SDK for Unreal. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Where it stands.** 0.31.0 is the latest release. `onlyworlds-unreal-0.31.0.zip`, on the repository's Releases page,
+**Where it stands.** 0.31.1 is the latest release. `onlyworlds-unreal-0.31.1.zip`, on the repository's Releases page,
 holds the plugin folder to drop into a project's `Plugins/`, as source the project compiles; the [README](README.md)
 has the install and a first run. What a game can do with it: open a world on disk (a world folder, an `.owworld`
 file, or the one-file export onlyworlds.com hands a world's owner) and read its elements of all 22 types as Blueprint structs; read and write a world over the onlyworlds.com API
@@ -18,6 +18,12 @@ OnlyWorlds SDKs on a shared set of test cases. Built and tested on Unreal Engine
 the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
+
+## [0.31.1] - 2026-12-20
+
+A patch release. A visitor's menu of tools now offers Tactical Tangle as a plain row on a public world, since Tangle
+opens one with nothing signed in; and the schema pin moves to serial 169, the folder format to 0.3.34. Upgrade from
+0.31.0; nothing you call is renamed.
 
 ### Changed
 
