@@ -81,6 +81,12 @@ extern OW_API const char* const Reasons[13];
 OW_API OWArchiveRead Read(const OWBytes& raw, const OWArchiveBudget& budget = OWArchiveBudget());
 OW_API OWArchiveRead ReadFile(const std::string& path, const OWArchiveBudget& budget = OWArchiveBudget());
 
+// OW-4: whether a '/'-separated path (or one name) has a segment that is exactly __MACOSX, .DS_Store or Thumbs.db, as
+// written, with no folding. In the folder format's words: such a path "is written by an operating system into any
+// folder a person opens or zips, never by a producer and never by a person. A READER ignores it at any depth, records/
+// and media/ included, and accepts the file; a WRITER never emits it, in a world file or a folder. Every other file
+// keeps what it had." Read, ReadFolder and every pack and folder write here ask it.
+OW_API bool IsJunk(const std::string& path);
 // OW-16, strict: a plain relative path, '/'-separated, no empty, '.' or '..' segment, no drive, no backslash. "" when
 // the name is one, else what is wrong with it.
 OW_API std::string PathFault(const std::string& name);
@@ -104,12 +110,14 @@ OW_API std::string EntryNamesFault(const std::vector<std::string>& names, std::s
 
 // What PackFolder selects from a folder, part by part. CollectContent: every file of a content folder (elements/,
 // spatial/, media/) but dot-names and .meta files, recursively, keyed `rel/...`. CollectRecords: records/ whole but for
-// Unity's own .meta files (private producers included: PackWorld decides what travels).
+// Unity's own .meta files (private producers included: PackWorld decides what travels). Neither collects a name IsJunk
+// answers (OW-4), nor anything in a folder so named.
 OW_API void CollectContent(const std::string& dir, const std::string& rel, OWFileMap& into);
 OW_API void CollectRecords(const std::string& folder, OWFileMap& into);
 
 // Pack exactly the files given under the top folder `top`: the marker first, then every file in UTF-8 byte order,
-// deflated (an empty one stored). Nothing is filtered: what a caller hands in is what it asked for.
+// deflated (an empty one stored). Nothing else is filtered: what a caller hands in is what it asked for, but for a path
+// IsJunk answers (OW-4), which a writer never emits.
 OW_API OWPacked PackFiles(const OWFileMap& files, const std::string& top);
 
 // Which member and which tool wrote an element (a membership id, a door): nothing to someone the world is handed to,

@@ -59,7 +59,9 @@ public:
     // spatial/ in another case and not as written (FolderFault says why). Names are read as written, at both doors: <type> is
     // one of the 22 type words in lower case (elements/Character/ and elements/vessel/ are not read) and the extension
     // is .json in lower case (X.JSON is not read); each is named in `errors` and kept in `other_files`. Ids are
-    // compared as written: one UUID in capitals in one file and in lower case in another is two elements.
+    // compared as written: one UUID in capitals in one file and in lower case in another is two elements. A name the
+    // operating system writes (__MACOSX, .DS_Store, Thumbs.db: OWWorldArchive::IsJunk, OW-4) is ignored at any depth, a
+    // folder so named with everything under it: neither read, nor named in `errors`, nor kept.
     static std::unique_ptr<OWWorld> ReadFolder(const std::string& path, bool other_parts = true);
     // A world from files keyed by their path inside it (an OWArchiveRead's files). nullptr, as ReadFolder answers, when
     // a first-level name is world.json, elements or spatial in another case and the name itself is absent (FixedNameFault
@@ -143,7 +145,8 @@ public:
     // just the files an edit changed (to write back into the folder read). A held path never gets other bytes: an
     // edit to a world.json that could not be read is left out (its bytes as read), and so is a new element whose two
     // names are both held, or whose type is not one of the 22 (no folder a reader reads, and a path from it could
-    // leave elements/). WriteRefusal names each.
+    // leave elements/). WriteRefusal names each. A path of other_files that OWWorldArchive::IsJunk answers (OW-4) is
+    // left out, so WriteFolder and Pack never write it.
     OWFileMap ToFiles(bool only_edited = false);
     // Why WriteFolder and Pack would refuse to write this world, or "" when they would not: a world.json to be written
     // that could not be read (a writer never writes over such a file, the caller's id or not), or whose id is no

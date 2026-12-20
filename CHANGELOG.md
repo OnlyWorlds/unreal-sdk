@@ -41,6 +41,14 @@ the detail a maintainer needs; the history before this file is in the git log.
   got the flag and never the day's name. Now `is_intercalary` is the flag and `intercalary` the name ("Yearsgate", or
   empty on an ordinary day, so `if step.intercalary:` still reads as before). C++ and Blueprints are unchanged. A test
   walks every struct, class and node of the plugin for two names that would be one in Python; this was the only pair.
+- **A world file and a folder write leave out `__MACOSX`, `.DS_Store` and `Thumbs.db`** at any depth, `records/` and
+  `media/` included, as the folder format's OW-4 now rules: the operating system writes them, never a producer. Packing
+  a folder no longer carries them (`Thumbs.db` and anything under `records/` went in before), `PackFiles` and
+  `PackWorld` leave out any they are handed, and `ToFiles`, so `WriteFolder` and `OWWorld::Pack`, leaves out any among
+  `other_files`. The folder read now ignores them too: `ReadFolder` kept them in `other_files` (and named an
+  `elements/__MACOSX/` folder in `errors`), so a write to a new folder copied them. The archive read already ignored
+  them; any other name, `thumbs.db` included, keeps what it had. `OWWorldArchive::IsJunk` answers whether a path holds
+  one.
 
 ## [0.30.3] - 2026-12-16
 
