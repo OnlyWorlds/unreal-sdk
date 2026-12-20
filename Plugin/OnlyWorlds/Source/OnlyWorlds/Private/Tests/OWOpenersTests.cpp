@@ -181,22 +181,22 @@ bool FOWOpenersWorldTest::RunTest(const FString& Parameters)
 	const FString Wind = TEXT("https://windrose.onlyworlds.com/?world=") + Id;
 	const FString AnaWind = Wind + TEXT("&element=") + Ana;
 	FMenu M = CallOpenersFor(*this, World, FString(), Surface(EOWAudience::Public));
-	TestTrue(TEXT("public, the world: the site's page, Atlas, Lantern needing an account, Little Lens, Tangle needing one, Windrose, the mapper, the Parlor needing one (") + M.Show() + TEXT(")"),
+	TestTrue(TEXT("public, the world: the site's page, Atlas, Lantern needing an account, Little Lens, Tangle (open to the public since the tools list at 417b8be), Windrose, the mapper, the Parlor needing one (") + M.Show() + TEXT(")"),
 		M.bOk && M.Reason.IsEmpty() && M.Rows.Num() == 8 && M.Rows[0] == FRow{ TEXT("onlyworlds"), TEXT("onlyworlds.com"), Site, FString() }
 		&& M.Rows[1] == FRow{ TEXT("atlas"), TEXT("Atlas"), TEXT("https://atlas.onlyworlds.com/#/open/") + Id, FString() }
 		&& M.Rows[2] == FRow{ TEXT("lantern"), TEXT("Lantern"), TEXT("https://lantern.onlyworlds.com/#/open/") + Id, NoAccount }
 		&& M.Rows[3] == FRow{ TEXT("little-lens"), TEXT("Little Lens"), TEXT("https://little-lens.onlyworlds.com/#/open/") + Id, FString() }
-		&& M.Rows[4] == FRow{ TEXT("tangle"), TEXT("Tactical Tangle"), TEXT("https://tangle.onlyworlds.com/#/open/") + Id, NoAccount }
+		&& M.Rows[4] == FRow{ TEXT("tangle"), TEXT("Tactical Tangle"), TEXT("https://tangle.onlyworlds.com/#/open/") + Id, FString() }
 		&& M.Rows[5] == FRow{ TEXT("windrose"), TEXT("Windrose"), Wind, FString() }
 		&& M.Rows[6] == FRow{ TEXT("mapper"), TEXT("OnlyWorlds mapper"), Maps, FString() }
 		&& M.Rows[7] == FRow{ TEXT("parlor"), TEXT("OnlyWorlds Parlor"), Parlor, NoAccount });
 	M = CallOpenersFor(*this, World, Characters[0], Surface(EOWAudience::Public));
-	TestTrue(TEXT("public, an element: its page, Atlas, Lantern needing an account, Little Lens, Tangle and Subs needing one, Windrose, the mapper, the Parlor needing one (") + M.Show() + TEXT(")"),
+	TestTrue(TEXT("public, an element: its page, Atlas, Lantern needing an account, Little Lens, Tangle, Subs needing one, Windrose, the mapper, the Parlor needing one (") + M.Show() + TEXT(")"),
 		M.bOk && M.Rows.Num() == 9 && M.Rows[0] == FRow{ TEXT("onlyworlds"), TEXT("onlyworlds.com"), AnaPage, FString() }
 		&& M.Rows[1] == FRow{ TEXT("atlas"), TEXT("Atlas"), TEXT("https://atlas.onlyworlds.com/#/open/") + Id + TEXT("/element/") + Ana, FString() }
 		&& M.Rows[2] == FRow{ TEXT("lantern"), TEXT("Lantern"), TEXT("https://lantern.onlyworlds.com/#/open/") + Id + TEXT("/element/") + Ana, NoAccount }
 		&& M.Rows[3] == FRow{ TEXT("little-lens"), TEXT("Little Lens"), TEXT("https://little-lens.onlyworlds.com/#/open/") + Id + TEXT("/element/") + Ana, FString() }
-		&& M.Rows[4] == FRow{ TEXT("tangle"), TEXT("Tactical Tangle"), TEXT("https://tangle.onlyworlds.com/#/open/") + Id + TEXT("/element/") + Ana, NoAccount }
+		&& M.Rows[4] == FRow{ TEXT("tangle"), TEXT("Tactical Tangle"), TEXT("https://tangle.onlyworlds.com/#/open/") + Id + TEXT("/element/") + Ana, FString() }
 		&& M.Rows[5] == FRow{ TEXT("subs"), TEXT("Subs"), TEXT("https://subs.onlyworlds.com/#/open/") + Id + TEXT("/element/") + Ana, NoAccount }
 		&& M.Rows[6] == FRow{ TEXT("windrose"), TEXT("Windrose"), AnaWind, FString() }
 		&& M.Rows[7] == FRow{ TEXT("mapper"), TEXT("OnlyWorlds mapper"), AnaMaps, FString() }
@@ -205,7 +205,7 @@ bool FOWOpenersWorldTest::RunTest(const FString& Parameters)
 	M = CallOpenersFor(*this, World, Characters[0], Surface(EOWAudience::Public, true, EOWSignIn::SignedIn));
 	TestTrue(TEXT("public, signed in, in a browser: still Needs an account (") + M.Show() + TEXT(")"),
 		M.bOk && M.Rows.Num() == 9 && M.Rows[1].State.IsEmpty() && M.Rows[2].State == NoAccount && M.Rows[3].State.IsEmpty()
-		&& M.Rows[4].State == NoAccount && M.Rows[5].State == NoAccount && M.Rows[6].State.IsEmpty() && M.Rows[7].State.IsEmpty()
+		&& M.Rows[4].State.IsEmpty() && M.Rows[5].State == NoAccount && M.Rows[6].State.IsEmpty() && M.Rows[7].State.IsEmpty()
 		&& M.Rows[8].State == NoAccount);
 
 	// A member in a game: Atlas, Lantern, Tangle, Subs, the mapper and the Parlor need an account it cannot see, so each

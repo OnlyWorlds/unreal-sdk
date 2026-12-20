@@ -232,6 +232,7 @@
         "world": "https://tangle.onlyworlds.com/#/open/{world}",
         "element": "https://tangle.onlyworlds.com/#/open/{world}/element/{id}",
         "needs": "account",
+        "opens_public": true,
         "element_skips": [
           "room",
           "hidden",
@@ -243,7 +244,7 @@
       },
       "client": "tangle",
       "prefix": "x_tangle_",
-      "free_core": "Play battles with no account, and muster an army from the demo world; bringing a world's Characters in and recording battles into it needs a free onlyworlds.com account.",
+      "free_core": "Play battles with no account, and muster an army from the demo world or any public world; bringing in a world of your own and recording battles into it needs a free onlyworlds.com account.",
       "paid": null,
       "rung": "listed",
       "listed_on": "2026-11-02",

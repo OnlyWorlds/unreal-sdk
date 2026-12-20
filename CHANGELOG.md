@@ -29,6 +29,10 @@ the detail a maintainer needs; the history before this file is in the git log.
   for byte). The rest of the serial is nothing this plugin reads; the generated models changed in their serial stamp
   only.
 
+- **The tools list** at `417b8be` (the OnlyWorlds tools list): Tactical Tangle now opens a public world with nothing
+  signed in, so `OWOpeners::OpenersFor` and its Blueprint node offer it to a visitor as a plain row, no
+  longer as one that needs an account.
+
 ## [0.31.0] - 2026-12-20
 
 A minor release because it adds public API: `OWWorldArchive::IsJunk` is exported. A world file and a folder write no
