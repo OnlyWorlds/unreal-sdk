@@ -27,7 +27,7 @@ namespace {
 
 // The fixture's sha256 as dist.141's MANIFEST.json records it (dist.138 added four resolve cases, dist.140 six graph
 // cases, dist.141 four more).
-const char* const DistSha256 = "9b3694d4190e77848f0ad8d26ffc8d587ed84a7a58a316a5df5a4d2aaa364b23";
+const char* const DistSha256 = "7203d9e623fc20e6b2b3068dc28f7dd8906c88d9e8ee8a912b07828cb40880ab";
 
 std::string FixturePath() { return P().root + "/codegen/schema-dist/profiles/lens.fixture.json"; }
 
