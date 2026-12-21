@@ -4,7 +4,7 @@ Notable changes to the OnlyWorlds SDK for Unreal. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Where it stands.** 0.31.1 is the latest release. `onlyworlds-unreal-0.31.1.zip`, on the repository's Releases page,
+**Where it stands.** 0.31.2 is the latest release. `onlyworlds-unreal-0.31.2.zip`, on the repository's Releases page,
 holds the plugin folder to drop into a project's `Plugins/`, as source the project compiles; the [README](README.md)
 has the install and a first run. What a game can do with it: open a world on disk (a world folder, an `.owworld`
 file, or the one-file export onlyworlds.com hands a world's owner) and read its elements of all 22 types as Blueprint structs; read and write a world over the onlyworlds.com API
@@ -19,6 +19,11 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+## [0.31.2] - 2026-12-21
+
+A patch release. Institution is now drawn in pink and Trait in blue, the standard's new drawing defaults (serial
+170), and a layout keeps its shape when a type's colour changes. Upgrade from 0.31.1; nothing you call is renamed.
+
 ### Changed
 
 - **Institution is drawn in pink and Trait in blue** (the standard's drawing defaults, serial 170): `OWPresentation::GroupOf` and Blueprints' `UOWPresentation`
@@ -31,6 +36,8 @@ the detail a maintainer needs; the history before this file is in the git log.
   stand in the order the layout page gives them, read from the shared fixture's `groups` and `group_order`; until now
   the order came from the presentation file's colour groups, which held the same words. When a type's colour changes,
   its picture keeps its shape. No point moves with this release.
+- The schema pin is serial 170, and the client's reference says onlyworlds.com stores a value at most 16 levels
+  deep (it was 200); a deeper one is sent and answered by the server's 422, which names the key.
 
 ## [0.31.1] - 2026-12-20
 
