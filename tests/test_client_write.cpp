@@ -1184,6 +1184,27 @@ OW_TEST(client_write_a_bulk_element_200_deep_is_sent_and_the_envelope_counts) {
     t.Eq(fake->calls.size(), size_t{2}, "the 257-deep bulk not sent");
 }
 
+// An element 17 levels deep, one past what the server stores: sent, and its 422 read (the answer as production gave it on
+// 2026-12-21).
+OW_TEST(client_write_the_servers_refusal_of_an_element_too_deep_is_read) {
+    auto fake = Fake();
+    fake->Then(422,
+               "{\"error\":{\"type\":\"invalid_request\",\"code\":\"invalid_request\",\"message\":\"x_tool is nested more than "
+               "16 levels deep (objects and arrays, the element itself as the first). Nothing was changed.\","
+               "\"param\":\"x_tool\",\"doc_url\":\"https://docs.onlyworlds.com/api/errors/#invalid_request\"}}");
+    OWClient c = Make(fake);
+    Got<OWJsonValue> g;
+    c.Patch("character", NonFiniteId, Obj({{"x_tool", Nest(17)}}), {}, g.H());
+    t.Eq(fake->calls.size(), size_t{1}, "sent: the bound is the server's to say");
+    t.Ok(g.reply.error.has_value(), "refused");
+    if (!g.reply.error) return;
+    const OWApiError& e = *g.reply.error;
+    t.Eq(e.status, 422, "");
+    t.Eq(e.code + "|" + e.param, "invalid_request|x_tool", "the key named");
+    t.Ok(e.message.rfind("x_tool is nested more than 16 levels deep", 0) == 0, "the server's words: " + e.message);
+    t.Ok(e.IsValidationError() && !e.IsRetryable(), "the body's fault, never retried");
+}
+
 // -- A value the server would store as another (the TypeScript SDK's 4.220.0 vector) ----------------------------------
 
 OW_TEST(client_write_a_value_keel_would_store_as_another_is_refused_before_sending) {
