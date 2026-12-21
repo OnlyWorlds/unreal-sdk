@@ -211,6 +211,13 @@ folder takes an element out with `UOWWorld::RemoveElement` (the world in memory;
 `OnlyWorlds::OWWorld::DeleteElement(folder, id)`). This repository
 carries a small example world, Hyperion, at `codegen/schema-dist/example/hyperion`.
 
+**Shipping it.** Unreal leaves loose files out of a packaged game, so a world your game opens from disk has to be named.
+Put it under `Content`, for example `Content/Worlds/hyperion` or `Content/Worlds/hyperion.owworld`, and add `Worlds` to
+**Project Settings → Packaging → Additional Non-Asset Directories To Copy** (under its advanced settings). The path to
+open is then `Content/Worlds/hyperion`, in the editor and in the packaged game alike. The setting beside it, **Additional
+Non-Asset Directories to Package**, puts the files inside the `.pak`, where the plugin does not read them, and a world
+beside the `.uproject` stays behind.
+
 **A player link** (`https://www.onlyworlds.com/join#ow_j_…`, made by a world's owner for one Character) needs no
 account: on Blueprints, **Parse Join Link** reads its code, **PreviewJoin** shows what it opens (the world, who
 invites, at a table the Characters to pick from) and **RedeemJoin** turns it into that player's read key, which it
