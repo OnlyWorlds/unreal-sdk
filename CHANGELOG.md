@@ -19,6 +19,13 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`LayoutByKind` and `LayoutAround` no longer follow the colours a type is drawn in.** The kinds
+  stand in the order the layout page gives them, read from the shared fixture's `groups` and `group_order`; until now
+  the order came from the presentation file's colour groups, which held the same words. When a type's colour changes,
+  its picture keeps its shape. No point moves with this release.
+
 ## [0.31.1] - 2026-12-20
 
 A patch release. A visitor's menu of tools now offers Tactical Tangle as a plain row on a public world, since Tangle

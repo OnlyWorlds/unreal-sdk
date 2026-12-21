@@ -13,7 +13,6 @@
 #include "OWGraph.h"
 #include "OWJson.h"
 #include "OWLayout.h"
-#include "OWPresentation.h"
 
 #include <algorithm>
 #include <cmath>
@@ -25,6 +24,12 @@
 
 using namespace OnlyWorlds;
 using owtest::P;
+
+namespace OnlyWorlds {
+namespace OWLayout {
+int GroupRank(const std::string& type);  // the generated table's (OWLayoutAnchors.generated.cpp), not a public name
+}
+}  // namespace OnlyWorlds
 
 namespace {
 
@@ -217,17 +222,19 @@ OW_TEST(layout_the_anchor_table_is_the_fixtures_anchors_bit_for_bit) {
     t.Eq(off, static_cast<size_t>(0), "anchors that differ from the fixture's");
 }
 
-OW_TEST(layout_the_groups_are_the_fixtures_and_the_presentation_defaults) {
+OW_TEST(layout_the_kinds_ranks_are_the_fixtures_groups_whatever_colour_a_type_is_drawn_in) {
     const OWJsonValue* order = Fixture()->Find("group_order");
     std::vector<std::string> o;
     if (order)
         for (const auto& w : order->Items()) o.push_back(w.Text());
-    t.Ok(o == OWPresentation::Order(), "the group order");
+    t.Eq(o.size(), size_t{4}, "four groups");
     const OWJsonValue* groups = Fixture()->Find("groups");
     t.Ok(groups && groups->Size() == 22, "22 types");
     if (!groups) return;
     for (size_t i = 0; i < groups->Size(); ++i)
-        t.Eq(OWPresentation::GroupOf(groups->Keys()[i]), groups->Items()[i].Text(), groups->Keys()[i]);
+        t.Eq(OWLayout::GroupRank(groups->Keys()[i]),
+             static_cast<int>(std::find(o.begin(), o.end(), groups->Items()[i].Text()) - o.begin()), groups->Keys()[i]);
+    t.Eq(OWLayout::GroupRank("place"), -1, "a word that is no type");
 }
 
 OW_CASES(layout_fixture_cases) {

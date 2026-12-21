@@ -116,7 +116,7 @@ public:
 	static bool LayoutByKind(const FOWWorldGraph& Graph, TArray<FOWLayoutPoint>& Points, FString& Reason);
 
 	/**
-	 * Lay out one element and what is linked to it: the focus at 0, 0, its neighbours on rings round it (by colour group,
+	 * Lay out one element and what is linked to it: the focus at 0, 0, its neighbours on rings round it (by the layout page's group,
 	 * type word, then name), and with Steps 2 their neighbours further out. Steps is 1 or 2 (no default: 0 is refused). Pure. The Unity SDK's
 	 * OWLayout.LayoutAround.
 	 */
