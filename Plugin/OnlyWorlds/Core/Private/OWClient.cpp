@@ -621,7 +621,7 @@ constexpr int BodyMaxDepth = 256;
 
 // A request body as the compact text sent, or "" with `why` set, in the TypeScript SDK's words (4.219.2 and 4.219.3),
 // for the two bodies the server cannot read as written: one nested more than BodyMaxDepth deep, an object or array at the top
-// at 1, the envelope of a bulk included (what the server stores is held to the standard's 200 counted from the element a value
+// at 1, the envelope of a bulk included (what the server stores is held to 16 levels counted from the element a value
 // sits in, and the server refuses past that by name, so no value the server would store is refused here); and one holding a NaN or an
 // infinity (OWJsonValue::NonFinite), named with its place (items[1].element.x_weight), which would be written null and
 // clear the field without a word. A body with both is refused for its depth. Walked with a stack of its own, in the

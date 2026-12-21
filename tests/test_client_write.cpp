@@ -1166,7 +1166,7 @@ OW_TEST(client_write_a_bulk_element_200_deep_is_sent_and_the_envelope_counts) {
     auto fake = Fake(BulkAnswer);
     OWClient c = Make(fake);
     Got<OWBulkResult> a, b, deeper;
-    // An element 200 deep, counted from the element as keel stores it, is sent: it sits at depth 4 of the body
+    // An element 200 deep is sent (keel stores 16 and refuses it itself): it sits at depth 4 of the body
     // ({items: [{element}]}), so the body is 203 deep.
     c.Bulk({{"character", Obj({{"id", OWJsonValue::String(NonFiniteId)}, {"name", OWJsonValue::String("K")},
                                {"x_tool", Nest(200)}})}},
