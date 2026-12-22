@@ -43,7 +43,7 @@ struct ONLYWORLDS_API FOWRecordMark
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Record")
 	bool bHasVersion = false;
 
-	/** The engine's version; with the seed, the replay. */
+	/** The engine's version; with the seed it fixes the engine's dice, not what a setup or a person chose. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Record")
 	FString Version;
 

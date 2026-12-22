@@ -28,7 +28,7 @@ namespace OnlyWorlds {
 struct OW_API OWRecordMark {
     std::string tool;       // the game's id, the tools list's form: [a-z0-9-], 1 to 32
     std::string played_at;  // when the run was played, real time, in the message page's grammar, as written
-    std::optional<std::string> version;  // the engine's version; with seed, the replay
+    std::optional<std::string> version;  // the engine's version; with seed it fixes the engine's dice, not what a setup or a person chose
     std::optional<std::string> seed;     // the run's seed, a string
     std::optional<std::string> outcome;  // one lowercase word the game chose, 1 to 24 letters a to z
     // Character id to the seat in the game's own words. Decoration, never who took part.

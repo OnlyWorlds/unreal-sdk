@@ -19,6 +19,12 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Changed
+
+- The schema pin is serial 171. The shared record fixture gains a case, a marked Event that names no Character and so is
+  on nobody's list, which this package already answered. The comment on a record's `version` says what the record page
+  now says: with `seed` it fixes the engine's dice, not what a setup or a person chose.
+
 ## [0.31.3] - 2026-12-22
 
 A patch release. The list of OnlyWorlds tools this package carries is current again: a visitor looking at a
