@@ -884,7 +884,7 @@ bool FOWReadersRecordsTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("cases failed"), Failed, 0);
 	TestEqual(TEXT("34 mark cases"), Marks, 34);
 	TestEqual(TEXT("10 marks read"), MarksRead, 10);
-	TestEqual(TEXT("12 records cases"), RecordCases, 12);
+	TestEqual(TEXT("13 records cases"), RecordCases, 13);
 	TestTrue(TEXT("records read"), Rows > 0);
 
 	// The caller's mistakes.
