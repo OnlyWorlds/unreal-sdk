@@ -307,6 +307,7 @@
         "world": null,
         "element": "https://subs.onlyworlds.com/#/open/{world}/element/{id}",
         "needs": "account",
+        "opens_public": true,
         "element_skips": [
           "room",
           "hidden",
@@ -318,7 +319,7 @@
       },
       "client": "subs",
       "prefix": "x_subs_",
-      "free_core": "Sail the convoy with no account; seating a world's Character as captain and writing the crossing back needs a free onlyworlds.com account that owns the world, or a write key for it.",
+      "free_core": "Sail the convoy with no account, with a Character of any public world as captain if you like; seating one from a world of your own and writing the crossing back needs a free onlyworlds.com account that owns the world, or a write key for it.",
       "paid": null,
       "rung": "listed",
       "listed_on": "2026-11-12",
@@ -448,7 +449,7 @@
     {
       "id": "mapper",
       "name": "OnlyWorlds mapper",
-      "sentence": "See a world's maps in the browser: its pictured maps with their Pins and Zones, and its layouts, where linked elements are joined by lines and a layout with a depth stands in 3D. Three public demo worlds open with no account. It only reads.",
+      "sentence": "See a world's maps in the browser: its pictured maps with their Pins and Zones, and its layouts, where linked elements are joined by lines and a layout with a depth stands in 3D. Two public demo worlds open with no account. Signed in, or with a write key, a world's owner or co-builder can also make a plan, place Pins on it and add elements.",
       "url": "https://maps.onlyworlds.com",
       "source": "https://github.com/OnlyWorlds/mapper",
       "source_note": null,
@@ -468,53 +469,53 @@
       },
       "client": "mapper",
       "prefix": null,
-      "free_core": "See any public world's maps, and one element's maps by its address, with no account; a private world with a read key made with a free onlyworlds.com account, held in the page only.",
+      "free_core": "See any public world's maps, and one element's maps by its address, with no account; a private world by signing in with a free onlyworlds.com account, or with a key made on one, held in the page only.",
       "paid": null,
       "rung": "listed",
-      "listed_on": "2026-11-13",
-      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at mapper 23ef7cb, on its maker's word (2026-11-13)",
+      "listed_on": "2026-12-22",
+      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at mapper 295cad2 (2026-12-22); first listed 2026-11-13 at 23ef7cb",
       "delisted_on": null,
       "delisted_why": null,
-      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-11-13-mapper.md",
+      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-12-22-mapper.md",
       "checks": {
         "what_it_says": {
           "result": "pass",
           "how": "read",
-          "on": "2026-11-13"
+          "on": "2026-12-22"
         },
         "keys_stay": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-11-13",
-          "note": "No key is needed for a public world. A pasted world key is held in the page's memory only, never stored, and sent only to www.onlyworlds.com; a reload asks for it again."
+          "on": "2026-12-22",
+          "note": "Nothing is needed for a public world. A pasted key and PIN, the token a sign-in gives (for the whole account) and the world keys it makes are held in the page's memory only and sent only to www.onlyworlds.com. The token and its keys are revoked on Sign out and when the page is left; one whose revoke is lost ends six hours after the sign-in."
         },
         "names_itself": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-11-13",
-          "note": "It writes nothing to any world, so its client name is never sent, and it has no field prefix or producer line."
+          "on": "2026-12-22",
+          "note": "Its writes carry the client name mapper and only the standard's own fields, so it has no field prefix, and it makes no folder or world file."
         },
         "speaks_the_wire": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-11-13",
-          "note": "It only reads: the world, /me and element lists and gets, each a route and parameters the API document describes; it writes no folder or world file."
+          "on": "2026-12-22",
+          "note": "Reads and writes go through the TypeScript SDK on routes the API document describes: a Map, Pins, elements and links, each patch, delete and link edit with If-Match; the account routes make and revoke its own keys. It writes no folder or world file."
         },
         "what_leaves": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-11-13",
-          "note": "A world is read from www.onlyworlds.com only and nothing is written; a Map's picture loads, with no key, from the address the world gives it; the host's network error logging may report a request that failed to its provider, never one that succeeded."
+          "on": "2026-12-22",
+          "note": "A world is read from and written to www.onlyworlds.com only, on the person's own credentials; a Map's picture loads, with no key, from the address the world gives it. A sketch is never sent until it is made an element. The host's network error logging may report a request that failed to its provider, never one that succeeded."
         },
         "host": {
           "result": "pass",
           "how": "read",
-          "on": "2026-11-13"
+          "on": "2026-12-22"
         },
         "free_core": {
           "result": "pass",
           "how": "read",
-          "on": "2026-11-13"
+          "on": "2026-12-22"
         }
       }
     },

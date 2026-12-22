@@ -798,16 +798,16 @@ OW_TEST(openers_the_baked_list_offers_tactical_tangle_on_a_world_and_a_character
     OWOpenerSurface pub;
     pub.audience = OWOpeners::Public;
     OWOpenersResult visitor = OWOpeners::OpenersFor(OWTools::All(), OWOpeners::Element, ElementOf("character"), pub);
-    // The list's order: Tangle, open to the public since the list at 417b8be, then Subs (the list at 0a7539c), which
-    // needs an account, then the mapper (the list at aa00969), which opens a public world with none, so its row is
+    // The list's order: Tangle, open to the public since the list at 417b8be, then Subs (the list at 0a7539c), whose
+    // Characters of a public world are open since 602fc32, then the mapper (the list at aa00969), which opens a public world with none, so its row is
     // live, then the Parlor (the list at 56f7b5c), which needs an account even for a public world.
     std::vector<std::string> tail;
     for (const OWOpener& o : visitor.rows)
         if (o.id == "tangle" || o.id == "subs" || o.id == "mapper" || o.id == "parlor")
             tail.push_back(o.id + (o.state.value_or("") == OWOpeners::NeedsAnAccount ? ": needs" : ": open"));
     t.Ok(visitor.ok && visitor.rows.size() >= 4 && visitor.rows[visitor.rows.size() - 4].id == "tangle" &&
-             tail == std::vector<std::string>{"tangle: open", "subs: needs", "mapper: open", "parlor: needs"},
-         "the public's Character menu: Tangle open, then Subs needing an account, the mapper, then the Parlor, last");
+             tail == std::vector<std::string>{"tangle: open", "subs: open", "mapper: open", "parlor: needs"},
+         "the public's Character menu: Tangle open, then Subs open, the mapper, then the Parlor, last");
 }
 
 // Windrose (the list at 626e166), a map of the two worlds it carries: it opens a world and an element of either, needs

@@ -19,6 +19,11 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Changed
+
+- **The tools list** at `602fc32` (the OnlyWorlds tools list): Subs now opens a public world's Character with nothing
+  signed in, so the openers offer it to a visitor as a plain row, no longer as one that needs an account.
+
 ## [0.31.2] - 2026-12-21
 
 A patch release. Institution is now drawn in pink and Trait in blue, the standard's new drawing defaults (serial
