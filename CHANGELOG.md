@@ -4,7 +4,7 @@ Notable changes to the OnlyWorlds SDK for Unreal. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Where it stands.** 0.31.2 is the latest release. `onlyworlds-unreal-0.31.2.zip`, on the repository's Releases page,
+**Where it stands.** 0.31.3 is the latest release. `onlyworlds-unreal-0.31.3.zip`, on the repository's Releases page,
 holds the plugin folder to drop into a project's `Plugins/`, as source the project compiles; the [README](README.md)
 has the install and a first run. What a game can do with it: open a world on disk (a world folder, an `.owworld`
 file, or the one-file export onlyworlds.com hands a world's owner) and read its elements of all 22 types as Blueprint structs; read and write a world over the onlyworlds.com API
@@ -19,10 +19,17 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+## [0.31.3] - 2026-12-22
+
+A patch release. The list of OnlyWorlds tools this package carries is current again: a visitor looking at a
+public world's Character is offered Subs, the convoy game, with no account. Upgrade from 0.31.2; nothing you call is renamed.
+
 ### Changed
 
 - **The tools list** at `602fc32` (the OnlyWorlds tools list): Subs now opens a public world's Character with nothing
   signed in, so the openers offer it to a visitor as a plain row, no longer as one that needs an account.
+- The README says how a world on disk travels in a packaged game: from a folder under `Content` that the project's
+  "Additional Non-Asset Directories To Copy" names.
 
 ## [0.31.2] - 2026-12-21
 
