@@ -607,7 +607,13 @@ public:
     void Me(OWHandler<OWJsonValue> done);
     // GET /members/: the world's roster, the rows of the server's {data} (no paging) as a JSON array, each row as served: id
     // (the membership id created_by holds, null for the owner), kind, role, character, status (removed rows stay),
-    // lenses, lenses_from, and name where this key is served it; an answer without rows is an empty array. The list
+    // lenses, lenses_from, and name where this key is served it, and on an AI's seat key_issued_at (since the server's of
+    // 2026-12-10: when the seat's newest key was issued, ISO 8601, UTC, spelled here with +00:00, or null when not
+    // known; a new key replaces the seat's old key and secret), key_issued_by (who asked for that key, as it was then:
+    // `owner`, the world's owner, also when the owner answers for the seat; `join`, a join code redeemed; or the asking
+    // member's id; null when not known: a key from before 2026-12-10, until the next, or a removed seat) and
+    // keys_issued (how many keys the seat has been issued, its first included; for keys issued before this was recorded,
+    // the keys it still held then; 0 for a removed seat); an answer without rows is an empty array. The list
     // OWMessage takes as `members`. A world key reads its own world's; an account token the one `world` names (refused
     // without it); a keyless client is refused: the roster has no public reader. A game's signed-in token (OWSignIn.h)
     // reads worlds only, and the server refuses it here. Mirrors the TypeScript SDK's `members`.

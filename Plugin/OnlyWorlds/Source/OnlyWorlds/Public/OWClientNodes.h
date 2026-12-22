@@ -1068,7 +1068,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client", meta = (BlueprintInternalUseOnly = "true"))
 	static UOWClientRead* ReadMe(const FOWClientConfig& Config);
 
-	/** GET /members/: the world's roster as a JSON array of the server's rows (id, null for the owner; kind, role, character, status, ...), "[]" for none: the MembersJson UOWMessages takes. A world key reads its own world's, an account token the one World names; no key is refused. The core's Members. */
+	/** GET /members/: the world's roster as a JSON array of the server's rows (id, null for the owner; kind, role, character, status, ...; on an AI's seat also key_issued_at, when its newest key was issued, key_issued_by, who asked for that key: owner, join or a membership id, either of the two null when not known, and keys_issued, how many keys it has had, its first included, 0 for a removed seat), "[]" for none: the MembersJson UOWMessages takes. A world key reads its own world's, an account token the one World names; no key is refused. The core's Members. */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds|Client", meta = (BlueprintInternalUseOnly = "true"))
 	static UOWClientRead* ReadMembers(const FOWClientConfig& Config);
 
