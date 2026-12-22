@@ -218,6 +218,10 @@ open is then `Content/Worlds/hyperion`, in the editor and in the packaged game a
 Non-Asset Directories to Package**, puts the files inside the `.pak`, where the plugin does not read them, and a world
 beside the `.uproject` stays behind.
 
+Players can read what you ship. A world file you download from onlyworlds.com holds the elements you hid, each marked, so
+ship a share of it: **Open World File**, then **Pack To File** with **As Share** ticked. The JSON export carries no such
+marks, so a share made from it leaves nothing out: start from the `.owworld`.
+
 **A player link** (`https://www.onlyworlds.com/join#ow_j_…`, made by a world's owner for one Character) needs no
 account: on Blueprints, **Parse Join Link** reads its code, **PreviewJoin** shows what it opens (the world, who
 invites, at a table the Characters to pick from) and **RedeemJoin** turns it into that player's read key, which it

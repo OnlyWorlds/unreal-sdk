@@ -8,6 +8,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 
+#include "OWBlueprintCall.h"
 #include "OWConvert.h"
 #include "OWFiles.h"
 #include "OWJson.h"
@@ -202,6 +203,68 @@ bool FOWArchiveWorldFaultTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("not_a_world (") + Verdict.Message + TEXT(")"), Verdict.Reason, FString(TEXT("not_a_world")));
 		TestEqual(TEXT("the fault: ") + (C.Want.IsEmpty() ? FString(TEXT("none")) : C.Want), Verdict.WorldFault, C.Want);
 	}
+	IFileManager::Get().DeleteDirectory(*Dir, false, true);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FOWArchiveShareNodesTest, "OnlyWorlds.Archive.ShareNodes", OWTestFlags)
+
+bool FOWArchiveShareNodesTest::RunTest(const FString& Parameters)
+{
+	// How a game ships a world without what its owner hid, as a graph makes it: Open World File on the file, then Pack
+	// To File on the world it gives, with As Share. The rule is the core's (tests/test_pack.cpp); this holds the nodes:
+	// the pin reaches it, and is not the one beside it. The set's own two sides, a copy and the share of the same world.
+	const FString Copy = OWTestPaths::Fixtures() / TEXT("pass-OW-23-copy-carries-unread.owworld");
+	const FString Share = OWTestPaths::Fixtures() / TEXT("pass-OW-23-share-leaves-unread-out.owworld");
+	const OnlyWorlds::OWArchiveRead Whole = OnlyWorlds::OWWorldArchive::ReadFile(OWConvert::Utf8(Copy));
+	const OnlyWorlds::OWArchiveRead Cut = OnlyWorlds::OWWorldArchive::ReadFile(OWConvert::Utf8(Share));
+	const std::string Veiled = "elements/character/veiled--0000ab05.json";
+	if (!TestTrue(TEXT("both sides read, the hidden element in the copy alone"),
+			Whole.ok && Cut.ok && Whole.files.count(Veiled) == 1 && Cut.files.count(Veiled) == 0))
+	{
+		return false;
+	}
+	const FString Dir = OWTestPaths::Scratch(TEXT("share-nodes"));
+	IFileManager::Get().DeleteDirectory(*Dir, false, true);
+	TestTrue(TEXT("a folder to write in"), IFileManager::Get().MakeDirectory(*Dir, true));
+
+	OWBlueprintTest::FCall Open(*this, UOWLibrary::StaticClass(), TEXT("OpenWorldFile"), nullptr, false);
+	Open.SetString(TEXT("Path"), Copy);
+	Open.Invoke();
+	const FObjectProperty* Ret = CastField<FObjectProperty>(Open.Return());
+	UOWWorld* World = Ret ? Cast<UOWWorld>(Ret->GetObjectPropertyValue_InContainer(Open.GetFrame())) : nullptr;
+	if (!TestNotNull(TEXT("Open World File gives a world"), World)) return false;
+
+	const auto Read = [](const FString& Path) { return OnlyWorlds::OWWorldArchive::ReadFile(OWConvert::Utf8(Path)); };
+	for (const bool bShare : {true, false})
+	{
+		const FString Name = bShare ? TEXT("share") : TEXT("copy");
+		const FString Out = Dir / Name + TEXT(".owworld");
+		OWBlueprintTest::FCall Pack(*this, UOWWorld::StaticClass(), TEXT("PackToFile"), World, false);
+		Pack.SetString(TEXT("ArchivePath"), Out);
+		Pack.SetBool(TEXT("bAsShare"), bShare);
+		Pack.Invoke();
+		TestTrue(TEXT("Pack To File, ") + Name, Pack.ReturnBool());
+		TestEqual(TEXT("no error, ") + Name, Pack.Out<FStrProperty>(TEXT("Error")), FString());
+		const OnlyWorlds::OWArchiveRead Back = Read(Out);
+		TestTrue(Name + TEXT(": the set's files, byte for byte"), Back.ok && Back.files == (bShare ? Cut.files : Whole.files));
+	}
+	TestTrue(TEXT("the share opens as a world"), UOWLibrary::CheckWorldFile(Dir / TEXT("share.owworld")).bAccepted);
+
+	// The same from a world folder, Pack World Folder.
+	const FString Folder = Dir / TEXT("abbey");
+	for (const auto& Kv : Whole.files)
+	{
+		TestTrue(TEXT("written"), OnlyWorlds::OWFiles::Write(OWConvert::Path(Folder / OWConvert::Str(Kv.first)), Kv.second));
+	}
+	OWBlueprintTest::FCall PackFolder(*this, UOWLibrary::StaticClass(), TEXT("PackWorldFolder"), nullptr, false);
+	PackFolder.SetString(TEXT("Folder"), Folder);
+	PackFolder.SetString(TEXT("ArchivePath"), Dir / TEXT("folder-share.owworld"));
+	PackFolder.SetBool(TEXT("bAsShare"), true);
+	PackFolder.Invoke();
+	TestTrue(TEXT("Pack World Folder, a share"), PackFolder.ReturnBool());
+	const OnlyWorlds::OWArchiveRead FromFolder = Read(Dir / TEXT("folder-share.owworld"));
+	TestTrue(TEXT("the folder's share: the set's files, byte for byte"), FromFolder.ok && FromFolder.files == Cut.files);
 	IFileManager::Get().DeleteDirectory(*Dir, false, true);
 	return true;
 }
