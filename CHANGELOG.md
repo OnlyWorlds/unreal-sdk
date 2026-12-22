@@ -25,8 +25,8 @@ the detail a maintainer needs; the history before this file is in the git log.
   on nobody's list, which this package already answered. The comment on a record's `version` says what the record page
   now says: with `seed` it fixes the engine's dice, not what a setup or a person chose.
 - The README called a read key (`ow_r_`) the one to ship in a game. One the world's owner made also reads the elements
-  they hid, so a game that ships it hands those to its players. It now says so, and to ship a world with anything hidden
-  as a file packed without it.
+  they hid, so a game that ships it hands those to its players. It now says so, and names the two ways that keep it in:
+  a public world read with no key, by its id, and a file packed without what is hidden.
 
 ## [0.31.3] - 2026-12-22
 
