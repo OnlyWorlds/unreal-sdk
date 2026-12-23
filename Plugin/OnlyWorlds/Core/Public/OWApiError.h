@@ -166,6 +166,12 @@ struct OW_API OWApiError {
     // The id is taken (409 id_conflict): a create whose element carried its id and already landed (the element is
     // there), or a PUT whose id belongs to another world. Mirrors the TypeScript SDK's `isIdConflict`.
     bool IsIdConflict() const;
+    // This world deleted the element with this id (409 id_deleted), and only the world's owner, a co-builder or whoever
+    // deleted it can put it back: a create under its id wrote nothing. Leave the element out, or ask one of them. Never
+    // send it again under a new id: that makes a copy of what was deleted. /bulk answers it in the item's slot, and an
+    // item that links to a refused one is refused with it. A guest, and a member the element was hidden from, reads a
+    // 404 instead. Mirrors the TypeScript SDK's `isIdDeleted`.
+    bool IsIdDeleted() const;
     // The same Idempotency-Key came with another body (409 idempotency_error): a key is for one write and its retries
     // only. Mirrors the TypeScript SDK's `isIdempotencyConflict`.
     bool IsIdempotencyConflict() const;

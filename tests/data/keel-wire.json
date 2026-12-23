@@ -5,7 +5,7 @@
     "X-Session-Token",
     "Authorization"
   ],
-  "document_sha256": "a56c47f90a30ea3503b028d8a86da53f74ebfacb365c49ec76465d1f86a08813",
+  "document_sha256": "04da3bea90926644996741f4a09f73aab44e688cf8155bd781376f650ceffc96",
   "error_codes": {
     "already_member": 409,
     "already_reported": 409,
@@ -33,6 +33,7 @@
     ],
     "hidden_not_allowed": 403,
     "id_conflict": 409,
+    "id_deleted": 409,
     "idempotency_error": 409,
     "idempotency_in_flight": 409,
     "invalid_credentials": 401,
@@ -54,6 +55,7 @@
     "not_proposed": 422,
     "not_reader": 403,
     "not_removable": 403,
+    "not_weighed": 424,
     "one_credential": 400,
     "own_key_refused": 422,
     "own_proposal": 403,
@@ -115,7 +117,7 @@
     "types_with_field",
     "unknown_fields"
   ],
-  "fetched": "2026-12-16T20:26+01:00",
+  "fetched": "2026-12-23T10:04+00:00",
   "openapi_version": "2.0",
   "paths": {
     "/api/v2/ability": {

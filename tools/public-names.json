@@ -1594,6 +1594,7 @@
   "OnlyWorlds::OWApiError::IsFileTooLarge": {},
   "OnlyWorlds::OWApiError::IsFilesFull": {},
   "OnlyWorlds::OWApiError::IsIdConflict": {},
+  "OnlyWorlds::OWApiError::IsIdDeleted": {},
   "OnlyWorlds::OWApiError::IsIdempotencyConflict": {},
   "OnlyWorlds::OWApiError::IsKnownOfNotWritable": {},
   "OnlyWorlds::OWApiError::IsNotAuthor": {},

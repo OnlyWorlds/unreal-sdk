@@ -822,6 +822,11 @@ OW_TEST(client_write_errors_read_keels_envelope_and_the_write_helpers) {
          }},
         {409, "{\"error\":{\"code\":\"id_conflict\"}}", "id_conflict",
          [](const OWApiError& e) { return e.IsIdConflict() && !e.IsIdempotencyConflict() && !e.Current(); }},
+        {409, "{\"error\":{\"type\":\"invalid_request\",\"code\":\"id_deleted\"}}", "id_deleted",
+         [](const OWApiError& e) {
+             return e.IsIdDeleted() && !e.IsIdConflict() && !e.IsIdempotencyConflict() && !e.IsResyncRequired() &&
+                    !e.IsRetryable();
+         }},
         {409, "{\"error\":{\"code\":\"idempotency_error\"}}", "idempotency_error",
          [](const OWApiError& e) { return e.IsIdempotencyConflict() && !e.IsIdConflict() && !e.IsRetryable(); }},
         {422, "{\"error\":{\"code\":\"known_of_not_writable\",\"param\":\"known_of\"}}", "known_of_not_writable",

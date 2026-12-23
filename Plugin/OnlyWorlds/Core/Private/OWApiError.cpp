@@ -221,6 +221,7 @@ bool OWApiError::IsRetryable() const {
 bool OWApiError::IsProposed() const { return status == 202 && proposal.has_value(); }
 bool OWApiError::IsPreconditionFailed() const { return status == 412 && code == "precondition_failed"; }
 bool OWApiError::IsIdConflict() const { return status == 409 && code == "id_conflict"; }
+bool OWApiError::IsIdDeleted() const { return status == 409 && code == "id_deleted"; }
 bool OWApiError::IsIdempotencyConflict() const { return status == 409 && code == "idempotency_error"; }
 bool OWApiError::IsKnownOfNotWritable() const { return status == 422 && code == "known_of_not_writable"; }
 bool OWApiError::IsServedTrimmedNotWritable() const { return status == 422 && code == "served_trimmed_not_writable"; }
