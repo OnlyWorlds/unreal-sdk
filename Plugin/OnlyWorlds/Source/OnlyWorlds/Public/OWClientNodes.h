@@ -286,6 +286,8 @@ enum class EOWApiErrorCase : uint8
 	NotAuthor,
 	/** 422 served_trimmed_not_writable: a write carried the server's x_served_trimmed mark; nothing was written. Drop the mark and send again. */
 	ServedTrimmedNotWritable,
+	/** 409 id_deleted: a create under the id of an element this world deleted, by someone who may not put it back. Nothing was written. Leave it out, and never send it under a new id. */
+	IdDeleted,
 };
 
 /** One page's options, each sent only when given, in the core's order. The core's OWListOptions. */

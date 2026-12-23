@@ -24,10 +24,12 @@ the detail a maintainer needs; the history before this file is in the git log.
 - `OWApiError::IsIdDeleted` (409 `id_deleted`, new on the server): a create under the id of an element this world deleted,
   by someone who may not put it back. The world's owner, a co-builder and whoever deleted it can; from anyone else nothing
   is written. Leave that element out and go on, and never send it under a new id, which makes a copy of what was deleted.
-  In a bulk write it is that item's slot. Parity with the TypeScript SDK 4.274.0, its test vector ported.
+  In a bulk write it is that item's slot. On Blueprints it is `EOWApiErrorCase::IdDeleted`, through `Is Api Error`. Parity
+  with the TypeScript SDK 4.274.0, its test vector ported.
 
 ### Changed
 
+- The list of OnlyWorlds tools at `defd462`, as the TypeScript and Python SDKs carry it. No row a game reads differs.
 - The schema pin is serial 171. The shared record fixture gains a case, a marked Event that names no Character and so is
   on nobody's list, which this package already answered. The comment on a record's `version` says what the record page
   now says: with `seed` it fixes the engine's dice, not what a setup or a person chose.

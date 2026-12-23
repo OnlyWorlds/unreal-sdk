@@ -27,49 +27,49 @@
       "free_core": "Make, browse and edit worlds as folders with no account; linking to a free onlyworlds.com account adds sync.",
       "paid": null,
       "rung": "listed",
-      "listed_on": "2026-10-23",
-      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at atlas d787ee2",
+      "listed_on": "2026-12-22",
+      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at atlas 21191e0 (2026-12-22); first listed 2026-10-23 at d787ee2",
       "delisted_on": null,
       "delisted_why": null,
-      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-10-23-atlas.md",
+      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-12-22-atlas.md",
       "checks": {
         "what_it_says": {
           "result": "pass",
           "how": "read",
-          "on": "2026-10-23"
+          "on": "2026-12-22"
         },
         "keys_stay": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-10-23",
-          "note": "The world key, PIN and account token in the browser's localStorage; a linked folder carries the world key, never the PIN."
+          "on": "2026-12-22",
+          "note": "The world keys, PIN, account token and any seat's secret stay in the browser's own storage (localStorage, with a copy in IndexedDB); a linked folder carries the world key, never the PIN or a seat's secret."
         },
         "names_itself": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-10-23"
+          "on": "2026-12-22"
         },
         "speaks_the_wire": {
           "result": "pass",
           "how": "read",
-          "on": "2026-10-23",
-          "note": "A fresh Atlas world (two elements, no links or atlas_ keys) passes the folder lint of schema-dist serial 54; its world file opens in the SDK's reader."
+          "on": "2026-12-22",
+          "note": "Publishing a page uses onlyworlds.com's sharing routes, which the API document names as the site's own, kept for Atlas' pages and open to change without notice; its other calls are in the document. On 2026-10-23 a fresh Atlas world (two elements, no links or atlas_ keys) passed the folder lint of schema-dist serial 54 and its world file opened in the SDK's reader; neither was run again."
         },
         "what_leaves": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-10-23",
-          "note": "A world stays on your disk or in your browser; only a world you link sends its elements to www.onlyworlds.com and its images to upload.onlyworlds.com."
+          "on": "2026-12-22",
+          "note": "A world stays on your disk or in your browser until you link it. A linked world sends its elements to www.onlyworlds.com, the pictures and files you add to upload.onlyworlds.com (an uploaded picture is public by its link), and the pages you publish, which anyone can read at show.onlyworlds.com."
         },
         "host": {
           "result": "pass",
           "how": "read",
-          "on": "2026-10-23"
+          "on": "2026-12-22"
         },
         "free_core": {
           "result": "pass",
           "how": "read",
-          "on": "2026-10-23"
+          "on": "2026-12-22"
         }
       }
     },
@@ -95,50 +95,50 @@
       "client": "lantern",
       "prefix": null,
       "free_core": "Hold, search, edit and play worlds on your phone with no account; online sync, and Ask and Sort within a daily allowance, with a free account.",
-      "paid": null,
+      "paid": "Nothing to Lantern. If you saved your own AI key on your OnlyWorlds account, Ask and Sort use it once the day's allowance is spent, billed by its provider.",
       "rung": "listed",
-      "listed_on": "2026-10-23",
-      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at lantern 725da67",
+      "listed_on": "2026-12-22",
+      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at lantern ce60693, and f49b526 for the PIN (2026-12-22); first listed 2026-10-23 at 725da67",
       "delisted_on": null,
       "delisted_why": null,
-      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-10-23-lantern.md",
+      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-12-22-lantern.md",
       "checks": {
         "what_it_says": {
           "result": "pass",
           "how": "read",
-          "on": "2026-10-23"
+          "on": "2026-12-22"
         },
         "keys_stay": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-10-23",
-          "note": "The world key and account token in IndexedDB, the PIN in localStorage, on the phone."
+          "on": "2026-12-22",
+          "note": "The world key and account token in IndexedDB, the PIN in localStorage only, on the phone; Sign out clears the account's PIN."
         },
         "names_itself": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-10-23"
+          "on": "2026-12-22"
         },
         "speaks_the_wire": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-10-23"
+          "on": "2026-12-22"
         },
         "what_leaves": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-10-23",
-          "note": "A world on the phone stays there; a world online syncs its elements with www.onlyworlds.com and images with upload.onlyworlds.com, and Ask and Sort send the elements the phone's own lookup found, as text, to onlyworlds.com, never to a model host."
+          "on": "2026-12-22",
+          "note": "A world on the phone stays there; a world online syncs its elements with www.onlyworlds.com and images with upload.onlyworlds.com. Ask sends your question, and Sort the notes you choose (with up to four of their picture addresses), with the elements the phone's own lookup found, as text, to onlyworlds.com, which has an AI model answer. Once the day's allowance is spent it uses the AI key saved on your account there, if any, so that key's provider gets the text. Lantern itself contacts no model host."
         },
         "host": {
           "result": "pass",
           "how": "read",
-          "on": "2026-10-23"
+          "on": "2026-12-22"
         },
         "free_core": {
           "result": "pass",
           "how": "read",
-          "on": "2026-10-23"
+          "on": "2026-12-22"
         }
       }
     },
@@ -172,48 +172,48 @@
       "free_core": "Open any public world with no account, and a world file or folder with nothing sent anywhere; the worlds you own or joined with a free account.",
       "paid": null,
       "rung": "listed",
-      "listed_on": "2026-10-31",
-      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at little-lens c1721fe",
+      "listed_on": "2026-12-22",
+      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at little-lens 3e6e469 (2026-12-22); first listed 2026-10-31 at c1721fe",
       "delisted_on": null,
       "delisted_why": null,
-      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-10-31-little-lens.md",
+      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-12-22-little-lens.md",
       "checks": {
         "what_it_says": {
           "result": "pass",
           "how": "read",
-          "on": "2026-10-31"
+          "on": "2026-12-22"
         },
         "keys_stay": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-10-31",
+          "on": "2026-12-22",
           "note": "No world key or PIN is asked for; a sign-in's account token is held in the page's memory only, never stored, and revoked when the page is left."
         },
         "names_itself": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-10-31"
+          "on": "2026-12-22"
         },
         "speaks_the_wire": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-10-31"
+          "on": "2026-12-22"
         },
         "what_leaves": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-10-31",
+          "on": "2026-12-22",
           "note": "No world data leaves: worlds are read from www.onlyworlds.com (keyless, or with the account token), pictures load only from media.onlyworlds.com, and a world file or folder is read in the browser and sent nowhere."
         },
         "host": {
           "result": "pass",
           "how": "read",
-          "on": "2026-10-31"
+          "on": "2026-12-22"
         },
         "free_core": {
           "result": "pass",
           "how": "read",
-          "on": "2026-10-31"
+          "on": "2026-12-22"
         }
       }
     },
@@ -244,58 +244,58 @@
       },
       "client": "tangle",
       "prefix": "x_tangle_",
-      "free_core": "Play battles with no account, and muster an army from the demo world or any public world; bringing in a world of your own and recording battles into it needs a free onlyworlds.com account.",
+      "free_core": "Play battles with no account, and muster an army from the demo world, or from any public world through a link to it; bringing in a world of your own and recording battles into it needs a free onlyworlds.com account.",
       "paid": null,
       "rung": "listed",
-      "listed_on": "2026-11-02",
-      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at tactical-tangle c7dd4fc, on the owner's word (2026-11-02)",
+      "listed_on": "2026-12-22",
+      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at tactical-tangle cfad11e (2026-12-22); first listed 2026-11-02 at c7dd4fc, on the owner's word",
       "delisted_on": null,
       "delisted_why": null,
-      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-11-02-tactical-tangle.md",
+      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-12-22-tactical-tangle.md",
       "checks": {
         "what_it_says": {
           "result": "pass",
           "how": "read",
-          "on": "2026-11-02"
+          "on": "2026-12-22"
         },
         "keys_stay": {
           "result": "pass",
           "how": "read in private source",
-          "on": "2026-11-02",
+          "on": "2026-12-22",
           "note": "No key is needed to play. A world key and its PIN, pasted or made by Tangle through a sign-in, are kept in the browser's localStorage until the world is forgotten; a sign-in's account token is held in the page's memory only and revoked once a world is picked or the page is left."
         },
         "names_itself": {
           "result": "pass",
           "how": "read in private source",
-          "on": "2026-11-02"
+          "on": "2026-12-22"
         },
         "speaks_the_wire": {
           "result": "pass",
           "how": "read in private source",
-          "on": "2026-11-02"
+          "on": "2026-12-22"
         },
         "what_leaves": {
           "result": "pass",
           "how": "read in private source",
-          "on": "2026-11-02",
-          "note": "A world is read from, and a recorded battle written to, www.onlyworlds.com only; a share link the player copies carries the battle's setup, with the names and character numbers of any world Characters in it, to whoever opens it."
+          "on": "2026-12-22",
+          "note": "A world is read from, and a recorded battle written to, www.onlyworlds.com only. A share link the player copies carries the battle's setup to whoever opens it, with the names, Titles and character numbers of any world Characters in it, and the names of the Location and the Phenomenon the battle used. A saved army can be downloaded as a file, which also holds its Characters' descriptions."
         },
         "host": {
           "result": "pass",
           "how": "read",
-          "on": "2026-11-02"
+          "on": "2026-12-22"
         },
         "free_core": {
           "result": "pass",
           "how": "read",
-          "on": "2026-11-02"
+          "on": "2026-12-22"
         }
       }
     },
     {
       "id": "subs",
       "name": "Subs",
-      "sentence": "A convoy-escort game of the Second World War, destroyers against U-boats seen from above: a world's Character can captain a ship, and the voyage is written back into the world as a record.",
+      "sentence": "A convoy-escort game of the Second World War, destroyers against U-boats seen from above: a world's Character can captain a ship, and the voyage can be saved into a world of your own as a record.",
       "url": "https://subs.onlyworlds.com",
       "source": null,
       "source_note": "The game is private while it is being built; the OnlyWorlds maintainers read its code for this listing.",
@@ -319,51 +319,51 @@
       },
       "client": "subs",
       "prefix": "x_subs_",
-      "free_core": "Sail the convoy with no account, with a Character of any public world as captain if you like; seating one from a world of your own and writing the crossing back needs a free onlyworlds.com account that owns the world, or a write key for it.",
+      "free_core": "Sail the convoy with no account, with a Character of any public world as captain if you like; seating one from a private world, and saving the crossing into a world, needs a free onlyworlds.com account that owns the world, or a write key for it.",
       "paid": null,
       "rung": "listed",
-      "listed_on": "2026-11-12",
-      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at subs 5e0d764 (served as build 20b, its comments rewritten), on the owner's word (2026-11-12)",
+      "listed_on": "2026-12-22",
+      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at subs af55ede (served as build 122, 2026-12-22); first listed 2026-11-12 at build 20b, on the owner's word",
       "delisted_on": null,
       "delisted_why": null,
-      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-11-12-subs.md",
+      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-12-22-subs.md",
       "checks": {
         "what_it_says": {
           "result": "pass",
           "how": "read",
-          "on": "2026-11-12"
+          "on": "2026-12-22"
         },
         "keys_stay": {
           "result": "pass",
           "how": "read in private source",
-          "on": "2026-11-12",
+          "on": "2026-12-22",
           "note": "No key is needed to play. A world key, pasted or made by Subs through a sign-in, is kept in the browser's localStorage for that world and handed to the game in the page's memory; a sign-in's account token is held in the page's memory only and revoked once a world is picked or the page is left."
         },
         "names_itself": {
           "result": "pass",
           "how": "read in private source",
-          "on": "2026-11-12"
+          "on": "2026-12-22"
         },
         "speaks_the_wire": {
           "result": "pass",
           "how": "read in private source",
-          "on": "2026-11-12"
+          "on": "2026-12-22"
         },
         "what_leaves": {
           "result": "pass",
           "how": "read in private source",
-          "on": "2026-11-12",
-          "note": "A world's Characters are read from, and a saved crossing written to, www.onlyworlds.com only, and only after the person opens Subs from a Character and connects the world; with no world nothing is sent anywhere."
+          "on": "2026-12-22",
+          "note": "World data goes to and from www.onlyworlds.com only. Opening a link to a Character asks it for that world and Character at once, with no key unless this browser keeps one for that world; a private world's Characters are read only once the person connects it, by key or sign-in. A crossing is written only when a person with a connected world presses Save. With no link nothing is sent there."
         },
         "host": {
           "result": "pass",
           "how": "read",
-          "on": "2026-11-12"
+          "on": "2026-12-22"
         },
         "free_core": {
           "result": "pass",
           "how": "read",
-          "on": "2026-11-12"
+          "on": "2026-12-22"
         }
       }
     },
@@ -399,57 +399,57 @@
       "free_core": "Explore Sikelia, Moppetopia or your own world's file on its map, with its Index and every element's card, with no account and no key; signing in to open one of your account's worlds, read only, is free too.",
       "paid": null,
       "rung": "listed",
-      "listed_on": "2026-12-12",
-      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at windrose-webbuild 399c003 (served as build 26), on its maker's word (2026-12-12); first listed 2026-11-13 at build 9",
+      "listed_on": "2026-12-22",
+      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at windrose 51d471b (served as build 30, 2026-12-22); first listed 2026-11-13 at build 9",
       "delisted_on": null,
       "delisted_why": null,
-      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-12-12-windrose.md",
+      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-12-22-windrose.md",
       "checks": {
         "what_it_says": {
           "result": "pass",
           "how": "read",
-          "on": "2026-12-12"
+          "on": "2026-12-22"
         },
         "keys_stay": {
           "result": "pass",
           "how": "read in private source",
-          "on": "2026-12-12",
+          "on": "2026-12-22",
           "note": "Nothing is typed on the page: the password goes to onlyworlds.com's own sign-in, which returns a read-only token (world:read) held in page memory only and revoked once the world is read and when the page closes; the tab keeps only the sign-in's one-time state while it is under way."
         },
         "names_itself": {
           "result": "pass",
           "how": "read in private source",
-          "on": "2026-12-12",
+          "on": "2026-12-22",
           "note": "Every API request sends X-OW-Client: windrose. It writes nothing to any world, so it has no field prefix or producer line."
         },
         "speaks_the_wire": {
           "result": "pass",
           "how": "read in private source",
-          "on": "2026-12-12",
+          "on": "2026-12-22",
           "note": "Signed in, it reads the account's worlds, then one world through GET /world/ and the /changes walk, and revokes its own token after; it calls no write route. A world file opens in the TypeScript SDK's reader."
         },
         "what_leaves": {
           "result": "pass",
           "how": "read in private source",
-          "on": "2026-12-12",
-          "note": "The worlds it carries load from its own host and its code from static.onlyworlds.com; signing in talks only to www.onlyworlds.com, and a world's map pictures load from their image_url. A world of your own stays in the browser (its temporary cache); no world data is sent anywhere. The host's network error logging may report a request that failed to its provider, never one that succeeded."
+          "on": "2026-12-22",
+          "note": "The worlds it carries load from its own host, their city map pictures from media.onlyworlds.com, and its code from static.onlyworlds.com; signing in talks only to www.onlyworlds.com. A world's map pictures load from their image_url only when that is on www, media or static.onlyworlds.com; a picture anywhere else is refused. A world of your own stays in the browser (its temporary cache); no world data is sent anywhere. The host's network error logging may report a request that failed to its provider, never one that succeeded."
         },
         "host": {
           "result": "pass",
           "how": "read",
-          "on": "2026-12-12"
+          "on": "2026-12-22"
         },
         "free_core": {
           "result": "pass",
           "how": "read",
-          "on": "2026-12-12"
+          "on": "2026-12-22"
         }
       }
     },
     {
       "id": "mapper",
       "name": "OnlyWorlds mapper",
-      "sentence": "See a world's maps in the browser: its pictured maps with their Pins and Zones, and its layouts, where linked elements are joined by lines and a layout with a depth stands in 3D. Two public demo worlds open with no account. Signed in, or with a write key, a world's owner or co-builder can also make a plan, place Pins on it and add elements.",
+      "sentence": "See a world's maps in the browser: its pictured maps with their Pins and Zones, and its layouts, where linked elements are joined by lines and a layout with a depth stands in 3D. Two public demo worlds open with no account. Signed in, or with a write key, a world's owner or co-builder can also make a plan, and place Pins and add elements on a plan or a pictured map. A Location with a map of its own opens on a double press.",
       "url": "https://maps.onlyworlds.com",
       "source": "https://github.com/OnlyWorlds/mapper",
       "source_note": null,
@@ -543,50 +543,50 @@
       "free_core": "Every world on a free onlyworlds.com account opens with a room; joining someone else's world takes an invite from its owner, and writing takes the account's PIN.",
       "paid": null,
       "rung": "listed",
-      "listed_on": "2026-12-04",
-      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at parlor c04cde2, on its maker's word (2026-12-04)",
+      "listed_on": "2026-12-22",
+      "listed_by": "Kael, the OnlyWorlds maintainer, on a read of the seven lines at parlor 76f8dd1 (2026-12-22); first listed 2026-12-04 at c04cde2, on its maker's word",
       "delisted_on": null,
       "delisted_why": null,
-      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-12-03-parlor.md",
+      "submission": "https://github.com/OnlyWorlds/tools/blob/master/reads/2026-12-22-parlor.md",
       "checks": {
         "what_it_says": {
           "result": "pass",
           "how": "read",
-          "on": "2026-12-04"
+          "on": "2026-12-22"
         },
         "keys_stay": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-12-04",
-          "note": "The account token, the world keys it mints and the account PIN are kept in the browser's localStorage; the password is never kept. A tab whose sign-in moved in another tab sends nothing more. Sign out forgets them here but does not revoke them on onlyworlds.com."
+          "on": "2026-12-22",
+          "note": "The account token, the world keys it mints and the account PIN are kept in the browser's localStorage; the password is never kept. A tab whose sign-in moved in another tab writes nothing more. Sign out forgets them here, then revokes the world keys and ends the token on onlyworlds.com, and says so when the token's end was not confirmed; a world key kept from before 2026-12-12 is not revoked."
         },
         "names_itself": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-12-04",
+          "on": "2026-12-22",
           "note": "Client and sign-in name parlor; its own fields carry x_parlor_, the rest are named in published profiles."
         },
         "speaks_the_wire": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-12-04"
+          "on": "2026-12-22"
         },
         "what_leaves": {
           "result": "pass",
           "how": "read in source",
-          "on": "2026-12-04",
+          "on": "2026-12-22",
           "note": "World data goes only to and from www.onlyworlds.com on the person's own credentials; a file on a line goes up to upload.onlyworlds.com and comes down from files.onlyworlds.com. No other host."
         },
         "host": {
           "result": "pass",
           "how": "read",
-          "on": "2026-12-04",
-          "note": "An unknown path answers 404 and no asset is cached for a year; the served script is the build of c04cde2."
+          "on": "2026-12-22",
+          "note": "An unknown path answers 404 and no asset is cached for a year; the served script is the build of 76f8dd1."
         },
         "free_core": {
           "result": "pass",
           "how": "read",
-          "on": "2026-12-04"
+          "on": "2026-12-22"
         }
       }
     }

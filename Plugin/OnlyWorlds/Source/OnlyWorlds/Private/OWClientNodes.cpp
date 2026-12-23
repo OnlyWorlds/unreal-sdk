@@ -428,6 +428,7 @@ bool UOWApiErrors::IsApiError(const FOWApiError& Error, EOWApiErrorCase Case)
 	case EOWApiErrorCase::FilesFull: return E.IsFilesFull();
 	case EOWApiErrorCase::NotAuthor: return E.IsNotAuthor();
 	case EOWApiErrorCase::ServedTrimmedNotWritable: return E.IsServedTrimmedNotWritable();
+	case EOWApiErrorCase::IdDeleted: return E.IsIdDeleted();
 	}
 	return false;
 }

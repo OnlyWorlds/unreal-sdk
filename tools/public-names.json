@@ -19,6 +19,7 @@
   "EOWApiErrorCase::FileTooLarge": {},
   "EOWApiErrorCase::FilesFull": {},
   "EOWApiErrorCase::IdConflict": {},
+  "EOWApiErrorCase::IdDeleted": {},
   "EOWApiErrorCase::IdempotencyConflict": {},
   "EOWApiErrorCase::KnownOfNotWritable": {},
   "EOWApiErrorCase::NotAuthor": {},
