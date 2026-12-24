@@ -1,4 +1,4 @@
-// OWMessage on the message profile's conformance fixture (schema-dist profiles/message.fixture.json, dist.163's copy):
+// OWMessage on the message profile's conformance fixture (schema-dist profiles/message.fixture.json, dist.172's copy):
 // every case by name, dispatched on its kind, each answer as the fixture gives it. Then tests/data/
 // message-beside-the-fixture.json: 79 cases in the fixture's own shapes that it does not hold (the pair's trim and fold,
 // addressing and sender edges, the read mark's ties and times, created_at readings, threads through a Note, the Note's
@@ -26,8 +26,8 @@ using owtest::P;
 
 namespace {
 
-// The fixture's sha256 as dist.163's MANIFEST.json records it.
-const char* const DistSha256 = "a196993a1c01a4be275060dacc65a18381c1f05087b5bc22b0be8caf2226e901";
+// The fixture's sha256 as dist.172's MANIFEST.json records it.
+const char* const DistSha256 = "72cae87ee9cd3cabd39446986e90f0326f0abd93f44ae36c8a0d5ebec9474b1d";
 
 std::string FixturePath() { return P().root + "/codegen/schema-dist/profiles/message.fixture.json"; }
 std::string BesidePath() { return P().root + "/tests/data/message-beside-the-fixture.json"; }
@@ -162,7 +162,7 @@ owtest::Cases CasesOf(const std::shared_ptr<OWJsonValue>& doc, const std::string
 OW_TEST(message_fixture_is_the_pinned_one) {
     OWBytes raw;
     t.Ok(OWFiles::Read(FixturePath(), raw), "the message fixture is vendored: " + FixturePath());
-    t.Eq(owtest::Sha256Hex(raw), std::string(DistSha256), "the fixture's bytes are dist.163's");
+    t.Eq(owtest::Sha256Hex(raw), std::string(DistSha256), "the fixture's bytes are dist.172's");
     OWBytes manifest;
     OWFiles::Read(P().root + "/codegen/schema-dist/MANIFEST.json", manifest);
     OWJsonParseResult m = OWJson::Parse(manifest);
@@ -180,17 +180,17 @@ OW_TEST(message_fixture_is_the_pinned_one) {
         ++kinds[Str(c, "kind")];
         names.insert(Str(c, "name"));
     }
-    t.Eq(cases->Size(), size_t(131), "131 cases");
-    t.Eq(names.size(), size_t(131), "each name its own");
+    t.Eq(cases->Size(), size_t(132), "132 cases");
+    t.Eq(names.size(), size_t(132), "each name its own");
     const std::pair<const char*, size_t> want[] = {{"pair", 15},  {"addressed", 14}, {"sent_by", 4}, {"sender", 15},
-                                                   {"unread", 31}, {"mark", 19},     {"thread", 7},  {"unseen", 4},
+                                                   {"unread", 32}, {"mark", 19},     {"thread", 7},  {"unseen", 4},
                                                    {"everyone", 5}, {"edited", 5},   {"note", 9},    {"recipients", 3}};
     size_t sum = 0;
     for (const auto& [kind, n] : want) {
         t.Eq(kinds[kind], n, std::string("kind ") + kind);
         sum += n;
     }
-    t.Eq(sum, size_t(131), "the twelve kinds are every case");
+    t.Eq(sum, size_t(132), "the twelve kinds are every case");
     t.Eq(kinds.size(), size_t(12), "and no other kind");
 }
 
