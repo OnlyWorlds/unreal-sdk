@@ -21,9 +21,13 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ### Changed
 
-- The schema pin is serial 172. The shared message and room fixtures gain a case each for the word `letter` as a
-  message's room mark, a message sent outside any room: it is a room element and is unread for its recipient like any
-  other, as this package already answered.
+- A message marked `letter`, one member's message to another sent outside any room, is in no talk: `OWLens::TalksOf`
+  answers an empty list for it, where it named the Objects and Constructs the message links. On Blueprints, `Talks Of`
+  answers the same. A game that shows the talk on an element by this call no longer shows those messages there. The
+  word counts only as written: `Letter`, or the word with a space round it, is still a line. Such a message is still a
+  room element, and is unread for its recipient like any other.
+- The schema pin is serial 173. The shared room fixture gains the cases for the word `letter`, and the shared message
+  fixture one (serial 172).
 
 ## [0.32.0] - 2026-12-23
 

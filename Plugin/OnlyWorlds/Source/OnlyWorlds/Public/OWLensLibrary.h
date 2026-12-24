@@ -275,11 +275,12 @@ public:
 	static bool DateOf(const UOWWorld* World, const FString& ElementId, int64& Date);
 
 	/**
-	 * The talks the element is in as a line (the room profile's "a talk on an Object or a Construct"): each Object its
-	 * objects names and each Construct its constructs names, objects first, each once, ids as written (never trimmed
-	 * or folded: ABC and abc are two talks). Only a room line is in a talk: the pair narrative + Message and the mark
-	 * x_room_of; any other element, a board entry or a report included, answers none. An entry that is not a string or
-	 * is blank names nothing. The core's OWLens::TalksOf.
+	 * The talks the element is in as a line (the room profile's "a talk on an Object or a Construct"): each Object
+	 * its objects names and each Construct its constructs names, objects first, each once, ids as written (never
+	 * trimmed or folded: ABC and abc are two talks). Only a room line is in a talk: the pair narrative + Message and
+	 * the mark x_room_of, when the mark is not the word letter (a message sent outside any room); any other element,
+	 * a board entry or a report included, answers none. An entry that is not a string or is blank names nothing. The
+	 * core's OWLens::TalksOf.
 	 */
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Lens")
 	static TArray<FOWTalk> TalksOf(const UOWWorld* World, const FString& ElementId);

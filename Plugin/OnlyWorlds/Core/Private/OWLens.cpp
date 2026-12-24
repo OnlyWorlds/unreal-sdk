@@ -1255,8 +1255,10 @@ std::vector<OWTalk> TalkElementsOf(const OWJsonValue& element) {
 }
 
 std::vector<OWTalk> TalksOf(const OWJsonValue& element) {
-    // A line: a room element whose pair is narrative + Message.
+    // A line: a room element whose pair is narrative + Message and whose mark is not the word letter, as written.
     if (!IsRoomElement(element) || PairWord(element) != "narrative/message") return {};
+    const OWJsonValue* mark = element.Find(RoomMark);
+    if (mark->IsString() && mark->Text() == "letter") return {};
     return TalkElementsOf(element);
 }
 

@@ -1,4 +1,4 @@
-// OWLens::IsRoomElement on the room profile's conformance fixture (schema-dist profiles/room.fixture.json, dist.172's
+// OWLens::IsRoomElement on the room profile's conformance fixture (schema-dist profiles/room.fixture.json, dist.173's
 // copy, its sha256 held to MANIFEST.json): each case's element is a room element exactly when in_room says, the pair
 // AND the mark; and each talk case's element is in the talks it says (OWLens::TalksOf, serial 135), as a set. Every
 // case runs, counted, so a dropped case fails.
@@ -19,9 +19,9 @@ using owtest::P;
 
 namespace {
 
-// The fixture's sha256 as dist.172's MANIFEST.json records it (serial 151 added hang_cases, read by no reader
+// The fixture's sha256 as dist.173's MANIFEST.json records it (serial 151 added hang_cases, read by no reader
 // here yet).
-const char* const DistSha256 = "7a10529f8b99330b9faf0e86494cb8abf1a2af15c33829531607895d17514cca";
+const char* const DistSha256 = "deca24150bb0ff661b6f9f8838153b5479cbeb2f33bf18e5b0f40b25fc86cafc";
 
 std::string FixturePath() { return P().root + "/codegen/schema-dist/profiles/room.fixture.json"; }
 
@@ -45,7 +45,7 @@ std::string Str(const OWJsonValue& v, const char* key) {
 OW_TEST(room_fixture_is_the_pinned_one) {
     OWBytes raw;
     t.Ok(OWFiles::Read(FixturePath(), raw), "the room fixture is vendored: " + FixturePath());
-    t.Eq(owtest::Sha256Hex(raw), std::string(DistSha256), "the fixture's bytes are dist.172's");
+    t.Eq(owtest::Sha256Hex(raw), std::string(DistSha256), "the fixture's bytes are dist.173's");
     OWBytes manifest;
     OWFiles::Read(P().root + "/codegen/schema-dist/MANIFEST.json", manifest);
     OWJsonParseResult m = OWJson::Parse(manifest);
@@ -78,10 +78,10 @@ OW_TEST(room_cases_answer_in_room) {
         ++run;
         if (want->AsBool()) ++in;
     }
-    t.Eq(cases->Size(), size_t(49), "49 cases");
-    t.Eq(names.size(), size_t(49), "each name its own");
-    t.Eq(run, size_t(49), "every case runs here");
-    t.Eq(in, size_t(22), "22 of them in the room");
+    t.Eq(cases->Size(), size_t(52), "52 cases");
+    t.Eq(names.size(), size_t(52), "each name its own");
+    t.Eq(run, size_t(52), "every case runs here");
+    t.Eq(in, size_t(25), "25 of them in the room");
 }
 
 namespace {
@@ -104,16 +104,16 @@ std::set<std::string> WantSet(const OWJsonValue* talks) {
 
 }  // namespace
 
-// The talk list is read whole (serial 135): a case added later must not pass unseen.
-OW_TEST(room_talk_cases_are_serial_135s) {
+// The talk list is read whole (13 at serial 135, 17 at serial 173): a case added later must not pass unseen.
+OW_TEST(room_talk_cases_are_all_here) {
     auto doc = Fixture();
     const OWJsonValue* cases = doc->Find("talk_cases");
     t.Ok(cases && cases->IsArray(), "it parses, with its talk_cases");
     if (!cases) return;
     std::set<std::string> names;
     for (const OWJsonValue& c : cases->Items()) names.insert(Str(c, "name"));
-    t.Eq(cases->Size(), size_t(13), "13 talk cases");
-    t.Eq(names.size(), size_t(13), "each name its own");
+    t.Eq(cases->Size(), size_t(17), "17 talk cases");
+    t.Eq(names.size(), size_t(17), "each name its own");
     const std::vector<std::pair<std::string, std::string>> fields = {{"objects", "object"}, {"constructs", "construct"}};
     t.Ok(OWLens::TalkFields() == fields, "the two talk fields");
 }
@@ -140,7 +140,8 @@ OW_CASES(room_talk_cases) {
 
 // Beside the fixture: one presence for both marks (serial 126). x_room_of and x_charter_of each count by presence, a
 // string only when something is left after trimming White_Space, a list or an object only when it holds something,
-// any other value but null (a number, false) a mark; the value is never compared.
+// any other value but null (a number, false) a mark, whatever it is. A room mark that is no string is not the word
+// letter, so its message is a line like any other.
 OW_TEST(room_both_marks_one_presence) {
     const std::pair<const char*, bool> shapes[] = {
         {R"("w1")", true},   {"7", true},     {"0", true},          {"false", true},
@@ -152,5 +153,9 @@ OW_TEST(room_both_marks_one_presence) {
         const std::string aid = std::string(R"({"type": "law", "supertype": "Charter", "x_charter_of": )") + mark + "}";
         t.Eq(OWLens::IsRoomElement(OWJson::Parse(room).value), marks, std::string("x_room_of ") + mark);
         t.Eq(OWLens::IsReadingAid(OWJson::Parse(aid).value), marks, std::string("x_charter_of ") + mark);
+    }
+    for (const char* mark : {"7", "false", R"(["letter"])", R"({"letter": 1})"}) {
+        const std::string line = std::string(R"({"type": "narrative", "supertype": "Message", "objects": ["o"], "x_room_of": )") + mark + "}";
+        t.Eq(OWLens::TalksOf(OWJson::Parse(line).value).size(), size_t(1), std::string("a line's mark: ") + mark);
     }
 }

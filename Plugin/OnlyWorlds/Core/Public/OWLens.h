@@ -168,12 +168,14 @@ struct OWTalk {
 OW_API const std::vector<std::pair<std::string, std::string>>& TalkFields();
 // The talks on an element `element` is in as a line (the room profile's "a talk on an Object or a Construct"): each
 // {type, id} its objects and constructs name, read from the line alone. Empty when it is no line: a line is a room
-// element of the pair narrative + Message with the mark, so a Message without the mark, a board entry or a report is
-// in no talk. A field that is not a list names nothing, and in one an entry that is not a string, or is empty once
-// trimmed of White_Space, names nothing; every other entry is an id read as written, a space left on it included and
-// never folded to lowercase (the address profile's "The same id"), so ABC and abc are two talks. Each {type, id} once,
-// objects first, each list in its own order; the profile compares the answer as a set. A line in a talk may also hang
-// on a board entry or a work item, and is then in both: this answers only the talks on an element. Pure.
+// element of the pair narrative + Message whose mark is not the word letter, so a Message without the mark, a message
+// marked letter (sent between members outside any room, serial 173), a board entry or a report is in no talk; the word
+// is compared as written, so Letter, or the word with a space round it, is a line's mark. A field that is not a list
+// names nothing, and in one an entry that is not a string, or is empty once trimmed of White_Space, names nothing;
+// every other entry is an id read as written, a space left on it included and never folded to lowercase (the address
+// profile's "The same id"), so ABC and abc are two talks. Each {type, id} once, objects first, each list in its own
+// order; the profile compares the answer as a set. A line in a talk may also hang on a board entry or a work item, and
+// is then in both: this answers only the talks on an element. Pure.
 OW_API std::vector<OWTalk> TalksOf(const OWJsonValue& element);
 // The {type, id} an element's TalkFields name, read as TalksOf reads a line's, whatever the element is (the report
 // profile reads a report's links by it).
