@@ -19,6 +19,20 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Added
+
+- **`OWCalendar::WorldNow(world)`, and `Get World Now` on Blueprints: when it is in a world**, or nothing where the
+  world does not say (the calendar profile's "The world's now", serial 174; parity with the TypeScript SDK 4.280.0's
+  `worldNow`). It reads a folder's `world.json` (`time_current`) and the API's world body (`time_range_current`). A 0
+  says nothing, since it is what a world holds that nobody ever set, and the second key is read past a first one that
+  says nothing.
+
+### Fixed
+
+- **A lens in a world whose now was never set no longer cuts what is dated after 0.** `OWLens::Resolve` and
+  `OWGraph::WorldGraph`, and their Blueprint nodes, took the default 0 for a date, and an Event of the year 1205 was
+  left out as lying in the future. A reading that asks for 0 still gets 0.
+
 ### Changed
 
 - A message marked `letter`, one member's message to another sent outside any room, is in no talk: `OWLens::TalksOf`
@@ -26,8 +40,9 @@ the detail a maintainer needs; the history before this file is in the git log.
   answers the same. A game that shows the talk on an element by this call no longer shows those messages there. The
   word counts only as written: `Letter`, or the word with a space round it, is still a line. Such a message is still a
   room element, and is unread for its recipient like any other.
-- The schema pin is serial 173. The shared room fixture gains the cases for the word `letter`, and the shared message
-  fixture one (serial 172).
+- The schema pin is serial 174. The shared calendar fixture gains 16 cases of a world's now and the shared lens fixture
+  three; the room fixture gained the cases for the word `letter` (serial 173), and the message fixture one (serial 172).
+  The new profile on ties to a Location, who lives there, who holds it and who works there, has no reader here yet.
 
 ## [0.32.0] - 2026-12-23
 

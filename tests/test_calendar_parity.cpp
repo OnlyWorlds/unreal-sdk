@@ -1,6 +1,6 @@
 // OWCalendar against the TypeScript SDK's own answers: tests/data/calendar_parity.json, vendored byte for byte from the
-// Godot SDK (commit 6988e6d, tests/data/calendar_parity.json; the Unity SDK holds the same bytes), which made it with its
-// codegen/generate_calendar_parity.mjs from the built code of @onlyworlds/sdk 4.256.5 at commit 776dc9a. It holds, for
+// Godot SDK (commit 6eb0d08, tests/data/calendar_parity.json; the Unity SDK holds the same bytes), which made it with its
+// codegen/generate_calendar_parity.mjs from the built code of @onlyworlds/sdk 4.281.0 at commit 202b941. It holds, for
 // every calendar the profile fixture reads as one (named by case, so its value is read from the vendored
 // calendar.fixture.json) and for sixteen calendars written for the traps: year and mid labels, month starts, the year
 // length, durations (a fraction carries its IEEE 754 bits), era years and about 45,000 parses; then 292 validations and
@@ -36,10 +36,10 @@ using owtest::P;
 
 namespace {
 
-// The vectors' sha256 at godot-sdk 6988e6d, and the profile fixture they were made from: the vendored
-// calendar.fixture.json (dist.165's, 125 calendars). When the fixture moves, the vectors are made again.
-const char* const VectorsSha256 = "0dfaa92f765ccd1f3ab01c6fd2ffdef12ce128804462336c0c67a7665c5b7559";
-const char* const FixtureSha256 = "12da9a8f2df1fc4c02deeadfb8f3a30684c1086e6c8ba7efc5f5451dca6c2a57";
+// The vectors' sha256 at godot-sdk 6eb0d08, and the profile fixture they were made from: the vendored
+// calendar.fixture.json (dist.174's, 125 calendars). When the fixture moves, the vectors are made again.
+const char* const VectorsSha256 = "bb9a2fb8a5f8149e5936117674a34c6daacf00c4f344aad9d1b42ffcd3d46edd";
+const char* const FixtureSha256 = "6a66b0db6b19234836c657a81e242b2eb27254a5c096e3381904d325bb55f825";
 const char* const WeekdaySha256 = "2687f11807731574e004eb6e609412890e75cb07a3cd1463d134f496fd1148ef";
 
 std::string DataPath(const char* file) { return P().root + "/tests/data/" + file; }
@@ -241,12 +241,12 @@ OW_TEST(calendar_parity_the_vectors_are_the_godot_sdks_bytes) {
     OWBytes raw;
     t.Ok(OWFiles::Read(DataPath("calendar_parity.json"), raw), "the vectors are vendored");
     t.Eq(owtest::Sha256Hex(raw), std::string(VectorsSha256),
-         "the vendored vectors are godot-sdk 6988e6d's (re-vendor byte for byte: a checkout's line endings change them)");
+         "the vendored vectors are godot-sdk 6eb0d08's (re-vendor byte for byte: a checkout's line endings change them)");
     const OWJsonValue& doc = Vectors();
     const OWJsonValue* npm = doc.Find("npm");
     t.Eq(Str(npm ? npm->Find("package") : nullptr), std::string("@onlyworlds/sdk"), "the package");
-    t.Eq(Str(npm ? npm->Find("version") : nullptr), std::string("4.256.5"), "its version");
-    t.Eq(Str(npm ? npm->Find("commit") : nullptr), std::string("776dc9a"), "its commit");
+    t.Eq(Str(npm ? npm->Find("version") : nullptr), std::string("4.281.0"), "its version");
+    t.Eq(Str(npm ? npm->Find("commit") : nullptr), std::string("202b941"), "its commit");
     t.Eq(Str(doc.Find("fixture_sha256")), std::string(FixtureSha256), "made from the pinned fixture");
     OWBytes fixture;
     t.Ok(OWFiles::Read(P().root + "/codegen/schema-dist/profiles/calendar.fixture.json", fixture), "the fixture is vendored");

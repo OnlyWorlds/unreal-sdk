@@ -69,8 +69,8 @@ struct OW_API OWLensReading {
 
 struct OWLensOptions {
     // The reading's date, a whole number in the world's unit. Absent: the world's now (`now`, else `time_current` as a
-    // folder spells it, else `time_range_current` as the API serves it); with neither, no fence, and the window cuts
-    // nothing.
+    // folder spells it, else `time_range_current` as the API serves it; a 0 says no now, as OWCalendar::WorldNow reads
+    // it); with neither, no fence, and the window cuts nothing.
     std::optional<int64_t> as_of;
     // The reading's wall clock, an RFC 3339 date-time, for the mail rule's thirty days and changed_within. Absent: the
     // machine's clock.

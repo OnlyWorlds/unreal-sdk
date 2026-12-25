@@ -1,5 +1,6 @@
 #include "OWLens.h"
 
+#include "OWCalendar.h"
 #include "OWLensView.h"
 #include "OWMessage.h"
 #include "OWPresentation.h"
@@ -1126,9 +1127,10 @@ std::string Prepare(const OWJsonValue& world, const OWJsonValue& reader, const O
     }
     if (lens && !lens->IsString() && !lens->IsObject()) return where + ": lens is a lens body or its id";
     as_of = options.as_of;
+    // The world's now: `now` when the caller gives one, else the World's own; a 0 says nothing in any of them.
     if (!as_of)
-        for (const char* key : {"now", "time_current", "time_range_current"})
-            if ((as_of = Integral(world.Find(key)))) break;
+        if (std::optional<int64_t> now = Integral(world.Find("now")); now && *now != 0) as_of = now;
+    if (!as_of) as_of = OWCalendar::WorldNow(world);
     wall = clock ? *clock : MachineNow();
     return std::string();
 }
@@ -1291,6 +1293,8 @@ OWLensReading Resolve(const OWJsonValue& world, const OWJsonValue& lens, const O
 namespace OWLensView {
 
 bool HasMark(const OWJsonValue& element, const char* field) { return OWLens::HasMark(element, field); }
+
+std::optional<int64_t> WholeNumber(const OWJsonValue* v) { return OWLens::Integral(v); }
 
 std::string CheckReader(const OWJsonValue& reader, const std::string& where) { return OWLens::CheckReader(reader, where); }
 

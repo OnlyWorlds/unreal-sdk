@@ -58,6 +58,9 @@ struct Sight {
 // IsReadingAid and IsProposed read.
 bool HasMark(const OWJsonValue& element, const char* field);
 
+// A whole number, as a stored date reads one (7.0 as 7), inside 64 bits; none for anything else, a null pointer too.
+std::optional<int64_t> WholeNumber(const OWJsonValue* v);
+
 // A reader as Resolve checks it: "" when it reads, else the mistake, prefixed by `where`.
 std::string CheckReader(const OWJsonValue& reader, const std::string& where);
 

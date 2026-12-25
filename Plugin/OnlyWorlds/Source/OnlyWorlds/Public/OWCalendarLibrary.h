@@ -168,6 +168,14 @@ public:
 	static bool GetSpeakingCalendar(const UOWWorld* World, FOWWorldCalendar& Calendar);
 
 	/**
+	 * When it is in the world (its world.json's time_current, else time_range_current). False, with Now 0, where the
+	 * world does not say: a 0 there is what a world holds that nobody ever set, so it says nothing, and so does a value
+	 * that is no whole number. A world held from the API (GetHeldWorld) keeps no world settings, so it never says.
+	 */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Calendar")
+	static bool GetWorldNow(const UOWWorld* World, int64& Now);
+
+	/**
 	 * A written date read to a step ("3 Frost 12 AG", "Hearthmoot 454", "-454"). A bare whole number is always the raw
 	 * step; otherwise the calendar's own words, matched without regard to case. A date with no year reads in the year
 	 * of Now (with bHasNow), else it is an error, never a guess. A partial date is the first step of its period. False

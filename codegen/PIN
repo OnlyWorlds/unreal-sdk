@@ -2,5 +2,5 @@
 #   git -C <schema-dist clone> archive <tag> | tar -x -C codegen/schema-dist
 # The manifest hash is recorded here, on our side, because a tag can move and a moved tag brings its own agreeing
 # manifest. The codegen (and its --check) refuses to run when the vendored tree disagrees with this file.
-tag: v0.34.1-dist.173
-manifest_sha256: 15cb6e31bd4b3dd729f3a3d0c751ef0d76b5b538338e96abf0c110cf13ac40f1
+tag: v0.34.1-dist.174
+manifest_sha256: e1044e002ad2d55abf042fd0ccc502aa9a3af78865bb773ee14cb92531dff451

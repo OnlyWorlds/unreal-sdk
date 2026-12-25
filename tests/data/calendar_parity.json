@@ -2,10 +2,10 @@
  "about": "The npm SDK's calendar answers, for OWCalendar to match: made by codegen/generate_calendar_parity.mjs from the package's built dist/index.js. \"case\" names a calendar of the pinned profile fixture; \"value\" is a calendar written here. A \"throws\" answer is what npm throws; Godot's answer there is in tests/test_calendar_labels.gd.",
  "npm": {
   "package": "@onlyworlds/sdk",
-  "version": "4.256.5",
-  "commit": "776dc9a"
+  "version": "4.281.0",
+  "commit": "202b941"
  },
- "fixture_sha256": "12da9a8f2df1fc4c02deeadfb8f3a30684c1086e6c8ba7efc5f5451dca6c2a57",
+ "fixture_sha256": "6a66b0db6b19234836c657a81e242b2eb27254a5c096e3381904d325bb55f825",
  "keys": {
   "labels": "[step, formatYearLabel, formatMidLabel]",
   "month_starts": "[year, [[month, name, step], ...]]",

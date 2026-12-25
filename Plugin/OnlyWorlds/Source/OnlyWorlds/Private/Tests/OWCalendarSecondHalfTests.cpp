@@ -1,5 +1,5 @@
 // The calendar's second half on Blueprints (UOWCalendars: ParseDate, AbsYearForEraYear, ValidateCalendar,
-// ApproxYearLength, FormatDuration, MonthStartSteps, EraDomains, FormatYearLabel, FormatMidLabel, GetSpeakingCalendar),
+// ApproxYearLength, FormatDuration, MonthStartSteps, EraDomains, FormatYearLabel, FormatMidLabel, GetSpeakingCalendar, GetWorldNow),
 // each called as a graph calls it (OWBlueprintCall.h) and held to the core's own answer on the same input. The inputs
 // are every one the core's parity vectors hold (tests/data/calendar_parity.json, npm's, beside the plugin): each of its
 // 64 calendars placed on one element of a world made in memory (no world folder needed), then every step, year, span,
@@ -350,6 +350,32 @@ bool FOWCalendarSecondHalfTest::RunTest(const FString& Parameters)
 		C.SetWorld(nullptr);
 		C.Invoke();
 		TestFalse(TEXT("speaking, no world: none"), C.ReturnBool());
+	}
+
+	// GetWorldNow over the profile fixture's world_now_cases, each case's keys as a world.json's.
+	if (const OWC::OWJsonValue* NowCases = Fixture->Find("world_now_cases"))
+	{
+		TestEqual(TEXT("the fixture's cases of a world's now"), static_cast<int32>(NowCases->Size()), 16);
+		for (const OWC::OWJsonValue& Row : NowCases->Items())
+		{
+			TStrongObjectPtr<UOWWorld> World(OWC::WorldOf({}));
+			const OWC::OWJsonValue& Keys = *Row.Find("world");
+			for (size_t I = 0; I < Keys.Size(); ++I) World->Native()->info.Set(Keys.Keys()[I], Keys.Items()[I]);
+			const OWC::OWJsonValue& Want = *Row.Find("now");
+			OWC::FCall C = OWC::Pure(*this, TEXT("GetWorldNow"));
+			C.SetWorld(World.Get());
+			C.Invoke();
+			const FString At = TEXT("now, ") + OWC::Str(Row.Find("name")->Text());
+			TestEqual(At + TEXT(": said"), C.ReturnBool(), !Want.IsNull());
+			TestEqual(At, C.Out<FInt64Property>(TEXT("Now")), Want.IsNull() ? int64{ 0 } : static_cast<int64>(Want.AsDouble()));
+		}
+	}
+	else AddError(TEXT("the calendar fixture holds no world_now_cases"));
+	{
+		OWC::FCall C = OWC::Pure(*this, TEXT("GetWorldNow"));
+		C.SetWorld(nullptr);
+		C.Invoke();
+		TestFalse(TEXT("now, no world: not said"), C.ReturnBool());
 	}
 
 	// Every node with no such calendar (an id no element has) answers as the core does with none.

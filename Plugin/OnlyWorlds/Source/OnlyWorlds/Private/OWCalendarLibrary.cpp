@@ -111,6 +111,14 @@ bool UOWCalendars::GetSpeakingCalendar(const UOWWorld* World, FOWWorldCalendar& 
 	return true;
 }
 
+bool UOWCalendars::GetWorldNow(const UOWWorld* World, int64& Now)
+{
+	const OnlyWorlds::OWWorld* Native = World ? World->Native() : nullptr;
+	const std::optional<int64_t> Core = Native ? OnlyWorlds::OWCalendar::WorldNow(Native->info) : std::nullopt;
+	Now = static_cast<int64>(Core.value_or(0));
+	return Core.has_value();
+}
+
 bool UOWCalendars::ParseDate(const UOWWorld* World, const FString& CalendarId, const FString& Text, bool bHasNow, int64 Now,
 	int64& Step, FString& Error)
 {

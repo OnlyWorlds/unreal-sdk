@@ -1,6 +1,7 @@
 #include "OWCalendar.h"
 
 #include "OWCalendarPastTheBounds.h"
+#include "OWLensView.h"
 #include "OWMessage.h"
 #include "OWUnicode.h"
 
@@ -621,6 +622,13 @@ std::optional<OWWorldCalendar> SpeakingCalendar(const OWJsonValue& world, const 
     if (Nullish(named)) return OnlyCalendar(elements);
     if (!named->IsString()) return std::nullopt;
     return CalendarOfId(elements, named->Text());
+}
+
+std::optional<int64_t> WorldNow(const OWJsonValue& world) {
+    if (!world.IsObject()) return std::nullopt;
+    for (const char* key : {"time_current", "time_range_current"})
+        if (std::optional<int64_t> now = OWLensView::WholeNumber(world.Find(key)); now && *now != 0) return now;
+    return std::nullopt;
 }
 
 std::optional<OWWorldCalendar> ResolveCalendar(const std::vector<OWJsonValue>& elements,

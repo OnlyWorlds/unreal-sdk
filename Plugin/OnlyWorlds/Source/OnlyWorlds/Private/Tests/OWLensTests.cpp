@@ -880,9 +880,9 @@ bool FOWLensFixtureTest::RunTest(const FString& Parameters)
 		++Carried;
 		if (!bHeld) ++Failed;
 	}
-	// The fixture as vendored at serial 145: 6 shape, 25 keys, 5 uses, 145 resolve, 4 invariant, every case of these
+	// The fixture as vendored at serial 174: 6 shape, 25 keys, 5 uses, 148 resolve, 4 invariant, every case of these
 	// kinds; the 66 graph and 5 degree cases are the graph's.
-	TestEqual(TEXT("the 185 shape, keys, uses, resolve and invariant cases carried"), Carried, 185);
+	TestEqual(TEXT("the 188 shape, keys, uses, resolve and invariant cases carried"), Carried, 188);
 	TestEqual(TEXT("the graph's 71 left to OWWorldGraphTests.cpp"), Others, 71);
 	TestTrue(TEXT("none left out: ") + FString::Join(Left, TEXT("; ")), Left.Num() == 0);
 	TestEqual(TEXT("cases failed"), Failed, 0);

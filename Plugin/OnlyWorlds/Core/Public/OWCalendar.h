@@ -150,6 +150,15 @@ extern OW_API const char* const WorldKey;  // "x_calendar": the World's key that
 // or null): the world's only calendar, or none when it holds several. A tool may keep its person's own pick over this.
 OW_API std::optional<OWWorldCalendar> SpeakingCalendar(const OWJsonValue& world, const std::vector<OWJsonValue>& elements);
 
+// When it is in a world: its now, a whole number of steps, or none where the world does not say (the calendar profile's
+// "The world's now"). `world` is the World's own keys: world.json in a folder says `time_current`, the body GET /world
+// returns says `time_range_current`, and either is taken, `time_current` first. A 0 says nothing, since it is what a
+// world holds that nobody ever set, and neither does a key left out, null or anything that is no whole number: the other
+// key is read then. So a world whose years run through 0 has no now at that one step, and a game that steps a world
+// keeps its position somewhere besides `time_current`. A date somebody asks for (OWLensOptions::as_of) is another
+// matter: 0 is a date there.
+OW_API std::optional<int64_t> WorldNow(const OWJsonValue& world);
+
 // The calendar a person chose among a world's elements (the TypeScript SDK's resolveCalendar with a string or null
 // id): WorldCalendars' entry whose element id is `activeId`, the first of that id; none (bare numbers) for no id
 // (std::nullopt, an explicit "no calendar") or an empty one, an id no element with a calendar has (only an element

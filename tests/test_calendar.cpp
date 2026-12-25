@@ -1,4 +1,4 @@
-// OWCalendar on the calendar profile's conformance fixture (schema-dist profiles/calendar.fixture.json, dist.165's
+// OWCalendar on the calendar profile's conformance fixture (schema-dist profiles/calendar.fixture.json, dist.174's
 // copy): every case by name, a refused value refused, each step's words and breakdown as the fixture gives them, and
 // the calendars found on a case's elements.
 // Then the readings the fixture leaves open (its gaps), as npm @onlyworlds/sdk 4.102.4 answers them (the profile's
@@ -23,8 +23,8 @@ using owtest::P;
 
 namespace {
 
-// The fixture's sha256 as dist.165's MANIFEST.json records it.
-const char* const DistSha256 = "12da9a8f2df1fc4c02deeadfb8f3a30684c1086e6c8ba7efc5f5451dca6c2a57";
+// The fixture's sha256 as dist.174's MANIFEST.json records it.
+const char* const DistSha256 = "6a66b0db6b19234836c657a81e242b2eb27254a5c096e3381904d325bb55f825";
 
 std::string FixturePath() { return P().root + "/codegen/schema-dist/profiles/calendar.fixture.json"; }
 
@@ -237,7 +237,7 @@ std::string Plain(const std::string& extra = "") {
 OW_TEST(calendar_fixture_is_the_pinned_one) {
     OWBytes raw;
     t.Ok(OWFiles::Read(FixturePath(), raw), "the calendar fixture is vendored: " + FixturePath());
-    t.Eq(owtest::Sha256Hex(raw), std::string(DistSha256), "the fixture's bytes are dist.165's");
+    t.Eq(owtest::Sha256Hex(raw), std::string(DistSha256), "the fixture's bytes are dist.174's");
     // And the vendored manifest says the same.
     OWBytes manifest;
     OWFiles::Read(P().root + "/codegen/schema-dist/MANIFEST.json", manifest);
@@ -268,6 +268,23 @@ OW_TEST(calendar_fixture_is_the_pinned_one) {
     t.Eq(steps, size_t(464), "464 steps");
     t.Eq(with_elements, size_t(13), "13 cases with a world's elements");
     t.Eq(with_world, size_t(12), "12 with the World's own keys");
+}
+
+// The fixture's world_now_cases (serial 174): when it is in a world, or none where the world does not say.
+OW_TEST(calendar_a_worlds_now_is_the_fixtures) {
+    const OWJsonValue* cases = Fixture()->Find("world_now_cases");
+    t.Ok(cases && cases->IsArray(), "the fixture's world_now_cases");
+    if (!cases) return;
+    t.Eq(cases->Size(), size_t(16), "16 cases of a world's now");
+    for (const OWJsonValue& c : cases->Items()) {
+        const OWJsonValue* world = c.Find("world");
+        const OWJsonValue* now = c.Find("now");
+        t.Ok(world && now, Str(c, "name") + ": a world and its now");
+        if (!world || !now) continue;
+        std::optional<int64_t> got = OWCalendar::WorldNow(*world);
+        t.Eq(got ? std::to_string(*got) : std::string("none"), now->IsNull() ? std::string("none") : std::to_string(Int(*now)), Str(c, "name"));
+    }
+    t.Ok(!OWCalendar::WorldNow(OWJsonValue::Null()), "no world says no now");
 }
 
 OW_CASES(calendar_fixture_cases) {

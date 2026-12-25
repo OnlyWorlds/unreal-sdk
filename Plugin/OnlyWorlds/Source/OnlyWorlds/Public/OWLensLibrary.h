@@ -102,7 +102,7 @@ struct ONLYWORLDS_API FOWLensOptions
 {
 	GENERATED_BODY()
 
-	/** AsOf is given: the reading's date. Not given: the world's now (world.json's time_current); with none, no fence. */
+	/** AsOf is given: the reading's date. Not given: the world's now (Get World Now: a 0 in world.json says none); with none, no fence. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OnlyWorlds|Lens")
 	bool bHasAsOf = false;
 
