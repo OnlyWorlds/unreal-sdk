@@ -4,7 +4,7 @@ Notable changes to the OnlyWorlds SDK for Unreal. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Where it stands.** 0.32.0 is the latest release. `onlyworlds-unreal-0.32.0.zip`, on the repository's Releases page,
+**Where it stands.** 0.33.0 is the latest release. `onlyworlds-unreal-0.33.0.zip`, on the repository's Releases page,
 holds the plugin folder to drop into a project's `Plugins/`, as source the project compiles; the [README](README.md)
 has the install and a first run. What a game can do with it: open a world on disk (a world folder, an `.owworld`
 file, or the one-file export onlyworlds.com hands a world's owner) and read its elements of all 22 types as Blueprint structs; read and write a world over the onlyworlds.com API
@@ -18,6 +18,13 @@ OnlyWorlds SDKs on a shared set of test cases. Built and tested on Unreal Engine
 the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
+
+## [0.33.0] - 2026-12-26
+
+A minor release because it adds public API: `OWCalendar::WorldNow(world)`, and `Get World Now` on Blueprints, which say
+when it is in a world. Upgrade if your game or tool opens world folders other people made: a link inside such a folder no
+longer brings files from outside the world into it, or into the `.owworld` you pack from it. A world download that holds
+a type this version does not know is written as a folder now, without that group. Nothing you call is renamed.
 
 ### Added
 
