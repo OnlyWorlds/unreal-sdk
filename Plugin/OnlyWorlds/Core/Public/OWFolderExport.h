@@ -62,7 +62,7 @@ struct OW_API OWFolderExportReport {
     // ExportFile's: the groups of the file left out because their key is none of the 22 type words (a type the standard
     // gained after this package, say), each key with how many bodies the group held (0 when it was no list). Empty when
     // the folder holds every element of the file, and when nothing was written.
-    std::map<std::string, size_t> groups_left_out;
+    std::map<std::string, size_t> left_out;
 
     // Every element written.
     size_t Total() const;
@@ -158,8 +158,8 @@ OW_API void Export(OWClient& client, const std::string& folder, OWFolderExportOp
 // 4.2).
 //
 // A group whose key is none of the 22 type words is left out whole, also a body in it that declares one of them, and the
-// report names it (groups_left_out); the rest is written. So a file from after the standard gained a type still gives a
-// folder here, and `groups_left_out` is what a game asks before it calls the folder the whole world. A link from an
+// report names it (left_out); the rest is written. So a file from after the standard gained a type still gives a
+// folder here, and `left_out` is what a game asks before it calls the folder the whole world. A link from an
 // element written to one left out stays as the file has it.
 //
 // Refused, with nothing written: what OWWorldExport::ReadFile refuses (its message is the report's); and everything that

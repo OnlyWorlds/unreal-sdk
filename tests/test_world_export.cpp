@@ -11,6 +11,7 @@
 #include "OWWorld.h"
 #include "OWWorldExport.h"
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -245,11 +246,21 @@ OW_TEST(export_an_empty_world_has_no_elements_and_no_skips) {
     t.Ok(r.ok && r.world && r.world->elements.empty() && r.world->errors.empty(), "empty, nothing skipped: " + r.message);
 }
 
+OW_TEST(export_a_strange_group_that_is_no_list_is_left_out_with_no_bodies) {
+    OWExportRead r = ReadText(Envelope(R"({"vessel":{"id":"v1"},"widget":null,"character":{"id":"c1"},"event":[{"id":"e1"}]})"));
+    if (!r.world) return t.Fail("not read: " + r.message);
+    t.Ok(r.left_out == std::map<std::string, size_t>{{"vessel", 0}, {"widget", 0}},
+         "each counts 0, and a group of the 22 that is no list is not one of them");
+    t.Ok(r.world->elements.size() == 1 && r.world->Get("e1"), "the rest is read");
+    t.Ok(ReadText(Envelope(R"({"character":[{"id":"c1"}]})")).left_out.empty(), "a file of the 22 leaves nothing out");
+}
+
 OW_TEST(export_a_strange_groups_bodies_are_read_as_no_other_type) {
     OWExportRead r = ReadText(Envelope(R"({"vessel":[{"id":"v1","type":"character"},{"id":"v2"}],"character":[{"id":"c1"}]})"));
     if (!r.world) return t.Fail("not read: " + r.message);
     t.Ok(r.world->elements.size() == 1 && r.world->Get("c1"), "the rest is read");
     t.Ok(!r.world->Get("v1") && !r.world->Get("v2"), "a body in it is not read, one that declares a type of the 22 included");
+    t.Ok(r.left_out == std::map<std::string, size_t>{{"vessel", 2}}, "by its key, with how many bodies it held");
     t.Eq(r.world->errors.size(), size_t(1), "the group named, once");
     if (!r.world->errors.empty()) t.Ok(StartsWith(r.world->errors[0], "the export#elements/vessel: not a type"), r.world->errors[0]);
 }

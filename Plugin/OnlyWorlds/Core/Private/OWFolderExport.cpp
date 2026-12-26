@@ -403,7 +403,6 @@ OWFolderExportReport ExportFile(const std::string& path, const std::string& fold
         report.ok = false;
         report.message = std::move(message);
         report.counts.clear();
-        report.groups_left_out.clear();
         return std::move(report);
     };
     if (!why.empty()) return refuse(std::move(why));
@@ -426,13 +425,10 @@ OWFolderExportReport ExportFile(const std::string& path, const std::string& fold
     for (size_t g = 0; g < groups->Size(); ++g) {
         const std::string& key = groups->Keys()[g];
         const std::string at = path + "#elements/" + key;
+        // A kind this package does not know, a type the standard gained since, say: left out whole, its bodies not looked
+        // at, so one new kind never shuts a person out of the rest of their world. The read named it (read.left_out).
+        if (!IsType(key)) continue;
         OWJsonValue& list = groups->Items()[g];
-        if (!IsType(key)) {
-            // A kind this package does not know, a type the standard gained since, say: left out whole and named, its
-            // bodies not looked at, so one new kind never shuts a person out of the rest of their world.
-            report.groups_left_out[key] = list.IsArray() ? list.Size() : 0;
-            continue;
-        }
         if (!list.IsArray()) return refuse(at + ": not a list" + whole);
         for (size_t i = 0; i < list.Size(); ++i) {
             const std::string place = at + "/" + std::to_string(i);
@@ -454,6 +450,7 @@ OWFolderExportReport ExportFile(const std::string& path, const std::string& fold
     if (!world || !world->IsObject()) return refuse(path + " has no world block on a second read; nothing was written.");
     if (std::string refused = WriteWorld(report, *world, std::move(by_type), root); !refused.empty())
         return refuse(std::move(refused));
+    report.left_out = std::move(read.left_out);
     return report;
 }
 

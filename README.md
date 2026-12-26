@@ -202,7 +202,7 @@ elements as structs. A download opens as a local world with no folder; `UOWWorld
 world folder, an offline copy a game can ship, with where it came from in its `world.json`. In C++,
 `OnlyWorlds::OWFolderExport::ExportFile(download, path)` writes the downloaded file as the same folder, by the same
 rules, with the file's own provenance (a group of a type this version does not know is left out, and the report's
-`groups_left_out` names it); neither export fetches a Map's image, which the folder keeps as its `image_url`.
+`left_out` names it); neither export fetches a Map's image, which the folder keeps as its `image_url`.
 `PackWorldFolder` and
 `UOWWorld::PackToFile` make an `.owworld` file. By default a pack is a copy: every element file travels whole, hidden
 ones included, as you would back up or move your own world. With `bAsShare` (in C++, `include_hidden` false) it is a

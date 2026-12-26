@@ -199,7 +199,7 @@ OW_TEST(folder_export_file_a_group_outside_the_22_is_left_out_and_named_and_the_
     t.Ok(r.ok, r.message);
     t.Eq(r.message, std::string(), "no message on a folder written");
     t.Eq(r.Total(), static_cast<size_t>(1), "one written");
-    t.Ok(r.groups_left_out == std::map<std::string, size_t>{{"vessel", 0}, {"widget", 2}},
+    t.Ok(r.left_out == std::map<std::string, size_t>{{"vessel", 0}, {"widget", 2}},
          "each group by its key, with how many bodies it held");
     t.Eq(Entries(parent + "/world/elements"), std::string("character"), "no folder for either");
     std::unique_ptr<OWWorld> w = OWWorld::ReadFolder(parent + "/world");
@@ -215,19 +215,19 @@ OW_TEST(folder_export_file_a_group_outside_the_22_writes_no_body_even_one_that_d
         parent + "/world");
     t.Ok(r.ok, r.message);
     t.Eq(r.Total(), static_cast<size_t>(0), "none written");
-    t.Ok(r.groups_left_out == std::map<std::string, size_t>{{"gadget", 0}, {"widget", 3}}, "both named; no list counts 0");
+    t.Ok(r.left_out == std::map<std::string, size_t>{{"gadget", 0}, {"widget", 3}}, "both named; no list counts 0");
     t.Eq(Entries(parent + "/world"), std::string("world.json"), "no element folder");
 }
 
-OW_TEST(folder_export_file_the_groups_left_out_are_named_only_of_a_folder_that_was_written) {
+OW_TEST(folder_export_file_the_left_out_are_named_only_of_a_folder_that_was_written) {
     const std::string parent = Parent();
     OWFolderExportReport whole = OWFolderExport::ExportFile(FixturePath(), parent + "/world");
-    t.Ok(whole.ok && whole.groups_left_out.empty(), "a file of the 22 leaves nothing out: " + whole.message);
+    t.Ok(whole.ok && whole.left_out.empty(), "a file of the 22 leaves nothing out: " + whole.message);
     OWFiles::RemoveTree(parent + "/world");
     const std::string path = File(parent, R"({"widget":[{"id":"x1"}],"character":[{"name":"Nobody"}]})");
     OWFolderExportReport r = OWFolderExport::ExportFile(path, parent + "/world");
     Refused(t, r, path + "#elements/character/0: no id (a non-empty string)" + Whole, parent);
-    t.Ok(r.groups_left_out.empty(), "nothing was written, so nothing was left out of it");
+    t.Ok(r.left_out.empty(), "nothing was written, so nothing was left out of it");
 }
 
 OW_TEST(folder_export_file_a_group_that_is_not_a_list_and_an_entry_that_is_not_an_object_are_refused) {

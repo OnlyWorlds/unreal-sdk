@@ -52,7 +52,8 @@ struct ONLYWORLDS_API FOWExportVerdict
 
 	/**
 	 * A refusal's one cause: "no_file", "not_json" (not JSON, or JSON but no object), "too_deep" (nested past 200,
-	 * counted from the file's top), "not_an_export" (a format other than onlyworlds-world-export) or "no_world_id".
+	 * counted from the file's top), "not_an_export" (a format other than onlyworlds-world-export, or no elements object: a
+	 * world with none carries an empty one) or "no_world_id".
 	 * "" when accepted. Read this, never the message.
 	 */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds")
@@ -117,7 +118,9 @@ public:
 	 * Open a world folder (the folder holding world.json). A relative path is taken from the project's folder.
 	 * nullptr, with Error set, when there is no world there, and when the folder holds world.json, elements/ or spatial/
 	 * in another case and not as written (Elements/, World.JSON): those names are read as written, so the world would
-	 * read as empty, and Error names the cause, name_case, and both spellings.
+	 * read as empty, and Error names the cause, name_case, and both spellings. No link inside the folder is followed (a
+	 * symbolic link, a Windows junction): each is named in GetErrors, and a world.json that is one is refused, the cause
+	 * link. The folder itself may be a link.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
 	static UOWWorld* OpenWorldFolder(const FString& Path, FString& Error);
@@ -129,9 +132,9 @@ public:
 	/**
 	 * Open the one-file world export onlyworlds.com hands an owner from their world's page (a .json file whose format
 	 * is onlyworlds-world-export). A relative path is taken from the project's folder. The world opens as a world folder
-	 * does, local and with no folder (GetRoot is ""): an element with no id, in a group that is no type, or whose id
-	 * another element holds is skipped and named in GetErrors; WriteFolder writes it as a world folder. nullptr when
-	 * the file is refused; the verdict says why.
+	 * does, local and with no folder (GetRoot is ""): an element with no id, or whose id another element holds, is
+	 * skipped and named in GetErrors, and so is a whole group whose key is none of the 22 types;
+	 * WriteFolder writes it as a world folder. nullptr when the file is refused; the verdict says why.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
 	static UOWWorld* OpenWorldExport(const FString& Path, FOWExportVerdict& Verdict);
@@ -143,7 +146,9 @@ public:
 	/** Pack a world folder as a portable .owworld file (its api block stripped, private records left out, and who wrote
 	 * each element left out: the five author fields, unless bIncludeAuthorFields, for a copy of your own folder). A copy
 	 * by default, every element file whole; bAsShare packs a file to hand to someone else (folder spec 4.8): elements
-	 * marked hidden, and every file the reader could not read as one element, are left out. */
+	 * marked hidden, and every file the reader could not read as one element, are left out. A folder with a link inside
+	 * it (a symbolic link, a Windows junction) where a file or folder would be packed is refused, nothing written, and
+	 * Error names the cause, link, and its path. */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
 	static bool PackWorldFolder(const FString& Folder, const FString& ArchivePath, FString& Error,
 		bool bIncludeAuthorFields = false, bool bAsShare = false);
@@ -153,12 +158,13 @@ public:
 	 * taken from the project's folder), wherever in it the element sits: every file holding Id as its body's id,
 	 * compared as written, in every type folder, since an element's type may have changed since it was written. Only
 	 * what OpenWorldFolder reads from is searched (a type folder under elements/, the four under spatial/, a .json file
-	 * in lower case not starting with a dot), so nothing else is removed: world.json, media/ and every other file stay.
+	 * in lower case not starting with a dot) and no link is followed, so nothing else is removed: world.json, media/ and
+	 * every other file stay, and nothing outside the folder is touched.
 	 * A world opened from this folder still holds the element: UOWWorld::RemoveElement takes it out of memory.
 	 * True when a file was removed. False with Error "" when no file holds the id (a second delete), or there is no
 	 * folder. False with Error set, nothing removed: an empty Folder or Id, a folder holding world.json, elements/ or
-	 * spatial/ in another case (name_case, both spellings named). False with Error naming the file when one could not
-	 * be removed. The core's OWWorld::DeleteElement.
+	 * spatial/ in another case (name_case, both spellings named) or a world.json that is a link (link). False with Error
+	 * naming the file when one could not be removed. The core's OWWorld::DeleteElement.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
 	static bool DeleteElementFromFolder(const FString& Folder, const FString& Id, FString& Error);

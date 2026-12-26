@@ -131,6 +131,7 @@ OWExportRead Read(const OWBytes& raw, const std::string& source) {
         if (!IsTypeWord(slug)) {
             // As the folder reader treats elements/vessel/: a group is a type slug as the standard spells it.
             r.world->errors.push_back(group_at + ": not a type (one of the 22 type words, in lower case); not read");
+            r.left_out[slug] = list.IsArray() ? list.Size() : 0;
             continue;
         }
         if (!list.IsArray()) {
