@@ -29,6 +29,12 @@ the detail a maintainer needs; the history before this file is in the git log.
   `OWStrand::MembersOfThree` names the mark's members. A front door's strand carries its ties as served.
 - A mark without `character` is read exactly as before and has no ties.
 
+### Changed
+
+- The schema pin is serial 176. The shared strand fixture holds 87 cases where it held 42 (serial 175). The room fixture
+  holds two more cases on what a line hangs on, which has no reader here yet: a message whose `x_room_of` is no text, a
+  list with the word `letter` in it included, is a line like any other, as `OWLens::TalksOf` already read it (serial 176).
+
 ## [0.33.0] - 2026-12-26
 
 A minor release because it adds public API: `OWCalendar::WorldNow(world)`, and `Get World Now` on Blueprints, which say

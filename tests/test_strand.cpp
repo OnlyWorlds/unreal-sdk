@@ -1,4 +1,4 @@
-// OWStrand on the strand profile's conformance fixture (schema-dist profiles/strand.fixture.json, dist.175's copy, its
+// OWStrand on the strand profile's conformance fixture (schema-dist profiles/strand.fixture.json, dist.176's copy, its
 // sha256 held to MANIFEST.json): the answer over the fixture's 82 worlds and their readers, every case by name,
 // and the mark held equal to the fixture's; then readings the fixture leaves open (the public rung on a closed and an
 // open world, the mark shapes that are no mark with an empty-string member among them, a story alone, a non-list
@@ -20,8 +20,8 @@ using owtest::P;
 
 namespace {
 
-// The fixture's sha256 as dist.175's MANIFEST.json records it.
-const char* const DistSha256 = "53f3cecf478bf326915a9fe313aac76769b7d506b6e93d846c20f3f3210ccea3";
+// The fixture's sha256 as dist.176's MANIFEST.json records it.
+const char* const DistSha256 = "2b44f0702e5f11103a719b66947a1279201c8d8f25b32263557c1f2d8bbd22e7";
 
 const char* const Story = "019a7f00-0000-7000-8000-000000000301";
 
@@ -124,7 +124,7 @@ OWJsonValue Owner() { return Parse(R"({"rung": "owner"})"); }
 OW_TEST(strand_fixture_is_the_pinned_one) {
     OWBytes raw;
     t.Ok(OWFiles::Read(FixturePath(), raw), "the strand fixture is vendored: " + FixturePath());
-    t.Eq(owtest::Sha256Hex(raw), std::string(DistSha256), "the fixture's bytes are dist.175's");
+    t.Eq(owtest::Sha256Hex(raw), std::string(DistSha256), "the fixture's bytes are dist.176's");
     OWBytes manifest;
     OWFiles::Read(P().root + "/codegen/schema-dist/MANIFEST.json", manifest);
     OWJsonParseResult m = OWJson::Parse(manifest);

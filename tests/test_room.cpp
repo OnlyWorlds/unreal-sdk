@@ -1,4 +1,4 @@
-// OWLens::IsRoomElement on the room profile's conformance fixture (schema-dist profiles/room.fixture.json, dist.173's
+// OWLens::IsRoomElement on the room profile's conformance fixture (schema-dist profiles/room.fixture.json, dist.176's
 // copy, its sha256 held to MANIFEST.json): each case's element is a room element exactly when in_room says, the pair
 // AND the mark; and each talk case's element is in the talks it says (OWLens::TalksOf, serial 135), as a set. Every
 // case runs, counted, so a dropped case fails.
@@ -19,9 +19,9 @@ using owtest::P;
 
 namespace {
 
-// The fixture's sha256 as dist.173's MANIFEST.json records it (serial 151 added hang_cases, read by no reader
+// The fixture's sha256 as dist.176's MANIFEST.json records it (serial 151 added hang_cases, read by no reader
 // here yet).
-const char* const DistSha256 = "deca24150bb0ff661b6f9f8838153b5479cbeb2f33bf18e5b0f40b25fc86cafc";
+const char* const DistSha256 = "4b458c40f007be425ca35c7264ac83fd16b42f8da1d8ade4b87433944d47611a";
 
 std::string FixturePath() { return P().root + "/codegen/schema-dist/profiles/room.fixture.json"; }
 
@@ -45,7 +45,7 @@ std::string Str(const OWJsonValue& v, const char* key) {
 OW_TEST(room_fixture_is_the_pinned_one) {
     OWBytes raw;
     t.Ok(OWFiles::Read(FixturePath(), raw), "the room fixture is vendored: " + FixturePath());
-    t.Eq(owtest::Sha256Hex(raw), std::string(DistSha256), "the fixture's bytes are dist.173's");
+    t.Eq(owtest::Sha256Hex(raw), std::string(DistSha256), "the fixture's bytes are dist.176's");
     OWBytes manifest;
     OWFiles::Read(P().root + "/codegen/schema-dist/MANIFEST.json", manifest);
     OWJsonParseResult m = OWJson::Parse(manifest);
