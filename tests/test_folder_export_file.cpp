@@ -215,10 +215,15 @@ OW_TEST(folder_export_file_a_group_that_is_not_a_list_and_an_entry_that_is_not_a
             parent);
 }
 
-OW_TEST(folder_export_file_elements_that_is_not_an_object_is_refused) {
+OW_TEST(folder_export_file_elements_missing_or_not_an_object_is_refused) {
     const std::string parent = Parent();
-    const std::string path = File(parent, R"([{"id":"c1","type":"character"}])");
-    Refused(t, OWFolderExport::ExportFile(path, parent + "/world"), path + "#elements: not an object" + Whole, parent);
+    std::string path = File(parent, R"([{"id":"c1","type":"character"}])");
+    Refused(t, OWFolderExport::ExportFile(path, parent + "/world"),
+            path + " is not an OnlyWorlds world export (its elements is not an object); nothing was written.", parent);
+    const std::string none = R"({"format":"onlyworlds-world-export","world":{"id":"w1","name":"W"}})";
+    OWFiles::Write(path, OWBytes(none.begin(), none.end()));
+    Refused(t, OWFolderExport::ExportFile(path, parent + "/world"),
+            path + " is not an OnlyWorlds world export (it has no elements); nothing was written.", parent);
 }
 
 OW_TEST(folder_export_file_one_id_under_two_types_is_refused) {

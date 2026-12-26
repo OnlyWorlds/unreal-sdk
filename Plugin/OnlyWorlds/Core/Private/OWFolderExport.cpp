@@ -420,26 +420,25 @@ OWFolderExportReport ExportFile(const std::string& path, const std::string& fold
 
     const std::string whole = ", and a folder is written whole or not at all; nothing was written.";
     std::map<std::string, std::vector<OWJsonValue>> of_type;
-    if (OWJsonValue* groups = doc.Find("elements")) {
-        if (!groups->IsObject()) return refuse(path + "#elements: not an object" + whole);
-        for (size_t g = 0; g < groups->Size(); ++g) {
-            const std::string& key = groups->Keys()[g];
-            const std::string at = path + "#elements/" + key;
-            if (!IsType(key))
-                return refuse(at + ": " + key +
-                              " is not one of the standard's element types (the 22 type words, in lower case)" + whole);
-            OWJsonValue& list = groups->Items()[g];
-            if (!list.IsArray()) return refuse(at + ": not a list" + whole);
-            for (size_t i = 0; i < list.Size(); ++i) {
-                const std::string place = at + "/" + std::to_string(i);
-                OWJsonValue& body = list.Items()[i];
-                if (!body.IsObject()) return refuse(place + ": not an object" + whole);
-                const OWJsonValue* id = StringMember(body, "id");
-                if (!id || id->Text().empty()) return refuse(place + ": no id (a non-empty string)" + whole);
-                // Folder spec 4.1: a declared type is a string exactly one of the 22 type slugs; else the group's.
-                const OWJsonValue* declared = StringMember(body, "type");
-                of_type[declared && IsType(declared->Text()) ? declared->Text() : key].push_back(std::move(body));
-            }
+    OWJsonValue* groups = doc.Find("elements");  // an object: the reader refuses any other
+    if (!groups || !groups->IsObject()) return refuse(path + " has no elements on a second read; nothing was written.");
+    for (size_t g = 0; g < groups->Size(); ++g) {
+        const std::string& key = groups->Keys()[g];
+        const std::string at = path + "#elements/" + key;
+        if (!IsType(key))
+            return refuse(at + ": " + key +
+                          " is not one of the standard's element types (the 22 type words, in lower case)" + whole);
+        OWJsonValue& list = groups->Items()[g];
+        if (!list.IsArray()) return refuse(at + ": not a list" + whole);
+        for (size_t i = 0; i < list.Size(); ++i) {
+            const std::string place = at + "/" + std::to_string(i);
+            OWJsonValue& body = list.Items()[i];
+            if (!body.IsObject()) return refuse(place + ": not an object" + whole);
+            const OWJsonValue* id = StringMember(body, "id");
+            if (!id || id->Text().empty()) return refuse(place + ": no id (a non-empty string)" + whole);
+            // Folder spec 4.1: a declared type is a string exactly one of the 22 type slugs; else the group's.
+            const OWJsonValue* declared = StringMember(body, "type");
+            of_type[declared && IsType(declared->Text()) ? declared->Text() : key].push_back(std::move(body));
         }
     }
     ByType by_type;

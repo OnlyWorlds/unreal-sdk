@@ -225,19 +225,33 @@ OW_TEST(export_not_a_list_or_not_an_object_is_skipped_not_fatal) {
     t.Ok(StartsWith(r.world->errors[1], "the export#elements/event/0: not an object"), r.world->errors[1]);
 }
 
-OW_TEST(export_elements_that_are_no_object_are_named) {
-    OWExportRead r = ReadText(Envelope("[]"));
-    if (!r.world) return t.Fail("not read: " + r.message);
-    t.Eq(r.world->elements.size(), size_t(0), "no elements");
-    t.Eq(r.world->errors.size(), size_t(1), "the elements named");
-    if (!r.world->errors.empty()) t.Ok(StartsWith(r.world->errors[0], "the export#elements: not an object"), r.world->errors[0]);
+OW_TEST(export_a_file_whose_elements_are_missing_or_no_object_is_refused) {
+    // A download always holds the key, an empty object for a world with no elements: without it the file is another
+    // thing, and a world read from it would look empty.
+    for (const char* elements : {"[]", "null", "5", R"("character")", R"([{"id":"c1","type":"character"}])"}) {
+        OWExportRead r = ReadText(Envelope(elements), "f.json");
+        t.Ok(!r.ok && !r.world, std::string("refused: ") + elements);
+        t.Eq(r.reason, std::string("not_an_export"), elements);
+        t.Eq(r.message, std::string("f.json is not an OnlyWorlds world export (its elements is not an object)"), elements);
+    }
+    OWExportRead none = ReadText(R"({"format":"onlyworlds-world-export","world":{"id":"w1"}})", "f.json");
+    t.Ok(!none.ok && !none.world, "refused: no elements key");
+    t.Eq(none.reason, std::string("not_an_export"), "no elements key");
+    t.Eq(none.message, std::string("f.json is not an OnlyWorlds world export (it has no elements)"), "and the message says so");
 }
 
 OW_TEST(export_an_empty_world_has_no_elements_and_no_skips) {
-    for (const std::string& json : {Envelope("{}"), std::string(R"({"format":"onlyworlds-world-export","world":{"id":"w1"}})")}) {
-        OWExportRead r = ReadText(json);
-        t.Ok(r.ok && r.world && r.world->elements.empty() && r.world->errors.empty(), "empty, nothing skipped: " + json);
-    }
+    OWExportRead r = ReadText(Envelope("{}"));
+    t.Ok(r.ok && r.world && r.world->elements.empty() && r.world->errors.empty(), "empty, nothing skipped: " + r.message);
+}
+
+OW_TEST(export_a_strange_groups_bodies_are_read_as_no_other_type) {
+    OWExportRead r = ReadText(Envelope(R"({"vessel":[{"id":"v1","type":"character"},{"id":"v2"}],"character":[{"id":"c1"}]})"));
+    if (!r.world) return t.Fail("not read: " + r.message);
+    t.Ok(r.world->elements.size() == 1 && r.world->Get("c1"), "the rest is read");
+    t.Ok(!r.world->Get("v1") && !r.world->Get("v2"), "a body in it is not read, one that declares a type of the 22 included");
+    t.Eq(r.world->errors.size(), size_t(1), "the group named, once");
+    if (!r.world->errors.empty()) t.Ok(StartsWith(r.world->errors[0], "the export#elements/vessel: not a type"), r.world->errors[0]);
 }
 
 OW_TEST(export_unknown_keys_are_ignored) {

@@ -154,9 +154,9 @@ OW_API void Export(OWClient& client, const std::string& folder, OWFolderExportOp
 // 4.2).
 //
 // Refused, with nothing written: what OWWorldExport::ReadFile refuses (its message is the report's); and, since a
-// folder is born whole or not at all, everything that reader would skip: an `elements` that is not an object, a group
-// that is not one of the 22 type words (even when its bodies declare one), a group that is not a list, an entry that
-// is not an object, a body with no id that is a non-empty string. Then every refusal of Export: one id under two
+// folder is born whole or not at all, everything that reader would skip: a group that is not one of the 22 type words
+// (even when its bodies declare one), a group that is not a list, an entry that is not an object, a body with no id
+// that is a non-empty string. Then every refusal of Export: one id under two
 // types, an id that cannot be a file name, two names one once case is folded, an occupied folder. Within a type a
 // repeated id is one element, its last body at its last place (section 4), where the reader serves the first.
 //

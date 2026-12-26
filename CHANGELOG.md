@@ -47,6 +47,11 @@ the detail a maintainer needs; the history before this file is in the git log.
   to is no longer read. The folder you pass may itself be a link, or lie under one. A file OneDrive keeps, a compressed
   file and a hard link are no links and read as before. New for a tool that walks a world itself: `OWFiles::IsLink` and
   `OWFiles::Look`, and `CollectContent` and `CollectRecords` can hand back the links they met.
+- **A world download with no `elements`, or with something other than an object there, is refused** (`not_an_export`), by
+  `OWWorldExport::Read` and `ReadFile` and by `Open World Export` on Blueprints. It opened as a world with no elements,
+  so another tool's file, or one edited by hand, looked like an empty world. A world that has none still opens: onlyworlds.com
+  writes `"elements": {}` for it. `OWFolderExport::ExportFile` refused the second of the two already, and wrote an empty
+  world folder for the first.
 
 ### Changed
 
