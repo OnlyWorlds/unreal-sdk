@@ -41,7 +41,8 @@ UOWWorld* UOWLibrary::OpenWorldFolder(const FString& Path, FString& Error)
 	std::unique_ptr<OnlyWorlds::OWWorld> World = OnlyWorlds::OWWorld::ReadFolder(Native);
 	if (!World)
 	{
-		// world.json, elements/ or spatial/ in another case (name_case) says so, both spellings named; else no world.json.
+		// world.json, elements/ or spatial/ in another case (name_case, both spellings named) and a world.json that is a
+		// link (link) say so; else no world.json.
 		const std::string Why = OnlyWorlds::OWWorld::FolderFault(Native);
 		Error = Why.empty() ? TEXT("no world.json in ") + Path : Path + TEXT(" is refused, ") + Str(Why);
 		UE_LOG(LogOnlyWorlds, Log, TEXT("OpenWorldFolder: %s"), *Error);

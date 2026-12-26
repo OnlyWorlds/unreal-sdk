@@ -188,22 +188,46 @@ OW_TEST(folder_export_file_an_element_with_no_id_is_refused) {
             path + "#elements/character/1: no id (a non-empty string)" + Whole, parent);
 }
 
-OW_TEST(folder_export_file_an_element_of_a_type_outside_the_22_is_refused) {
-    const std::string parent = Parent();
-    const std::string path = File(parent, R"({"character":[{"id":"c1","name":"Ann"}],"widget":[{"id":"x1","name":"Cog"}]})");
-    Refused(t, OWFolderExport::ExportFile(path, parent + "/world"),
-            path + "#elements/widget: widget is not one of the standard's element types (the 22 type words, in lower case)" +
-                Whole,
-            parent);
-}
-
-OW_TEST(folder_export_file_a_group_outside_the_22_is_refused_even_when_its_body_declares_one_of_them) {
-    // The reader skips such a group (OWWorldExport), so a folder born whole refuses it; the Unity SDK writes it.
+// These two held a refusal of the whole file until 2026-12-26. The day the standard gains a type, that refusal would shut
+// everyone on an older package out of their whole world for one new kind, so the group is left out and the report names
+// it: what the folder does not hold is told, never lost in silence.
+OW_TEST(folder_export_file_a_group_outside_the_22_is_left_out_and_named_and_the_rest_is_written) {
     const std::string parent = Parent();
     OWFolderExportReport r = OWFolderExport::ExportFile(
-        File(parent, R"({"widget":[{"id":"c1","type":"character","name":"Ann"}]})"), parent + "/world");
-    t.Ok(!r.ok, "refused");
-    t.Eq(Entries(parent), std::string("download.json"), "nothing left");
+        File(parent, R"({"character":[{"id":"c1","name":"Ann"}],"widget":[{"id":"x1","name":"Cog"},{"id":"x2","name":"Cam"}],"vessel":[]})"),
+        parent + "/world");
+    t.Ok(r.ok, r.message);
+    t.Eq(r.message, std::string(), "no message on a folder written");
+    t.Eq(r.Total(), static_cast<size_t>(1), "one written");
+    t.Ok(r.left_out == std::map<std::string, size_t>{{"vessel", 0}, {"widget", 2}},
+         "each group by its key, with how many bodies it held");
+    t.Eq(Entries(parent + "/world/elements"), std::string("character"), "no folder for either");
+    std::unique_ptr<OWWorld> w = OWWorld::ReadFolder(parent + "/world");
+    t.Ok(w && w->elements.size() == 1 && w->errors.empty(), "the folder reads, with nothing in it passed over");
+}
+
+OW_TEST(folder_export_file_a_group_outside_the_22_writes_no_body_even_one_that_declares_one_of_them) {
+    // A body in such a group is of a kind this package does not know, whatever it declares, and what the group holds is
+    // not looked at: an entry with no id, or a group that is no list, refuses nothing there.
+    const std::string parent = Parent();
+    OWFolderExportReport r = OWFolderExport::ExportFile(
+        File(parent, R"({"widget":[{"id":"c1","type":"character","name":"Ann"},{"name":"No id"},7],"gadget":{"id":"g1"}})"),
+        parent + "/world");
+    t.Ok(r.ok, r.message);
+    t.Eq(r.Total(), static_cast<size_t>(0), "none written");
+    t.Ok(r.left_out == std::map<std::string, size_t>{{"gadget", 0}, {"widget", 3}}, "both named; no list counts 0");
+    t.Eq(Entries(parent + "/world"), std::string("world.json"), "no element folder");
+}
+
+OW_TEST(folder_export_file_the_left_out_are_named_only_of_a_folder_that_was_written) {
+    const std::string parent = Parent();
+    OWFolderExportReport whole = OWFolderExport::ExportFile(FixturePath(), parent + "/world");
+    t.Ok(whole.ok && whole.left_out.empty(), "a file of the 22 leaves nothing out: " + whole.message);
+    OWFiles::RemoveTree(parent + "/world");
+    const std::string path = File(parent, R"({"widget":[{"id":"x1"}],"character":[{"name":"Nobody"}]})");
+    OWFolderExportReport r = OWFolderExport::ExportFile(path, parent + "/world");
+    Refused(t, r, path + "#elements/character/0: no id (a non-empty string)" + Whole, parent);
+    t.Ok(r.left_out.empty(), "nothing was written, so nothing was left out of it");
 }
 
 OW_TEST(folder_export_file_a_group_that_is_not_a_list_and_an_entry_that_is_not_an_object_are_refused) {
@@ -215,10 +239,15 @@ OW_TEST(folder_export_file_a_group_that_is_not_a_list_and_an_entry_that_is_not_a
             parent);
 }
 
-OW_TEST(folder_export_file_elements_that_is_not_an_object_is_refused) {
+OW_TEST(folder_export_file_elements_missing_or_not_an_object_is_refused) {
     const std::string parent = Parent();
-    const std::string path = File(parent, R"([{"id":"c1","type":"character"}])");
-    Refused(t, OWFolderExport::ExportFile(path, parent + "/world"), path + "#elements: not an object" + Whole, parent);
+    std::string path = File(parent, R"([{"id":"c1","type":"character"}])");
+    Refused(t, OWFolderExport::ExportFile(path, parent + "/world"),
+            path + " is not an OnlyWorlds world export (its elements is not an object); nothing was written.", parent);
+    const std::string none = R"({"format":"onlyworlds-world-export","world":{"id":"w1","name":"W"}})";
+    OWFiles::Write(path, OWBytes(none.begin(), none.end()));
+    Refused(t, OWFolderExport::ExportFile(path, parent + "/world"),
+            path + " is not an OnlyWorlds world export (it has no elements); nothing was written.", parent);
 }
 
 OW_TEST(folder_export_file_one_id_under_two_types_is_refused) {

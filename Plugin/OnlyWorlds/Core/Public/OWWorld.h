@@ -62,6 +62,11 @@ public:
     // compared as written: one UUID in capitals in one file and in lower case in another is two elements. A name the
     // operating system writes (__MACOSX, .DS_Store, Thumbs.db: OWWorldArchive::IsJunk, OW-4) is ignored at any depth, a
     // folder so named with everything under it: neither read, nor named in `errors`, nor kept.
+    // A link inside the folder (OWFiles::IsLink: a symbolic link, on Windows a junction too) is not followed, whatever it
+    // leads to: each one that stands where a part of the world would be is named in `errors`, as `elements/location: a
+    // link: not followed, so what it leads to was not read`, and world.json as a link is no world.json (nullptr;
+    // FolderFault says so). `path` itself may be a link or lie under one. A link put in while the folder is being read is
+    // not guarded against.
     static std::unique_ptr<OWWorld> ReadFolder(const std::string& path, bool other_parts = true);
     // A world from files keyed by their path inside it (an OWArchiveRead's files). nullptr, as ReadFolder answers, when
     // a first-level name is world.json, elements or spatial in another case and the name itself is absent (FixedNameFault
@@ -78,7 +83,9 @@ public:
     // reader, PackFolder and WriteFolder, never the file system's lookup, which folds case on Windows and macOS.
     static std::string FixedNameFault(const std::vector<std::string>& names);
     static std::string FixedNameFault(const std::vector<std::string>& names, const std::vector<std::string>& wanted);
-    // FixedNameFault for a folder on disk, from its root's listing (files and folders); "" for a folder not there.
+    // Why a folder on disk is refused by ReadFolder, PackFolder, WriteFolder and DeleteElement, from its root's listing, or
+    // "": FixedNameFault's line, or, beginning with the cause "link: ", that its world.json is a link. "" for a folder not
+    // there, and for one with no world.json.
     static std::string FolderFault(const std::string& path);
     // Why writing `rels` (paths inside the world) into the folder `path` would put a file into a type folder (the second
     // level under elements/ and spatial/) that is held in another spelling, by the folder's own listing or by another
@@ -136,8 +143,9 @@ public:
     // True when a file was removed. False with `error` "" when no file holds the id (a second delete of the same
     // element), or there is no folder. False with `error` set, and nothing removed: an empty `path` or `id`; a folder
     // holding world.json, elements/ or spatial/ in another case and not as written (FolderFault's line, naming both
-    // spellings). False with `error` naming the file when one could not be removed (those before it, in the reader's
-    // order, are gone). Mirrors the Unity SDK's OWFolderWriter.DeleteElement and the Godot SDK's
+    // spellings) or a world.json that is a link. No linked folder or file inside the world is looked in, so nothing
+    // outside it is ever removed. False with `error` naming the file when one could not be removed (those before it, in
+    // the reader's order, are gone). Mirrors the Unity SDK's OWFolderWriter.DeleteElement and the Godot SDK's
     // OWWorld.delete_element.
     static bool DeleteElement(const std::string& path, const std::string& id, std::string* error = nullptr);
 
@@ -165,7 +173,8 @@ public:
     // False, nothing written and `error` WriteRefusal's line, when it refuses; and when the folder holds world.json,
     // elements/ or spatial/ in another case and not as written (FolderFault's line): on a disk that folds case the
     // files would land inside Elements/, where no reader reads them; and when a file would go into a type folder held
-    // in another spelling (TypeFolderFault's line: elements/character/ beside elements/Character/).
+    // in another spelling (TypeFolderFault's line: elements/character/ beside elements/Character/); and when a file, or a
+    // folder above it inside `path`, is a link (the cause, `link`, and its path): nothing is written through one.
     bool WriteFolder(const std::string& path, bool only_edited = false, std::string* error = nullptr);
     // The world as a portable .owworld (OWWorldArchive::PackWorld: api stripped, private records and the author fields
     // left out, unless asked; a copy unless include_hidden is false, then a share, section 4.8). Not ok, its message

@@ -104,8 +104,8 @@ std::string TempName() {
 
 // Why `root` cannot be written, or "": it exists and is not an empty directory.
 std::string Occupied(const std::string& root) {
-    bool full = OWFiles::IsFile(root) ||
-                (OWFiles::IsDir(root) && (!OWFiles::List(root, false).empty() || !OWFiles::List(root, true).empty()));
+    const OWFiles::Entries in = OWFiles::Look(root);  // a link in it is something it holds, wherever it leads
+    bool full = OWFiles::IsFile(root) || !in.files.empty() || !in.dirs.empty() || !in.links.empty();
     return full ? "'" + root + "' exists and is not an empty directory; a world folder is written whole, once." : "";
 }
 
@@ -420,26 +420,25 @@ OWFolderExportReport ExportFile(const std::string& path, const std::string& fold
 
     const std::string whole = ", and a folder is written whole or not at all; nothing was written.";
     std::map<std::string, std::vector<OWJsonValue>> of_type;
-    if (OWJsonValue* groups = doc.Find("elements")) {
-        if (!groups->IsObject()) return refuse(path + "#elements: not an object" + whole);
-        for (size_t g = 0; g < groups->Size(); ++g) {
-            const std::string& key = groups->Keys()[g];
-            const std::string at = path + "#elements/" + key;
-            if (!IsType(key))
-                return refuse(at + ": " + key +
-                              " is not one of the standard's element types (the 22 type words, in lower case)" + whole);
-            OWJsonValue& list = groups->Items()[g];
-            if (!list.IsArray()) return refuse(at + ": not a list" + whole);
-            for (size_t i = 0; i < list.Size(); ++i) {
-                const std::string place = at + "/" + std::to_string(i);
-                OWJsonValue& body = list.Items()[i];
-                if (!body.IsObject()) return refuse(place + ": not an object" + whole);
-                const OWJsonValue* id = StringMember(body, "id");
-                if (!id || id->Text().empty()) return refuse(place + ": no id (a non-empty string)" + whole);
-                // Folder spec 4.1: a declared type is a string exactly one of the 22 type slugs; else the group's.
-                const OWJsonValue* declared = StringMember(body, "type");
-                of_type[declared && IsType(declared->Text()) ? declared->Text() : key].push_back(std::move(body));
-            }
+    OWJsonValue* groups = doc.Find("elements");  // an object: the reader refuses any other
+    if (!groups || !groups->IsObject()) return refuse(path + " has no elements on a second read; nothing was written.");
+    for (size_t g = 0; g < groups->Size(); ++g) {
+        const std::string& key = groups->Keys()[g];
+        const std::string at = path + "#elements/" + key;
+        // A kind this package does not know, a type the standard gained since, say: left out whole, its bodies not looked
+        // at, so one new kind never shuts a person out of the rest of their world. The read named it (read.left_out).
+        if (!IsType(key)) continue;
+        OWJsonValue& list = groups->Items()[g];
+        if (!list.IsArray()) return refuse(at + ": not a list" + whole);
+        for (size_t i = 0; i < list.Size(); ++i) {
+            const std::string place = at + "/" + std::to_string(i);
+            OWJsonValue& body = list.Items()[i];
+            if (!body.IsObject()) return refuse(place + ": not an object" + whole);
+            const OWJsonValue* id = StringMember(body, "id");
+            if (!id || id->Text().empty()) return refuse(place + ": no id (a non-empty string)" + whole);
+            // Folder spec 4.1: a declared type is a string exactly one of the 22 type slugs; else the group's.
+            const OWJsonValue* declared = StringMember(body, "type");
+            of_type[declared && IsType(declared->Text()) ? declared->Text() : key].push_back(std::move(body));
         }
     }
     ByType by_type;
@@ -451,6 +450,7 @@ OWFolderExportReport ExportFile(const std::string& path, const std::string& fold
     if (!world || !world->IsObject()) return refuse(path + " has no world block on a second read; nothing was written.");
     if (std::string refused = WriteWorld(report, *world, std::move(by_type), root); !refused.empty())
         return refuse(std::move(refused));
+    report.left_out = std::move(read.left_out);
     return report;
 }
 

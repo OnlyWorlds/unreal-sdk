@@ -32,9 +32,37 @@ the detail a maintainer needs; the history before this file is in the git log.
 - **A lens in a world whose now was never set no longer cuts what is dated after 0.** `OWLens::Resolve` and
   `OWGraph::WorldGraph`, and their Blueprint nodes, took the default 0 for a date, and an Event of the year 1205 was
   left out as lying in the future. A reading that asks for 0 still gets 0.
+- **A world folder is read, packed, written and deleted from through no link inside it.** A symbolic link, and on Windows
+  a junction, was followed wherever it stood, so text from outside the world came into the game and into the `.owworld`
+  made from the folder, and `OWWorld::DeleteElement` could delete a file outside the world. Now, as in the TypeScript SDK
+  4.276.0 and the Python package 0.188.0:
+  - `OWWorld::ReadFolder` passes over a link and names it in `errors`, one line each: `elements/location: a link: not
+    followed, so what it leads to was not read`. A `world.json` that is a link is no `world.json`: the folder is refused,
+    and `OWWorld::FolderFault` and `Open World Folder`'s error say it is a link.
+  - `OWWorldArchive::Pack` and `PackFolder`, and `Pack World Folder` on Blueprints, refuse a folder with a link where a
+    file or folder it carries would be; the message gives the cause, `link`, and the path, and nothing is written.
+  - `OWWorld::WriteFolder` refuses to write through a link, before it writes anything, and `DeleteElement` looks in none.
+
+  **If you keep links in a world on purpose** (a shared `media/`, say), put the files themselves there: what a link leads
+  to is no longer read. The folder you pass may itself be a link, or lie under one. A file OneDrive keeps, a compressed
+  file and a hard link are no links and read as before. New for a tool that walks a world itself: `OWFiles::IsLink` and
+  `OWFiles::Look`, and `CollectContent` and `CollectRecords` can hand back the links they met.
+- **A world download with no `elements`, or with something other than an object there, is refused** (`not_an_export`), by
+  `OWWorldExport::Read` and `ReadFile` and by `Open World Export` on Blueprints. It opened as a world with no elements,
+  so another tool's file, or one edited by hand, looked like an empty world. A world that has none still opens: onlyworlds.com
+  writes `"elements": {}` for it. `OWFolderExport::ExportFile` refused the second of the two already, and wrote an empty
+  world folder for the first.
 
 ### Changed
 
+- **`OWFolderExport::ExportFile` writes a download that holds a type this version does not know, without that group,
+  where it refused the whole file.** The day the standard gains a type, an older version of this package would have kept
+  a person out of their whole world for one new kind. The new `OWFolderExportReport::left_out` gives each group
+  left out by its key, with how many bodies it held (0 when it was no list): check it before you tell a player the folder
+  is their whole world. The reader, `OWWorldExport::Read`, left out the same groups already and named them in a line of
+  text; its result now has the same `left_out`.
+  Only a key that is none of the 22 types is left out so, and none of its bodies is written, also one that declares a
+  type of the 22. Every other refusal stands.
 - A message marked `letter`, one member's message to another sent outside any room, is in no talk: `OWLens::TalksOf`
   answers an empty list for it, where it named the Objects and Constructs the message links. On Blueprints, `Talks Of`
   answers the same. A game that shows the talk on an element by this call no longer shows those messages there. The

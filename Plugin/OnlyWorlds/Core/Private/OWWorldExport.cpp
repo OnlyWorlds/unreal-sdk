@@ -102,6 +102,16 @@ OWExportRead Read(const OWBytes& raw, const std::string& source) {
         return r;
     }
 
+    // The server always writes the key, an empty object for a world with no elements, so a file without it, or with
+    // something else there, is another thing: read, it would be a world that looks empty.
+    OWJsonValue* groups = doc.Find("elements");
+    if (!groups || !groups->IsObject()) {
+        OWExportRead bad = Refused("not_an_export", where + " is not an OnlyWorlds world export (" +
+                                                        (groups ? "its elements is not an object" : "it has no elements") + ")");
+        bad.format = Format;
+        return bad;
+    }
+
     OWExportRead r;
     r.ok = true;
     r.format = Format;
@@ -113,12 +123,7 @@ OWExportRead Read(const OWBytes& raw, const std::string& source) {
     OWExportBuilder build{*r.world, {}};
     build.World(std::move(*block));
 
-    OWJsonValue* groups = doc.Find("elements");
-    if (!groups) return r;  // only types with an element appear (section 8c): none is an empty world
-    if (!groups->IsObject()) {
-        r.world->errors.push_back(where + "#elements: not an object; nothing read");
-        return r;
-    }
+    // Only types with an element appear (section 8c).
     for (size_t g = 0; g < groups->Size(); ++g) {
         const std::string& slug = groups->Keys()[g];
         OWJsonValue& list = groups->Items()[g];
@@ -126,6 +131,7 @@ OWExportRead Read(const OWBytes& raw, const std::string& source) {
         if (!IsTypeWord(slug)) {
             // As the folder reader treats elements/vessel/: a group is a type slug as the standard spells it.
             r.world->errors.push_back(group_at + ": not a type (one of the 22 type words, in lower case); not read");
+            r.left_out[slug] = list.IsArray() ? list.Size() : 0;
             continue;
         }
         if (!list.IsArray()) {

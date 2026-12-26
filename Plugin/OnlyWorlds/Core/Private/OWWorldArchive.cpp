@@ -1,4 +1,5 @@
 #include "OWWorldArchive.h"
+#include "OWLinksIn.h"
 #include "OWUnicode.h"
 #include "OWWorld.h"
 
@@ -419,11 +420,27 @@ bool IsUnityMeta(const std::string& dir, const std::string& name) {
 
 // A producer's directory whole: its files are its own, dot-files and its own .meta included; only Unity's .meta goes,
 // and the operating system's three names (IsJunk, OW-4), a folder so named with everything under it.
-void CollectProducer(const std::string& dir, const std::string& rel, OWFileMap& into) {
-    for (const std::string& name : OWFiles::List(dir, false))
+// records/ itself is walked the same way. Every link met is named in `links`, and none is followed.
+void CollectProducer(const std::string& dir, const std::string& rel, OWFileMap& into, std::vector<std::string>& links) {
+    const OWFiles::Entries in = OWFiles::Look(dir);
+    for (const std::string& name : in.files)
         if (!IsJunk(name) && !IsUnityMeta(dir, name)) OWFiles::Read(dir + "/" + name, into[rel + "/" + name]);
-    for (const std::string& name : OWFiles::List(dir, true))
-        if (!IsJunk(name)) CollectProducer(dir + "/" + name, rel + "/" + name, into);
+    for (const std::string& name : in.links)
+        if (!IsJunk(name)) links.push_back(rel + "/" + name);
+    for (const std::string& name : in.dirs)
+        if (!IsJunk(name)) CollectProducer(dir + "/" + name, rel + "/" + name, into, links);
+}
+
+// A content folder that is no link itself.
+void CollectContentFolder(const std::string& dir, const std::string& rel, OWFileMap& into, std::vector<std::string>& links) {
+    const OWFiles::Entries in = OWFiles::Look(dir);
+    for (const std::string& name : in.files) {
+        if (name[0] == '.' || IsJunk(name) || EndsWithMeta(name)) continue;
+        OWFiles::Read(dir + "/" + name, into[rel + "/" + name]);
+    }
+    LinksCarried(dir, rel, in.links, links);
+    for (const std::string& name : in.dirs)
+        if (name[0] != '.' && !IsJunk(name)) CollectContentFolder(dir + "/" + name, rel + "/" + name, into, links);
 }
 
 // The producers a RECORDS.json marks "private": true, each by OW-18's fold. "" or why it cannot be told.
@@ -450,22 +467,28 @@ std::string PrivateProducers(const OWBytes& manifest, std::set<std::string>& int
 
 }  // namespace
 
-void CollectContent(const std::string& dir, const std::string& rel, OWFileMap& into) {
-    for (const std::string& name : OWFiles::List(dir, false)) {
-        if (name[0] == '.' || IsJunk(name) || EndsWithMeta(name)) continue;
-        OWFiles::Read(dir + "/" + name, into[rel + "/" + name]);
+void LinksCarried(const std::string& dir, const std::string& rel, const std::vector<std::string>& names,
+                  std::vector<std::string>& links) {
+    for (const std::string& name : names) {
+        if (name[0] == '.' || IsJunk(name)) continue;
+        // Only a file is left out for ending in .meta: what the link leads to is asked its kind, never read.
+        if (EndsWithMeta(name) && !OWFiles::IsDir(dir + "/" + name)) continue;
+        links.push_back(rel + "/" + name);
     }
-    for (const std::string& name : OWFiles::List(dir, true))
-        if (name[0] != '.' && !IsJunk(name)) CollectContent(dir + "/" + name, rel + "/" + name, into);
 }
 
-void CollectRecords(const std::string& folder, OWFileMap& into) {
-    std::string records = folder + "/records";
-    if (!OWFiles::IsDir(records)) return;
-    for (const std::string& name : OWFiles::List(records, false))
-        if (!IsJunk(name) && !IsUnityMeta(records, name)) OWFiles::Read(records + "/" + name, into["records/" + name]);
-    for (const std::string& name : OWFiles::List(records, true))
-        if (!IsJunk(name)) CollectProducer(records + "/" + name, "records/" + name, into);
+void CollectContent(const std::string& dir, const std::string& rel, OWFileMap& into, std::vector<std::string>* links) {
+    std::vector<std::string> met;
+    if (OWFiles::IsLink(dir)) met.push_back(rel);
+    else CollectContentFolder(dir, rel, into, met);
+    if (links) links->insert(links->end(), met.begin(), met.end());
+}
+
+void CollectRecords(const std::string& folder, OWFileMap& into, std::vector<std::string>* links) {
+    std::vector<std::string> met;
+    if (OWFiles::IsLink(folder + "/records")) met.push_back("records");
+    else CollectProducer(folder + "/records", "records", into, met);
+    if (links) links->insert(links->end(), met.begin(), met.end());
 }
 
 const char* const AuthorFields[5] = {"created_by", "changed_by", "changed_via", "changed_client", "doors"};
@@ -661,6 +684,29 @@ OWPacked PackWorld(const OWFileMap& files_in, const std::string& top, bool keep_
     return out;
 }
 
+namespace {
+
+// Why a folder whose carried parts hold `links` is not packed, or "" (cause `link`). A link in a producer's directory
+// that is left out as private refuses nothing; where the manifest cannot say which are, PackWorld refuses for that.
+std::string LinkFault(const std::vector<std::string>& links, const OWFileMap& files, bool include_private) {
+    std::set<std::string> left_out;
+    bool told = include_private;
+    for (const std::string& rel : links) {
+        if (StartsWith(rel, "records/") && !include_private) {
+            if (!told) {
+                auto manifest = files.find("records/RECORDS.json");
+                if (manifest != files.end() && !PrivateProducers(manifest->second, left_out).empty()) return "";
+                told = true;
+            }
+            if (left_out.count(OWUnicode::Fold(rel.substr(8, rel.find('/', 8) - 8)))) continue;
+        }
+        return "link: " + Show(rel) + " is a link, and an archive holds files only; put the file or folder itself there";
+    }
+    return "";
+}
+
+}  // namespace
+
 OWPacked PackFolder(const std::string& folder_in, bool keep_api, bool include_private, bool include_author_fields,
                     bool include_hidden) {
     OWPacked out;
@@ -681,9 +727,13 @@ OWPacked PackFolder(const std::string& folder_in, bool keep_api, bool include_pr
         out.message = "no world.json in " + folder;
         return out;
     }
-    for (const char* part : {"elements", "spatial", "media"})
-        if (OWFiles::IsDir(folder + "/" + part)) CollectContent(folder + "/" + part, part, files);
-    CollectRecords(folder, files);
+    std::vector<std::string> links;
+    for (const char* part : {"elements", "spatial", "media"}) CollectContent(folder + "/" + part, part, files, &links);
+    CollectRecords(folder, files, &links);
+    if (std::string why = LinkFault(links, files, include_private); !why.empty()) {
+        out.message = "the world folder " + folder + " is refused, " + why + "; nothing was written";
+        return out;
+    }
     std::string top = OWFiles::LastSegment(OWFiles::Absolute(folder));
     if (top.empty() || top.find(':') != std::string::npos) top = "world";
     out = PackWorld(files, top, keep_api, include_private, include_author_fields, include_hidden);
