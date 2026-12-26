@@ -21,6 +21,12 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ### Added
 
+- **`OWMapSpace::DownOf(map, from, x, y, maps)`, and `Down Of` on Blueprints: a point on a Map, in the pixels of a Map below
+  it** (the map-space profile's [rule 15](https://github.com/OnlyWorlds/schema-dist/blob/main/profiles/map-space.md);
+  parity with the TypeScript SDK 4.285.0's `downOf`). For a tap on a region that lands in a town, or a road drawn on the
+  wide Map that a closer one shows: the other way from `CarryOf`, with the same four-part answer. Where there is no way
+  down, `stop` says why and the point is brought no part of the way. The shared fixture's 28 `down_cases` are replayed.
+  `CarryOf` answers as before.
 - **`OWStrand::StrandOf` reads a strand of three**, and `UOWStrand`'s nodes with it ([the strand profile](https://github.com/OnlyWorlds/schema-dist/blob/main/profiles/strand.md), serial 175): a story or an
   Event, a Character and a Location, each what a person chose. The World's `x_strand` is one when it has the member
   `character`, null included. Its slots ask for no link, so a chosen Character stands there whoever the story's

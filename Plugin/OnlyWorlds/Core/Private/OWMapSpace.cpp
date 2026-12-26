@@ -410,6 +410,63 @@ std::optional<double> CarrySizeOf(const OWJsonValue* v) {
     return n;
 }
 
+// What CarryOf and DownOf both refuse, `who` the one called; "" for no mistake.
+std::string CarryMistake(const char* who, const OWJsonValue& map, double x, double y, const OWJsonValue& maps) {
+    if (!map.IsObject()) return std::string(who) + ": map is one Map element";
+    if (!std::isfinite(x) || !std::isfinite(y)) return std::string(who) + ": the point is two finite numbers";
+    if (!maps.IsArray()) return std::string(who) + ": maps is a list of Map elements";
+    return std::string();
+}
+
+// One step of the walk: a Map, its own parent frame and written size, and the parent they carry a point onto.
+struct CarryLevel {
+    std::string id;
+    std::array<double, 4> frame{};
+    double width = 0;
+    double height = 0;
+    std::string parent;
+};
+
+struct CarryWalk {
+    OwnFrame own;
+    std::vector<CarryLevel> levels;
+    std::string stop;
+};
+
+// Rule 14's walk up `parent_map` from one Map: the levels a point can be carried through and why it ends. It depends on
+// no point, so CarryOf goes up it and DownOf comes down it.
+CarryWalk WalkUp(const OWJsonValue& map, const std::string& id, const OWJsonValue& maps) {
+    // The Maps served, one row per id, the last served (reading I).
+    std::map<std::string, const OWJsonValue*> served;
+    for (const OWJsonValue& m : maps.Items())
+        if (std::optional<std::string> mid = MapIdOf(m)) served[*mid] = &m;
+
+    CarryWalk walk;
+    walk.own = FrameOf(map);
+    std::set<std::string> reached = {id};
+    std::string here = id;
+    const OWJsonValue* at = &map;
+    std::optional<std::array<double, 4>> frame = walk.own.frame;
+    for (;;) {
+        // Served-ness before shape (reading A): top, dangling, cycle, then no_frame and no_carry.
+        const std::optional<std::string> parent_id = IdOf(at->Find("parent_map"));
+        if (!parent_id) { walk.stop = "top"; break; }
+        auto parent = served.find(*parent_id);
+        if (parent == served.end()) { walk.stop = "dangling"; break; }
+        if (reached.count(*parent_id)) { walk.stop = "cycle"; break; }
+        if (!frame) { walk.stop = "no_frame"; break; }
+        const std::optional<double> width = CarrySizeOf(at->Find("width"));
+        const std::optional<double> height = CarrySizeOf(at->Find("height"));
+        if (!width || !height) { walk.stop = "no_carry"; break; }
+        walk.levels.push_back({here, *frame, *width, *height, *parent_id});
+        reached.insert(*parent_id);
+        here = *parent_id;
+        at = parent->second;
+        frame = FrameOf(*at).frame;
+    }
+    return walk;
+}
+
 }  // namespace
 
 OWJsonValue OWMapCarry::ToJson() const {
@@ -463,52 +520,50 @@ std::optional<double> NumberOf(const OWJsonValue* v) {
 
 OWMapCarry CarryOf(const OWJsonValue& map, double x, double y, const OWJsonValue& maps) {
     OWMapCarry answer;
-    if (!map.IsObject()) {
-        answer.error = "CarryOf: map is one Map element";
-        return answer;
-    }
-    if (!std::isfinite(x) || !std::isfinite(y)) {
-        answer.error = "CarryOf: the point is two finite numbers";
-        return answer;
-    }
-    if (!maps.IsArray()) {
-        answer.error = "CarryOf: maps is a list of Map elements";
-        return answer;
-    }
+    answer.error = CarryMistake("CarryOf", map, x, y, maps);
+    if (!answer.error.empty()) return answer;
     const std::optional<std::string> id = MapIdOf(map);
     if (!id) return answer;
-
-    // The Maps served, one row per id, the last served (reading I).
-    std::map<std::string, const OWJsonValue*> served;
-    for (const OWJsonValue& m : maps.Items())
-        if (std::optional<std::string> mid = MapIdOf(m)) served[*mid] = &m;
-
-    const OwnFrame own = FrameOf(map);
-    answer.parent_frame = own.frame;
-    answer.lint = own.lint;
+    CarryWalk walk = WalkUp(map, *id, maps);
     answer.points.push_back({*id, x, y});
-    std::set<std::string> reached = {*id};
-    const OWJsonValue* at = &map;
-    std::optional<std::array<double, 4>> frame = own.frame;
-    for (;;) {
-        // Served-ness before shape (reading A): top, dangling, cycle, then no_frame and no_carry.
-        const std::optional<std::string> parent_id = IdOf(at->Find("parent_map"));
-        if (!parent_id) { answer.stop = "top"; break; }
-        auto parent = served.find(*parent_id);
-        if (parent == served.end()) { answer.stop = "dangling"; break; }
-        if (reached.count(*parent_id)) { answer.stop = "cycle"; break; }
-        if (!frame) { answer.stop = "no_frame"; break; }
-        const std::optional<double> width = CarrySizeOf(at->Find("width"));
-        const std::optional<double> height = CarrySizeOf(at->Find("height"));
-        if (!width || !height) { answer.stop = "no_carry"; break; }
-        const auto [x0, y0, x1, y1] = *frame;
+    for (const CarryLevel& l : walk.levels) {
+        const auto [x0, y0, x1, y1] = l.frame;
         // Rule 14's order: the difference, then the product, then the quotient, then the sum.
-        x = x0 + ((x * (x1 - x0)) / *width);
-        y = y0 + ((y * (y1 - y0)) / *height);
-        answer.points.push_back({*parent_id, x, y});
-        reached.insert(*parent_id);
-        at = parent->second;
-        frame = FrameOf(*at).frame;
+        x = x0 + ((x * (x1 - x0)) / l.width);
+        y = y0 + ((y * (y1 - y0)) / l.height);
+        answer.points.push_back({l.parent, x, y});
+    }
+    answer.parent_frame = walk.own.frame;
+    answer.lint = walk.own.lint;
+    answer.stop = walk.stop;
+    return answer;
+}
+
+OWMapCarry DownOf(const OWJsonValue& map, const std::string& from, double x, double y, const OWJsonValue& maps) {
+    OWMapCarry answer;
+    answer.error = CarryMistake("DownOf", map, x, y, maps);
+    if (!answer.error.empty()) return answer;
+    const std::optional<std::string> id = MapIdOf(map);
+    if (!id) return answer;
+    CarryWalk walk = WalkUp(map, *id, maps);
+    answer.points.push_back({from, x, y});
+    answer.parent_frame = walk.own.frame;
+    answer.lint = walk.own.lint;
+    if (from == *id) return answer;
+    // How many levels lie between: up to the one that carries a point onto `from`.
+    size_t below = 0;
+    while (below < walk.levels.size() && walk.levels[below].parent != from) ++below;
+    if (below == walk.levels.size()) {
+        answer.stop = walk.stop;
+        return answer;
+    }
+    for (size_t i = below + 1; i-- > 0;) {
+        const CarryLevel& l = walk.levels[i];
+        const auto [x0, y0, x1, y1] = l.frame;
+        // Rule 15's order: the difference, then the product, then the quotient.
+        x = ((x - x0) * l.width) / (x1 - x0);
+        y = ((y - y0) * l.height) / (y1 - y0);
+        answer.points.push_back({l.id, x, y});
     }
     return answer;
 }

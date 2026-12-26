@@ -4,7 +4,7 @@
 // invariants over every case (four keys in order, read twice the same bytes, the rows held one per id read forwards and
 // backwards the same bytes, every Marker and Pin held placed or counted once) and readings the fixture leaves open (a
 // caller's mistake, rows that are no element, a whole number's edges). Then the layout reading on its `layout_cases`,
-// and the frame reading (CarryOf) on its `frame_cases`, each compared as npm's carry-of test compares it: a number as a
+// the frame reading (CarryOf) on its `frame_cases` and the reading down (DownOf) on its `down_cases`, each compared as npm's carry-of test compares it: a number as a
 // 64-bit float, exactly, everything else as written, key order held; the fixture's numbers held to the bits Python
 // reads (tests/data/map-space-frames.bits.json) first, so no answer is checked against a misread want.
 
@@ -863,4 +863,71 @@ OW_TEST(map_space_carry_never_moves_its_input_and_a_served_row_never_replaces_th
     t.Eq(r.stop.value_or(""), std::string("top"), "carried by the row handed in");
     t.Ok(r.points.size() == 2 && r.points[1].x == 140 && r.points[1].y == 220, "(140, 220) on the parent");
     t.Eq(Bytes(maps), before, "the input is as it was");
+}
+
+// -- the reading down (rule 15): DownOf on the fixture's down_cases ---------------------------------------------------
+
+namespace {
+
+std::vector<const OWJsonValue*> DownCases() {
+    std::vector<const OWJsonValue*> out;
+    if (const OWJsonValue* cases = Fixture()->Find("down_cases"))
+        for (const OWJsonValue& c : cases->Items()) out.push_back(&c);
+    return out;
+}
+
+void DownCase(owtest::T& t, const OWJsonValue& c) {
+    const OWJsonValue* want = c.Find("want");
+    if (!want || !want->IsObject() || !c.Find("elements")) return t.Fail("the case has no elements or no want");
+    const auto [x, y] = PointOf(c);
+    // A `from` that is no text (the fixture's null) is "" here, and so is the Map of the one point it gives.
+    const OWJsonValue* from = c.Find("from");
+    const bool text = from && from->IsString();
+    for (const OWJsonValue* row : RowsRead(t, c)) {
+        OWMapCarry got = OWMapSpace::DownOf(*row, text ? from->Text() : std::string(), x, y, ElementsOf(c));
+        t.Eq(got.error, std::string(), "no caller's mistake");
+        OWJsonValue answer = got.ToJson();
+        if (text) {
+            Same(t, answer, *want, "answer");
+            continue;
+        }
+        for (const char* key : {"parent_frame", "lint", "stop"}) Same(t, *answer.Find(key), *want->Find(key), key);
+        const OWJsonValue& p = want->Find("points")->Items()[0];
+        t.Ok(got.points.size() == 1 && got.points[0].map.empty() && got.points[0].x == *OWMapSpace::NumberOf(p.Find("x")) &&
+                 got.points[0].y == *OWMapSpace::NumberOf(p.Find("y")),
+             "the given point alone, on no Map");
+    }
+}
+
+}  // namespace
+
+OW_TEST(map_space_down_the_fixture_holds_its_down_cases_and_the_bits_file_counts_them) {
+    const size_t n = DownCases().size();
+    t.Eq(n, size_t(28), "28 down cases since serial 144");
+    std::set<std::string> names;
+    for (const OWJsonValue* c : DownCases()) names.insert(Str(*c, "name"));
+    t.Eq(names.size(), n, "each down case named once");
+    std::optional<int64_t> counted = OWMapSpace::WholeOf(FrameBits()->Find("down_cases"));
+    t.Ok(counted && size_t(*counted) == n, "the bits file counts them");
+}
+
+OW_CASES(map_space_down_fixture_cases) {
+    owtest::Cases out;
+    auto doc = Fixture();
+    if (DownCases().empty()) {
+        out.emplace_back("map_space_down:not-found", [](owtest::T& t) { t.Fail("the down cases did not load"); });
+        return out;
+    }
+    for (const OWJsonValue* c : DownCases())
+        out.emplace_back("map_space_down:" + Str(*c, "name"), [doc, c](owtest::T& t) { DownCase(t, *c); });
+    return out;
+}
+
+OW_TEST(map_space_down_a_callers_mistake_names_down_of) {
+    OWJsonValue m = Parse("{\"type\":\"map\",\"id\":\"a\",\"width\":10,\"height\":10}");
+    OWJsonValue maps = OWJsonValue::Array();
+    maps.Push(m);
+    t.Eq(OWMapSpace::DownOf(m, "a", NAN, 1, maps).error, std::string("DownOf: the point is two finite numbers"), "a point");
+    t.Ok(!OWMapSpace::DownOf(OWJsonValue::Null(), "a", 1, 2, maps).error.empty(), "a map that is no object");
+    t.Ok(!OWMapSpace::DownOf(m, "a", 1, 2, OWJsonValue::Null()).error.empty(), "maps that is no list");
 }

@@ -202,7 +202,7 @@ struct ONLYWORLDS_API FOWMapCarryPoint
 	FVector2D Point = FVector2D::ZeroVector;
 };
 
-/** What CarryOf answers: the core's OWMapCarry. */
+/** What CarryOf and DownOf answer: the core's OWMapCarry. */
 USTRUCT(BlueprintType)
 struct ONLYWORLDS_API FOWMapCarry
 {
@@ -224,11 +224,11 @@ struct ONLYWORLDS_API FOWMapCarry
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Map Space")
 	FString Lint;
 
-	/** The point on this Map as given, then on each Map it is carried to, up the parent_map chain. */
+	/** The point as given, then on each Map it is carried to: up the parent_map chain (CarryOf) or down it (DownOf). */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Map Space")
 	TArray<FOWMapCarryPoint> Points;
 
-	/** Why the last point is carried no further: top, dangling, cycle, no_frame or no_carry. */
+	/** CarryOf: why the last point is carried no further, top, dangling, cycle, no_frame or no_carry. DownOf: "" when there is a way down, else one of the same words for why there is none. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Map Space")
 	FString Stop;
 };
@@ -311,6 +311,15 @@ public:
 	 */
 	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Map Space")
 	static bool CarryOf(const TArray<FString>& Elements, const FString& MapId, FVector2D Point, FOWMapCarry& Carry, FString& Reason);
+
+	/**
+	 * A point on the Map FromId, said in the pixels of the Map MapId below it (the profile's downOf), the other way from
+	 * CarryOf: a tap on a region that lands in a town. Points ends with the point on MapId when there is a way down, and
+	 * Stop is then ""; with none, Points holds the given point alone and Stop says why. A point outside the Map is brought
+	 * down as written. Pure. The Unity SDK's OWMapSpace.DownOf.
+	 */
+	UFUNCTION(BlueprintPure, Category = "OnlyWorlds|Map Space")
+	static bool DownOf(const TArray<FString>& Elements, const FString& MapId, const FString& FromId, FVector2D Point, FOWMapCarry& Carry, FString& Reason);
 
 	/**
 	 * Which Pins one reader knows, for a map drawn as one Character sees it: Pins (the rows of type pin are read, so a

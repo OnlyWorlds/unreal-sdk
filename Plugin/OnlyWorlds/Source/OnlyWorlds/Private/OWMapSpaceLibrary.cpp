@@ -259,6 +259,28 @@ bool UOWMapSpace::CarryOf(const TArray<FString>& Elements, const FString& MapId,
 	return true;
 }
 
+bool UOWMapSpace::DownOf(const TArray<FString>& Elements, const FString& MapId, const FString& FromId, FVector2D Point, FOWMapCarry& Carry, FString& Reason)
+{
+	Carry = FOWMapCarry();
+	Reason.Reset();
+	OWJsonValue Rows;
+	if (!OWMapSpaceDoor::RowsOf(Elements, TEXT("elements"), Rows, Reason)) return false;
+	const OWJsonValue* Map = MapRowOf(Rows, Utf8(MapId));
+	if (!Map)
+	{
+		Reason = TEXT("no map ") + MapId;
+		return false;
+	}
+	const OnlyWorlds::OWMapCarry Got = MapCore::DownOf(*Map, Utf8(FromId), Point.X, Point.Y, Rows);
+	if (!Got.error.empty())
+	{
+		Reason = Str(Got.error);
+		return false;
+	}
+	Carry = OWMapSpaceDoor::CarryOfCore(Got);
+	return true;
+}
+
 bool UOWMapSpace::PinsKnownTo(const TArray<FString>& Pins, const TArray<FString>& Served, FOWPinsKnownTo& Known, FString& Reason)
 {
 	Known = FOWPinsKnownTo();

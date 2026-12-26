@@ -7,7 +7,8 @@
 // (profiles/map-space.fixture.json). Since serial 110 also the profile's second, small reading, LayoutOf: one Map's
 // layout keys (`x_layout` on the Map, `x_hand` on its Pins), held to the fixture's `layout_cases`. Since serial 139
 // also its third, CarryOf: where a point on a child Map lies on its parent and on each Map above it (rules 13 and
-// 14), held to the fixture's `frame_cases`.
+// 14), held to the fixture's `frame_cases`; and its fourth, DownOf, the same walk reversed: a point on a Map in the pixels
+// of a Map below it (rule 15), held to the fixture's `down_cases`.
 
 #include "OWApi.h"
 #include "OWJson.h"
@@ -121,7 +122,7 @@ struct OWMapCarryPoint {
     double y = 0;
 };
 
-// What CarryOf answers: one Map's frame reading (the map-space profile's rules 13 and 14, serial 139).
+// What CarryOf and DownOf answer: one Map's frame reading (the map-space profile's rules 13 to 15).
 struct OW_API OWMapCarry {
     // The Map's `x_parent_frame` as written, [x0, y0, x1, y1] each read as a 64-bit float, when it is a parent frame,
     // else none: also on a Map whose parent is not served or closes a ring. The Map's own: it does not depend on the
@@ -130,9 +131,11 @@ struct OW_API OWMapCarry {
     // `no_parent`, `not_four_numbers` or `not_a_box` when this Map's own key is one (CarryLints()), else none. A Map
     // further up the chain is read for its own lint by its own reading.
     std::optional<std::string> lint;
-    // The point on this Map as given, then the point on each Map it is carried to, up the `parent_map` chain.
+    // The point as given, then the point on each Map it is carried to: up the `parent_map` chain (CarryOf) or down it
+    // (DownOf).
     std::vector<OWMapCarryPoint> points;
-    // Why the last point is carried no further (CarryStops()); none only for a row that is no Map.
+    // One of CarryStops(). From CarryOf, why the last point is carried no further, none only for a row that is no Map;
+    // from DownOf, none when there is a way down, else why there is none.
     std::optional<std::string> stop;
     // Empty unless the call was a mistake (a map that is not an object, a point that is not two finite numbers, maps
     // that is not a list): it names the mistake and nothing is read.
@@ -252,6 +255,20 @@ OW_API std::optional<double> NumberOf(const OWJsonValue* v);
 // SDK's isCarrySize reads it (WholeOf, which MapSpaceOf reads sizes by, stops at 2^53). A point outside the child is
 // carried as written; z is not carried. Pure. The npm SDK's carryOf (4.183.0), held to the fixture's `frame_cases`.
 OW_API OWMapCarry CarryOf(const OWJsonValue& map, double x, double y, const OWJsonValue& maps);
+
+// downOf(map, from, point, maps), the profile's reading down (rule 15): a point on a Map, said in the pixels of a Map
+// below it, the other way from CarryOf. For a tap on a region that lands in a town, or a road drawn on the wide Map that
+// a closer one shows. `map` is the Map the point lands on, `from` the id of the Map it is given on ("" for none, which no
+// walk reaches), (x, y) the point on that Map, and `maps` as CarryOf reads them. `parent_frame` and `lint` are `map`'s
+// own; `points` is the point on `from` as given, then the point on each Map down the chain, the last on `map`; `stop` is
+// none when there is a way down. The way is CarryOf's walk up from `map`, followed until it reaches `from` and then
+// reversed, one level at a time, as `((X - x0) * width) / (x1 - x0)` and `((Y - y0) * height) / (y1 - y0)` in 64-bit
+// floats in that order. When the walk ends without reaching `from` there is no way down: `stop` is the word it ended on
+// and the point on `from` stands alone, never brought part of the way. When `from` is `map` the point stands alone too,
+// with no stop. A `map` that is no Map answers {null, null, [], null}. A point outside the parent frame is brought down
+// as written; z is not brought down; a point carried up and brought down again is not on every point the same to the
+// last bit. Pure. The npm SDK's downOf (4.285.0), held to the fixture's `down_cases`.
+OW_API OWMapCarry DownOf(const OWJsonValue& map, const std::string& from, double x, double y, const OWJsonValue& maps);
 
 // pinsKnownTo(pins, served): which of a map's Pins one reader knows, for a map drawn as one Character sees it. A rule
 // of the TypeScript SDK (4.200.0) and the Python package (`pins_known_to`), not of the standard; held to their shared

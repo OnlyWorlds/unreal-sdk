@@ -458,6 +458,32 @@ bool FOWMapSpaceFixtureTest::RunTest(const FString& Parameters)
 		T.Close(*this, TEXT("frame_cases"), Cases->Size());
 		AddInfo(FString::Printf(TEXT("frame_cases: %d answered by the door's no map"), DoorRefused));
 	}
+
+	// The down cases (rule 15): DownOf to the Map the case names by its id, from the case's from ("" for one that is no text).
+	{
+		const OWJsonValue* Cases = Fixture.Find("down_cases");
+		if (!TestTrue(TEXT("the fixture holds down_cases"), Cases && Cases->IsArray())) return false;
+		int32 Run = 0, Way = 0;
+		for (const OWJsonValue& C : Cases->Items())
+		{
+			const FString Name = Str(MsText(C.Find("name")));
+			const OWJsonValue* Elements = C.Find("elements");
+			const OWJsonValue* MapId = C.Find("map");
+			const OWJsonValue* Row = Elements && MapId && MapId->IsString() ? MsMapRow(*Elements, MapId->Text()) : nullptr;
+			if (!Row) continue; // named by position, or no Map: the core's own tests read those
+			const std::string From = MsText(C.Find("from"));
+			const double X = MsCore::NumberOf(&C.Find("point")->Items()[0]).value_or(0), Y = MsCore::NumberOf(&C.Find("point")->Items()[1]).value_or(0);
+			const OnlyWorlds::OWMapCarry Want = MsCore::DownOf(*Row, From, X, Y, *Elements);
+			FOWMapCarry Got;
+			FString Reason;
+			const bool bOk = UOWMapSpace::DownOf(MsTexts(*Elements), Str(MapId->Text()), Str(From), FVector2D(X, Y), Got, Reason);
+			TestEqual(Name + TEXT(": the core's answer to the bit"), bOk ? MsCarryDiff(Got, Want) : TEXT("refused: ") + Reason, FString());
+			++Run;
+			Way += Got.Stop.IsEmpty() ? 1 : 0;
+		}
+		TestTrue(TEXT("down cases with a way down and without one were run"), Way > 0 && Run > Way);
+		AddInfo(FString::Printf(TEXT("down_cases: %d of %d through DownOf, %d with a way down"), Run, static_cast<int32>(Cases->Size()), Way));
+	}
 	return true;
 }
 
@@ -614,6 +640,26 @@ bool FOWMapSpaceReflectionTest::RunTest(const FString& Parameters)
 		const OWJsonValue& Bodies = *Snapshot.Find("elements");
 		TestEqual(TEXT("CarryOf through the graph's path, the core's to the bit"),
 			MsCarryDiff(Got, MsCore::CarryOf(*MsMapRow(Bodies, "m2"), 50, 25, Bodies)), FString());
+	}
+	{
+		FCall Call(*this, UOWMapSpace::StaticClass(), TEXT("DownOf"));
+		const OWJsonValue Snapshot = OWLensDoor::SnapshotOf(*World->Native(), nullptr, false);
+		const OWJsonValue& Bodies = *Snapshot.Find("elements");
+		const OnlyWorlds::OWMapCarry Up = MsCore::CarryOf(*MsMapRow(Bodies, "m2"), 50, 25, Bodies);
+		if (TestTrue(TEXT("the town has a Map above it"), Up.points.size() == 2))
+		{
+			const OnlyWorlds::OWMapCarryPoint& P = Up.points[1];
+			Call.SetAs(TEXT("Elements"), Texts, Rows);
+			Call.SetString(TEXT("MapId"), TEXT("m2"));
+			Call.SetString(TEXT("FromId"), *Str(P.map));
+			Call.SetAs(TEXT("Point"), TEXT("FVector2D"), FVector2D(P.x, P.y));
+			Call.Invoke();
+			TestTrue(TEXT("DownOf answers"), Call.ReturnBool());
+			const FOWMapCarry Got = Call.OutAs<FOWMapCarry>(TEXT("Carry"), TEXT("FOWMapCarry"));
+			TestEqual(TEXT("DownOf through the graph's path, the core's to the bit"),
+				MsCarryDiff(Got, MsCore::DownOf(*MsMapRow(Bodies, "m2"), P.map, P.x, P.y, Bodies)), FString());
+			TestTrue(TEXT("a way down, with the point on the town last"), Got.Stop.IsEmpty() && Got.Points.Num() == 2);
+		}
 	}
 	{
 		FCall Call(*this, UOWMapSpace::StaticClass(), TEXT("PinsKnownTo"));
