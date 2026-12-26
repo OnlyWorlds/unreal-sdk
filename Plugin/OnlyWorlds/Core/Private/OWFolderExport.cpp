@@ -104,8 +104,8 @@ std::string TempName() {
 
 // Why `root` cannot be written, or "": it exists and is not an empty directory.
 std::string Occupied(const std::string& root) {
-    bool full = OWFiles::IsFile(root) ||
-                (OWFiles::IsDir(root) && (!OWFiles::List(root, false).empty() || !OWFiles::List(root, true).empty()));
+    const OWFiles::Entries in = OWFiles::Look(root);  // a link in it is something it holds, wherever it leads
+    bool full = OWFiles::IsFile(root) || !in.files.empty() || !in.dirs.empty() || !in.links.empty();
     return full ? "'" + root + "' exists and is not an empty directory; a world folder is written whole, once." : "";
 }
 

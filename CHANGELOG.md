@@ -32,6 +32,21 @@ the detail a maintainer needs; the history before this file is in the git log.
 - **A lens in a world whose now was never set no longer cuts what is dated after 0.** `OWLens::Resolve` and
   `OWGraph::WorldGraph`, and their Blueprint nodes, took the default 0 for a date, and an Event of the year 1205 was
   left out as lying in the future. A reading that asks for 0 still gets 0.
+- **A world folder is read, packed, written and deleted from through no link inside it.** A symbolic link, and on Windows
+  a junction, was followed wherever it stood, so text from outside the world came into the game and into the `.owworld`
+  made from the folder, and `OWWorld::DeleteElement` could delete a file outside the world. Now, as in the TypeScript SDK
+  4.276.0 and the Python package 0.188.0:
+  - `OWWorld::ReadFolder` passes over a link and names it in `errors`, one line each: `elements/location: a link: not
+    followed, so what it leads to was not read`. A `world.json` that is a link is no `world.json`: the folder is refused,
+    and `OWWorld::FolderFault` and `Open World Folder`'s error say it is a link.
+  - `OWWorldArchive::Pack` and `PackFolder`, and `Pack World Folder` on Blueprints, refuse a folder with a link where a
+    file or folder it carries would be; the message gives the cause, `link`, and the path, and nothing is written.
+  - `OWWorld::WriteFolder` refuses to write through a link, before it writes anything, and `DeleteElement` looks in none.
+
+  **If you keep links in a world on purpose** (a shared `media/`, say), put the files themselves there: what a link leads
+  to is no longer read. The folder you pass may itself be a link, or lie under one. A file OneDrive keeps, a compressed
+  file and a hard link are no links and read as before. New for a tool that walks a world itself: `OWFiles::IsLink` and
+  `OWFiles::Look`, and `CollectContent` and `CollectRecords` can hand back the links they met.
 
 ### Changed
 

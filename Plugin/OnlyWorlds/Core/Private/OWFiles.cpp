@@ -25,6 +25,15 @@ std::string U8(const fs::path& p) {
 fs::path P(const std::string& utf8) { return fs::u8path(utf8); }
 std::string U8(const fs::path& p) { return p.u8string(); }
 #endif
+
+// The one place that says what a link is. MSVC's library answers these two for exactly two reparse tags, the symbolic
+// link's and the mount point's, and calls every other reparse point the file or folder it is.
+bool IsLinkType(fs::file_type type) {
+#if defined(_MSC_VER)
+    if (type == fs::file_type::junction) return true;
+#endif
+    return type == fs::file_type::symlink;
+}
 }  // namespace
 
 bool Read(const std::string& path, OWBytes& out) {
@@ -86,6 +95,27 @@ bool IsFile(const std::string& path) {
 bool IsDir(const std::string& path) {
     std::error_code ec;
     return fs::is_directory(P(path), ec);
+}
+
+bool IsLink(const std::string& path) {
+    std::error_code ec;
+    return IsLinkType(fs::symlink_status(P(path), ec).type());
+}
+
+Entries Look(const std::string& dir) {
+    Entries out;
+    std::error_code ec;
+    for (fs::directory_iterator it(P(dir), ec), end; !ec && it != end; it.increment(ec)) {
+        // What the listing itself says of the entry: an ordinary one costs no call of its own.
+        std::error_code e2;
+        std::vector<std::string>* into = nullptr;
+        if (IsLinkType(it->symlink_status(e2).type())) into = &out.links;
+        else if (it->is_directory(e2)) into = &out.dirs;
+        else if (it->is_regular_file(e2)) into = &out.files;
+        if (into) into->push_back(U8(it->path().filename()));
+    }
+    for (std::vector<std::string>* names : {&out.files, &out.dirs, &out.links}) std::sort(names->begin(), names->end());
+    return out;
 }
 
 std::vector<std::string> List(const std::string& dir, bool dirs) {

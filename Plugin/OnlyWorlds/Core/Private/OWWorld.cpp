@@ -1,5 +1,6 @@
 #include "OWWorld.h"
 #include "OWAddress.h"
+#include "OWLinksIn.h"
 #include "OWUnicode.h"
 
 #include <algorithm>
@@ -50,6 +51,8 @@ const char* const NotJsonLower = ": the extension is not .json in lower case; no
 const char* const NotTypeFolder = "/: not a type folder (one of the 22 type words, in lower case); not read, kept as it is";
 const char* const NotSpatialFolder =
     "/: not a type folder under spatial/ (map, pin, zone, marker, in lower case); not read, kept as it is";
+
+const char* const LinkNotRead = ": a link: not followed, so what it leads to was not read";
 
 const char* NotTypeFolderWhy(const std::string& top) { return top == "spatial" ? NotSpatialFolder : NotTypeFolder; }
 
@@ -127,16 +130,25 @@ std::string OWWorld::FixedNameFault(const std::vector<std::string>& names, const
 
 std::string OWWorld::FolderFault(const std::string& path) {
     if (!OWFiles::IsDir(path)) return "";
-    std::vector<std::string> names = OWFiles::List(path, false);
-    for (const std::string& d : OWFiles::List(path, true)) names.push_back(d);
-    return FixedNameFault(names);
+    const OWFiles::Entries in = OWFiles::Look(path);
+    std::vector<std::string> names = in.files;
+    names.insert(names.end(), in.dirs.begin(), in.dirs.end());
+    names.insert(names.end(), in.links.begin(), in.links.end());
+    if (std::string why = FixedNameFault(names); !why.empty()) return why;
+    if (std::find(in.links.begin(), in.links.end(), World) != in.links.end())
+        return "link: 'world.json' is a link, which is not followed, so the folder has no world.json of its own; put the "
+               "file itself there";
+    return "";
 }
 
 std::string OWWorld::TypeFolderFault(const std::string& path, const std::vector<std::string>& rels) {
     for (const char* top : ElementFolders) {
         std::set<std::string> held;  // the type folders the target lists, as written
-        if (OWFiles::IsDir(path + "/" + top))
-            for (const std::string& d : OWFiles::List(path + "/" + top, true)) held.insert(d);
+        if (!OWFiles::IsLink(path + "/" + top)) {
+            const OWFiles::Entries in = OWFiles::Look(path + "/" + top);
+            held.insert(in.dirs.begin(), in.dirs.end());
+            held.insert(in.links.begin(), in.links.end());  // a link's name is taken, whatever it leads to
+        }
         std::set<std::string> written;  // the type folders this write puts files into
         for (const std::string& rel : rels) {
             size_t a = rel.find('/');
@@ -174,21 +186,29 @@ std::unique_ptr<OWWorld> OWWorld::ReadFolder(const std::string& path_in, bool ot
     auto w = std::make_unique<OWWorld>();
     w->root = path;
     w->SetWorldJson(std::move(bytes));
+    std::vector<std::string> links;  // each link met where a part of the world would be, never followed
     for (const char* top : ElementFolders) {
         std::string base = path + "/" + top;
-        if (!OWFiles::IsDir(base)) continue;
+        if (OWFiles::IsLink(base)) {
+            links.push_back(top);
+            continue;
+        }
+        const OWFiles::Entries in = OWFiles::Look(base);
+        OWWorldArchive::LinksCarried(base, top, in.links, links);
         // OW-4: a name the operating system writes (OWWorldArchive::IsJunk) is ignored at any depth, with all under it.
-        for (const std::string& name : OWFiles::List(base, false))  // a file loose in elements/: not an element
+        for (const std::string& name : in.files)  // a file loose in elements/: not an element
             if (name[0] != '.' && !OWWorldArchive::IsJunk(name) && other_parts && !EndsWith(AsciiLower(name), ".meta")) OWFiles::Read(base + "/" + name, w->other_files[std::string(top) + "/" + name]);
-        for (const std::string& type : OWFiles::List(base, true)) {
+        for (const std::string& type : in.dirs) {
             if (type[0] == '.' || OWWorldArchive::IsJunk(type)) continue;
             std::string dir = base + "/" + type;
             if (!IsTypeFolder(top, type)) {
                 w->errors.push_back(std::string(top) + "/" + type + NotTypeFolderWhy(top));
-                if (other_parts) OWWorldArchive::CollectContent(dir, std::string(top) + "/" + type, w->other_files);
+                if (other_parts) OWWorldArchive::CollectContent(dir, std::string(top) + "/" + type, w->other_files, &links);
                 continue;
             }
-            for (const std::string& name : OWFiles::List(dir, false)) {
+            const OWFiles::Entries held = OWFiles::Look(dir);
+            OWWorldArchive::LinksCarried(dir, std::string(top) + "/" + type, held.links, links);
+            for (const std::string& name : held.files) {
                 if (name[0] == '.' || OWWorldArchive::IsJunk(name)) continue;
                 std::string rel = std::string(top) + "/" + type + "/" + name;
                 OWBytes b;
@@ -203,16 +223,17 @@ std::unique_ptr<OWWorld> OWWorld::ReadFolder(const std::string& path_in, bool ot
                 }
             }
             if (other_parts)
-                for (const std::string& sub : OWFiles::List(dir, true))
-                    if (sub[0] != '.' && !OWWorldArchive::IsJunk(sub)) OWWorldArchive::CollectContent(dir + "/" + sub, std::string(top) + "/" + type + "/" + sub, w->other_files);
+                for (const std::string& sub : held.dirs)
+                    if (sub[0] != '.' && !OWWorldArchive::IsJunk(sub)) OWWorldArchive::CollectContent(dir + "/" + sub, std::string(top) + "/" + type + "/" + sub, w->other_files, &links);
         }
     }
     if (other_parts) {
         // The rest of the world's parts as Pack selects them (records/ whole, private producers included: a folder
         // written from this world is the same world, not a share).
-        if (OWFiles::IsDir(path + "/media")) OWWorldArchive::CollectContent(path + "/media", "media", w->other_files);
-        OWWorldArchive::CollectRecords(path, w->other_files);
+        OWWorldArchive::CollectContent(path + "/media", "media", w->other_files, &links);
+        OWWorldArchive::CollectRecords(path, w->other_files, &links);
     }
+    for (const std::string& rel : links) w->errors.push_back(rel + LinkNotRead);
     return w;
 }
 
@@ -381,10 +402,12 @@ bool OWWorld::DeleteElement(const std::string& path_in, const std::string& id, s
     std::vector<std::string> held;
     for (const char* top : ElementFolders) {
         const std::string base = path + "/" + top;
-        if (!OWFiles::IsDir(base)) continue;
-        for (const std::string& type : OWFiles::List(base, true)) {
+        if (OWFiles::IsLink(base)) continue;  // no folder and no file is looked in through a link
+        const OWFiles::Entries types = OWFiles::Look(base);
+        for (const std::string& type : types.dirs) {
             if (type[0] == '.' || !IsTypeFolder(top, type)) continue;
-            for (const std::string& name : OWFiles::List(base + "/" + type, false)) {
+            const OWFiles::Entries in = OWFiles::Look(base + "/" + type);
+            for (const std::string& name : in.files) {
                 if (name[0] == '.' || !EndsWith(name, ".json")) continue;
                 const std::string rel = std::string(top) + "/" + type + "/" + name;
                 OWBytes bytes;
@@ -616,6 +639,25 @@ std::string OWWorld::WriteRefusal(bool only_edited) const {
     return "";
 }
 
+namespace {
+
+// Why writing `rels` into the folder `path` would write through a link inside it (a folder above a file, or the file
+// itself), or "". Each folder is looked at once.
+std::string LinkFault(const std::string& path, const std::vector<std::string>& rels) {
+    std::unordered_set<std::string> seen;
+    for (const std::string& rel : rels) {
+        for (size_t slash = rel.find('/');; slash = rel.find('/', slash + 1)) {
+            const std::string at = rel.substr(0, slash);
+            if (seen.insert(at).second && OWFiles::IsLink(path + "/" + at))
+                return "link: '" + at + "' is a link, and nothing is written through one; put the file or folder itself there";
+            if (slash == std::string::npos) break;
+        }
+    }
+    return "";
+}
+
+}  // namespace
+
 bool OWWorld::WriteFolder(const std::string& path, bool only_edited, std::string* error) {
     if (std::string why = WriteRefusal(only_edited); !why.empty()) {
         if (error) *error = why;
@@ -628,6 +670,10 @@ bool OWWorld::WriteFolder(const std::string& path, bool only_edited, std::string
     const OWFileMap files = ToFiles(only_edited);
     std::vector<std::string> rels;
     for (const auto& kv : files) rels.push_back(kv.first);
+    if (std::string why = LinkFault(path, rels); !why.empty()) {
+        if (error) *error = "nothing written to the world folder " + path + ", " + why;
+        return false;
+    }
     if (std::string why = TypeFolderFault(path, rels); !why.empty()) {
         if (error) *error = "nothing written to the world folder " + path + ": " + why;
         return false;

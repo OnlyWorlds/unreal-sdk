@@ -111,9 +111,12 @@ OW_API std::string EntryNamesFault(const std::vector<std::string>& names, std::s
 // What PackFolder selects from a folder, part by part. CollectContent: every file of a content folder (elements/,
 // spatial/, media/) but dot-names and .meta files, recursively, keyed `rel/...`. CollectRecords: records/ whole but for
 // Unity's own .meta files (private producers included: PackWorld decides what travels). Neither collects a name IsJunk
-// answers (OW-4), nor anything in a folder so named.
-OW_API void CollectContent(const std::string& dir, const std::string& rel, OWFileMap& into);
-OW_API void CollectRecords(const std::string& folder, OWFileMap& into);
+// answers (OW-4), nor anything in a folder so named. Neither follows a link (OWFiles::IsLink), the folder itself among
+// them: each one that stands where a file or folder would be collected is added to `links`, when given, by its path
+// inside the world.
+OW_API void CollectContent(const std::string& dir, const std::string& rel, OWFileMap& into,
+                           std::vector<std::string>* links = nullptr);
+OW_API void CollectRecords(const std::string& folder, OWFileMap& into, std::vector<std::string>* links = nullptr);
 
 // Pack exactly the files given under the top folder `top`: the marker first, then every file in UTF-8 byte order,
 // deflated (an empty one stored). Nothing else is filtered: what a caller hands in is what it asked for, but for a path
@@ -162,7 +165,10 @@ OW_API OWPacked PackWorld(const OWFileMap& files, const std::string& top, bool k
 // Pack a world folder as a portable .owworld: world.json (its api block stripped unless keep_api: a private copy),
 // elements/, spatial/ and media/ without dot-names and .meta files, and records/ whole but for Unity's own .meta
 // files and, unless include_private, the producers records/RECORDS.json marks private; the author fields left out
-// unless include_author_fields; a copy unless include_hidden is false, then a share (PackWorld).
+// unless include_author_fields; a copy unless include_hidden is false, then a share (PackWorld). The archive holds the
+// folder, not what a link points at: a link inside it (OWFiles::IsLink) where a carried file or folder would be is
+// refused, nothing written, the message giving the cause, `link`, and its path. One with a name left out anyway, or in a
+// private producer's directory that is left out, refuses nothing, and `folder` itself may be a link.
 OW_API OWPacked PackFolder(const std::string& folder, bool keep_api = false, bool include_private = false,
                            bool include_author_fields = false, bool include_hidden = true);
 
