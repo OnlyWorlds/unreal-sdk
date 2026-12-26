@@ -31,6 +31,16 @@ namespace
 		SlotOf(Got.now, Strand.bHasNow, Strand.Now);
 		Strand.bHasSame = Got.same.has_value();
 		Strand.bSame = Got.same.value_or(false);
+		Strand.bHasTies = Got.ties.has_value();
+		Strand.Ties.Reset();
+		if (!Got.ties) return;
+		for (const OnlyWorlds::OWStrandTie& Tie : *Got.ties)
+		{
+			FOWStrandTie& Out = Strand.Ties.AddDefaulted_GetRef();
+			Out.From = OWConvert::Str(Tie.from);
+			Out.Field = OWConvert::Str(Tie.field);
+			Out.To = OWConvert::Str(Tie.to);
+		}
 	}
 }
 

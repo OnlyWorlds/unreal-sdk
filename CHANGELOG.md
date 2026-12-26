@@ -19,6 +19,16 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Added
+
+- **`OWStrand::StrandOf` reads a strand of three**, and `UOWStrand`'s nodes with it ([the strand profile](https://github.com/OnlyWorlds/schema-dist/blob/main/profiles/strand.md), serial 175): a story or an
+  Event, a Character and a Location, each what a person chose. The World's `x_strand` is one when it has the member
+  `character`, null included. Its slots ask for no link, so a chosen Character stands there whoever the story's
+  `protagonist` is, and a world may begin with any one of them. `ties` says how they belong together, an `OWStrandTie`
+  (`from`, `field`, `to`) for each link from one to another, on Blueprints `Ties` with `bHasTies`, and
+  `OWStrand::MembersOfThree` names the mark's members. A front door's strand carries its ties as served.
+- A mark without `character` is read exactly as before and has no ties.
+
 ## [0.33.0] - 2026-12-26
 
 A minor release because it adds public API: `OWCalendar::WorldNow(world)`, and `Get World Now` on Blueprints, which say

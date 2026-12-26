@@ -184,6 +184,23 @@ OW_TEST(front_door_a_served_entry_hands_over_its_kinds_keys_alone) {
     t.Ok(aids->charter->skill == std::vector<std::string>{"obj-1"}, "a known key as served");
 }
 
+OW_TEST(front_door_a_strand_of_three_is_read_with_its_ties) {
+    // Serial 175: a strand of three is served with ties, read as served; an entry without its three strings is no tie.
+    std::optional<OWReadingAids> aids = OWCharter::Served(Me(R"({"narrative": null, "event": null,
+        "location": {"id": "loc-1", "type": "location", "name": "L"},
+        "character": {"id": "c-1", "type": "character", "name": "C"}, "now": null, "same": null,
+        "ties": [{"from": "c-1", "field": "birthplace", "to": "loc-1"}, {"from": "c-1", "field": 7, "to": "loc-1"}, "x"]})"));
+    if (!aids || !aids->strand || !aids->strand->ties) return t.Fail("no ties");
+    t.Eq(aids->strand->ties->size(), size_t(1), "the one that is a tie");
+    const OWJsonValue packet = aids->ToJson();
+    const OWJsonValue* ties = packet.Find("strand")->Find("ties");
+    t.Ok(ties && ties->Size() == 1 && Keys(ties->Items()[0]) == "from,field,to", "and written back");
+    std::optional<OWReadingAids> bare = OWCharter::Served(Me(NoStrand));
+    if (!bare || !bare->strand) return t.Fail("no empty strand");
+    t.Ok(!bare->strand->ties, "none served, none read");
+    t.Ok(!bare->ToJson().Find("strand")->Find("ties"), "and none written");
+}
+
 OW_TEST(front_door_an_answer_without_the_packet_reads_none) {
     // A player's join answer, an older keel: no reading_aids at all.
     t.Ok(!OWCharter::Served(Parse(R"({"kind": "player", "key": "ow_r_guest"})")).has_value(), "no packet");

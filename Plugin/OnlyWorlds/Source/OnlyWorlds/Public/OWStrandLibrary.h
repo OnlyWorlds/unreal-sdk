@@ -1,8 +1,8 @@
 #pragma once
-// The strand profile (schema-dist profiles/strand.md), for Blueprints and C++: a world in miniature, one story read
-// off four links the standard already has. The World's mark x_strand names the story (a Narrative), one of its events
-// and one of that Event's locations; the hero is the story's protagonist, and where the hero is now is the hero's
-// location. The core (OWStrand.h) does the work; this is its door over an opened world, read as one lens reader sees
+// The strand profile (schema-dist profiles/strand.md), for Blueprints and C++: what a world is about, in miniature: a
+// story or something that happened, a Character and a Location, named by the World's mark x_strand. A mark with the member
+// character is a strand of three, each slot what a person chose, with the ties between them; any other is the older strand
+// of five, a story with one of its events, that Event's Location and the story's protagonist. The core (OWStrand.h) does the work; this is its door over an opened world, read as one lens reader sees
 // it. A front door's strand as served rides on FOWReadingAids (UOWCharter::ReadingAidsOf) as JSON text, which
 // ServedStrand reads into the same struct, never recomputed.
 
@@ -32,41 +32,60 @@ struct ONLYWORLDS_API FOWStrandSlot
 	FString Name;
 };
 
-/** The strand: five slots, each with its bHas (an empty slot is what there is to make next, never an error), and whether then and now are one place. */
+/** One way two things of a strand of three belong together: the element From names the element To in its link Field. */
+USTRUCT(BlueprintType)
+struct ONLYWORLDS_API FOWStrandTie
+{
+	GENERATED_BODY()
+
+	/** The id of the element that holds the link. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Strand")
+	FString From;
+
+	/** The link field, in the standard's spelling: protagonist, birthplace, founders. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Strand")
+	FString Field;
+
+	/** The id of the element it names. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Strand")
+	FString To;
+};
+
+/** The strand: five slots, each with its bHas (an empty slot is what there is to make next, never an error), whether then and now are one Location, and for a strand of three how its elements belong together. */
 USTRUCT(BlueprintType)
 struct ONLYWORLDS_API FOWWorldStrand
 {
 	GENERATED_BODY()
 
-	/** The story: the Narrative the mark names. With none, every slot is empty. */
+	/** The story: the Narrative the mark names. In a strand of five, with none every slot is empty. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Strand")
 	bool bHasNarrative = false;
 
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Strand")
 	FOWStrandSlot Narrative;
 
-	/** The happening: the Event the mark names, when it is in the story's events. */
+	/** The happening: the Event the mark names; in a strand of five, when it is in the story's events. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Strand")
 	bool bHasEvent = false;
 
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Strand")
 	FOWStrandSlot Event;
 
-	/** The place, then: the Location the mark names, when it is in the event's locations. */
+	/** The Location the mark names; in a strand of five, when it is in the Event's locations. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Strand")
 	bool bHasLocation = false;
 
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Strand")
 	FOWStrandSlot Location;
 
-	/** The hero: the story's protagonist. */
+	/** The Character the mark names; in a strand of five, the story's protagonist. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Strand")
 	bool bHasCharacter = false;
 
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Strand")
 	FOWStrandSlot Character;
 
-	/** The place, now: the hero's location. */
+	/** Where that Character is now: their location. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Strand")
 	bool bHasNow = false;
 
@@ -79,6 +98,14 @@ struct ONLYWORLDS_API FOWWorldStrand
 
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Strand")
 	bool bSame = false;
+
+	/** A strand of three, with its Ties, an empty array when nothing ties them yet. False on a strand of five and on an empty strand. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Strand")
+	bool bHasTies = false;
+
+	/** How the filled slots of a strand of three belong together, one for each link from one to another, in the profile's order. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Strand")
+	TArray<FOWStrandTie> Ties;
 };
 
 /**
@@ -104,7 +131,7 @@ public:
 
 	/**
 	 * A strand as a server serves it, read into its slots, never recomputed: StrandJson is FOWReadingAids.StrandJson (a
-	 * front door's reading_aids.strand), or any {narrative, event, location, character, now, same} object as JSON text.
+	 * front door's reading_aids.strand), or any {narrative, event, location, character, now, same} object as JSON text, with ties on a strand of three.
 	 * A slot that is not an object with a string id reads empty, a name that is not a string "", a missing type the kind
 	 * the slot holds (a server from before slots carried one), and same a bool or empty. False, and an empty strand,
 	 * when there is none: "" (bHasStrand false), text that is not JSON, null or anything not an object. Pure. The core's
