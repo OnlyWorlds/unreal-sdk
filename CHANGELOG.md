@@ -55,6 +55,12 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ### Changed
 
+- **`OWFolderExport::ExportFile` writes a download that holds a type this version does not know, without that group,
+  where it refused the whole file.** The day the standard gains a type, an older version of this package would have kept
+  a person out of their whole world for one new kind. The new `OWFolderExportReport::groups_left_out` gives each group
+  left out by its key, with how many bodies it held: check it before you tell a player the folder is their whole world.
+  Only a key that is none of the 22 types is left out so, and none of its bodies is written, also one that declares a
+  type of the 22. Every other refusal stands.
 - A message marked `letter`, one member's message to another sent outside any room, is in no talk: `OWLens::TalksOf`
   answers an empty list for it, where it named the Objects and Constructs the message links. On Blueprints, `Talks Of`
   answers the same. A game that shows the talk on an element by this call no longer shows those messages there. The

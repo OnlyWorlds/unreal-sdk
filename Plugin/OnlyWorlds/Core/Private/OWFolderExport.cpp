@@ -403,6 +403,7 @@ OWFolderExportReport ExportFile(const std::string& path, const std::string& fold
         report.ok = false;
         report.message = std::move(message);
         report.counts.clear();
+        report.groups_left_out.clear();
         return std::move(report);
     };
     if (!why.empty()) return refuse(std::move(why));
@@ -425,10 +426,13 @@ OWFolderExportReport ExportFile(const std::string& path, const std::string& fold
     for (size_t g = 0; g < groups->Size(); ++g) {
         const std::string& key = groups->Keys()[g];
         const std::string at = path + "#elements/" + key;
-        if (!IsType(key))
-            return refuse(at + ": " + key +
-                          " is not one of the standard's element types (the 22 type words, in lower case)" + whole);
         OWJsonValue& list = groups->Items()[g];
+        if (!IsType(key)) {
+            // A kind this package does not know, a type the standard gained since, say: left out whole and named, its
+            // bodies not looked at, so one new kind never shuts a person out of the rest of their world.
+            report.groups_left_out[key] = list.IsArray() ? list.Size() : 0;
+            continue;
+        }
         if (!list.IsArray()) return refuse(at + ": not a list" + whole);
         for (size_t i = 0; i < list.Size(); ++i) {
             const std::string place = at + "/" + std::to_string(i);

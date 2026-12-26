@@ -59,6 +59,10 @@ struct OW_API OWFolderExportReport {
     std::string world_name;
     // Elements written per type slug, types with none left out.
     std::map<std::string, size_t> counts;
+    // ExportFile's: the groups of the file left out because their key is none of the 22 type words (a type the standard
+    // gained after this package, say), each key with how many bodies the group held (0 when it was no list). Empty when
+    // the folder holds every element of the file, and when nothing was written.
+    std::map<std::string, size_t> groups_left_out;
 
     // Every element written.
     size_t Total() const;
@@ -153,12 +157,16 @@ OW_API void Export(OWClient& client, const std::string& folder, OWFolderExportOp
 // as the file gives them, and a file with none gives a folder with none; this plugin adds no line of its own (section
 // 4.2).
 //
-// Refused, with nothing written: what OWWorldExport::ReadFile refuses (its message is the report's); and, since a
-// folder is born whole or not at all, everything that reader would skip: a group that is not one of the 22 type words
-// (even when its bodies declare one), a group that is not a list, an entry that is not an object, a body with no id
-// that is a non-empty string. Then every refusal of Export: one id under two
-// types, an id that cannot be a file name, two names one once case is folded, an occupied folder. Within a type a
-// repeated id is one element, its last body at its last place (section 4), where the reader serves the first.
+// A group whose key is none of the 22 type words is left out whole, also a body in it that declares one of them, and the
+// report names it (groups_left_out); the rest is written. So a file from after the standard gained a type still gives a
+// folder here, and `groups_left_out` is what a game asks before it calls the folder the whole world. A link from an
+// element written to one left out stays as the file has it.
+//
+// Refused, with nothing written: what OWWorldExport::ReadFile refuses (its message is the report's); and everything that
+// reader would skip in a group of the 22: a group that is not a list, an entry that is not an object, a body with no id
+// that is a non-empty string. Then every refusal of Export: one id under two types, an id that cannot be a file name,
+// two names one once case is folded, an occupied folder. Within a type a repeated id is one element, its last body at
+// its last place (section 4), where the reader serves the first.
 //
 // Not kept: Map images. The file carries none (only their image_url), and this export fetches none.
 OW_API OWFolderExportReport ExportFile(const std::string& path, const std::string& folder);

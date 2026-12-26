@@ -2096,6 +2096,7 @@
   "OnlyWorlds::OWFolderExportReport::counts": {},
   "OnlyWorlds::OWFolderExportReport::error": {},
   "OnlyWorlds::OWFolderExportReport::folder": {},
+  "OnlyWorlds::OWFolderExportReport::groups_left_out": {},
   "OnlyWorlds::OWFolderExportReport::message": {},
   "OnlyWorlds::OWFolderExportReport::ok": {},
   "OnlyWorlds::OWFolderExportReport::world_id": {},
