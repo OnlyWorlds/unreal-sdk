@@ -172,6 +172,19 @@ namespace OWCoreReadersTest
 		O.Set("character", SlotJson(S.bHasCharacter, S.Character));
 		O.Set("now", SlotJson(S.bHasNow, S.Now));
 		O.Set("same", S.bHasSame ? OWJsonValue::Bool(S.bSame) : OWJsonValue::Null());
+		if (S.bHasTies)
+		{
+			OWJsonValue List = OWJsonValue::Array();
+			for (const FOWStrandTie& Tie : S.Ties)
+			{
+				OWJsonValue Entry = OWJsonValue::Object();
+				Entry.Set("from", OWJsonValue::String(Utf8(Tie.From)));
+				Entry.Set("field", OWJsonValue::String(Utf8(Tie.Field)));
+				Entry.Set("to", OWJsonValue::String(Utf8(Tie.To)));
+				List.Push(std::move(Entry));
+			}
+			O.Set("ties", std::move(List));
+		}
 		return O;
 	}
 
