@@ -81,7 +81,8 @@ namespace OWJoinNodesTest
 	const char* const VisitPreview =
 		"{\"reader\":\"agent\",\"world\":{\"name\":\"Moppetopia\",\"description\":\"A demo\"},"
 		"\"invited_by\":\"Sam\",\"note\":null,\"owner_character\":null,\"role\":\"contributor\","
-		"\"with_character\":false,\"expires_at\":\"2026-10-26T14:00:00+00:00\",\"glimpse\":null,\"visit_days\":7}";
+		"\"with_character\":false,\"expires_at\":\"2026-10-26T14:00:00+00:00\",\"glimpse\":null,\"visit_days\":7,"
+		"\"agent_name\":\"Scribe\"}";
 
 	// A person link's: its note with a line break, the Character it names, and a contributor's glimpse whose second link
 	// holds a place that is no whole number.
@@ -356,6 +357,7 @@ bool FOWJoinNodesAnswersTest::RunTest(const FString& Parameters)
 		TestFalse(TEXT("not a table"), P.bIsTable);
 		TestTrue(TEXT("no table keys"), P.MaxUses == 0 && P.UsesLeft == 0 && !P.bNameRequired && P.Characters.Num() == 0);
 		TestTrue(TEXT("no visit"), !P.bIsVisit && P.VisitDays == 0);
+		TestEqual(TEXT("no AgentName"), P.AgentName, FString());
 		TestEqual(TEXT("Json, the answer as served"), P.Json, OWConvert::Str(std::string(OWJ::PreviewBody)));
 	}
 	// An AI's link that is a visit: its length in days.
@@ -366,6 +368,7 @@ bool FOWJoinNodesAnswersTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("Reader"), P.Reader, FString(TEXT("agent")));
 		TestTrue(TEXT("bIsVisit"), P.bIsVisit);
 		TestEqual(TEXT("VisitDays"), P.VisitDays, int64(7));
+		TestEqual(TEXT("AgentName"), P.AgentName, FString(TEXT("Scribe")));
 	}
 	// A person's link: the note's line break, the Character it names, the glimpse and its places.
 	{

@@ -159,6 +159,9 @@ struct OW_API OWJoinPreview {
     // An AI's link that is a visit: how many days the seat lasts after joining, then its key stops working. Absent for
     // a seat that stays until it is removed (the server sends null), and when the server sent no whole number.
     std::optional<int64_t> visit_days;
+    // An AI's link only: the name its maker gave the AI, to send as the agent's name when you redeem. Absent when they
+    // gave none (choose your own), and on every other link.
+    std::optional<std::string> agent_name;
 
     // A party link: more than one player joins by it, each as a picked or a fresh Character.
     bool IsTable() const { return max_uses && *max_uses > 1; }

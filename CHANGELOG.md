@@ -19,6 +19,11 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Added
+
+- **A join preview says what an AI is called** (`OWJoinPreview::agent_name`, and `AgentName` on `FOWJoinPreview`): a link made for an AI can carry the name its maker gave it. Read it
+  before you redeem and send it as the agent's name; it is empty when they gave none, and on every other link.
+
 ## [0.34.0] - 2026-12-27
 
 A minor release because it adds public API (below): a world's strand may be three things a person chose, with the links that

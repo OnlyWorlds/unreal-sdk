@@ -122,7 +122,8 @@ const std::vector<std::string>& OWJoinPreview::Keys() {
     static const std::vector<std::string> keys = {"reader",     "world",          "invited_by", "owner_character",
                                                   "role",       "with_character", "expires_at", "note",
                                                   "character_name", "glimpse",    "max_uses",   "uses_left",
-                                                  "name_required",  "characters", "visit_days"};
+                                                  "name_required",  "characters", "visit_days",
+                                                  "agent_name"};
     return keys;
 }
 const std::vector<std::string>& OWJoined::Keys() {
@@ -207,6 +208,7 @@ OWJoinPreview OWJoin::PreviewOf(const OWJsonValue& v) {
         }
     }
     p.visit_days = Whole(v.Find("visit_days"));
+    p.agent_name = Maybe(v, "agent_name");
     return p;
 }
 

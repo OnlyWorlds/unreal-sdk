@@ -222,6 +222,10 @@ struct ONLYWORLDS_API FOWJoinPreview
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Join")
 	int64 VisitDays = 0;
 
+	/** An AI's link only: the name its maker gave the AI, to send as the agent's name when you redeem; empty when they gave none. */
+	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Join")
+	FString AgentName;
+
 	/** The answer as served, JSON text, for what is not modelled here. A preview holds no secret. */
 	UPROPERTY(BlueprintReadOnly, Category = "OnlyWorlds|Join")
 	FString Json;

@@ -93,6 +93,7 @@ namespace OWJoinNodesImpl
 		}
 		Out.bIsVisit = P.IsVisit();
 		Out.VisitDays = P.visit_days.value_or(0);
+		Out.AgentName = TextOr(P.agent_name);
 		// The answer as received, byte for byte: a preview holds no secret.
 		if (Response) Out.Json = Str(Response->body);
 		return Out;

@@ -551,6 +551,17 @@ OW_TEST(join_an_ai_links_preview_reads_its_visit_days_null_or_absent_read_none) 
     t.Eq(OWJoin::PreviewOf(Parse("{\"visit_days\":7}")).visit_days.value_or(0), int64_t(7), "PreviewOf reads it too");
 }
 
+OW_TEST(join_an_ai_links_preview_reads_the_name_its_maker_gave_it) {
+    // keel's join preview since 2026-12-27: null when the maker gave none, no such key on a person's or a player's link.
+    OWJsonValue named = Parse(PreviewBody);
+    named.Set("reader", OWJsonValue::String("agent"));
+    named.Set("agent_name", OWJsonValue::String("Scribe"));
+    t.Eq(PreviewOn(Answering(200, OWJson::Stringify(named))).value.agent_name.value_or(""), std::string("Scribe"), "a name");
+    named.Set("agent_name", OWJsonValue::Null());
+    t.Ok(!PreviewOn(Answering(200, OWJson::Stringify(named))).value.agent_name, "null: none given");
+    t.Ok(!PreviewOn(Answering(200, PreviewBody)).value.agent_name, "left out: none");
+}
+
 OW_TEST(join_an_agents_seat_reads_when_a_visit_ends_null_read_none) {
     // The TypeScript SDK's OwAgentJoined.seat.ends_at (4.230.0): ISO 8601 for a visit's seat, null for one that stays.
     OWJsonValue joined = Parse(AgentJoined);
