@@ -5,7 +5,7 @@
     "X-Session-Token",
     "Authorization"
   ],
-  "document_sha256": "54275f24fb1fb136a9e9ed299acd8ddc5459f88ccb36f2621d1bd5d42cb7a8ab",
+  "document_sha256": "a82cda78db78442cee614690589dd95833b6e5bee3d02bc5ead13d153f95f85d",
   "error_codes": {
     "already_member": 409,
     "already_reported": 409,
@@ -118,7 +118,7 @@
     "types_with_field",
     "unknown_fields"
   ],
-  "fetched": "2026-12-28T03:08+00:00",
+  "fetched": "2026-12-28T15:49+00:00",
   "openapi_version": "2.0",
   "paths": {
     "/api/v2/ability": {
@@ -890,6 +890,7 @@
           "things",
           "things[].box",
           "things[].name",
+          "things[].stands",
           "things[].sure",
           "things[].type",
           "things[].what",
