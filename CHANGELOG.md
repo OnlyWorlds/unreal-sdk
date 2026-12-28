@@ -30,6 +30,12 @@ the detail a maintainer needs; the history before this file is in the git log.
   out to be one person, on the [reveal page](https://github.com/OnlyWorlds/schema-dist/blob/main/profiles/reveal.md)), which
   this SDK has no reader for: nothing you call changes.
 
+### Fixed
+
+- **On Windows a world kept deep on disk opens whole**, also on a machine where long paths are off, which is Windows'
+  default. A file whose path is 260 characters or longer did not open there, so an element was missing and a `world.json`
+  that deep was no world. Such a world is now read, saved, packed and deleted from like any other.
+
 ## [0.34.0] - 2026-12-27
 
 A minor release because it adds public API (below): a world's strand may be three things a person chose, with the links that

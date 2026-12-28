@@ -26,6 +26,29 @@ fs::path P(const std::string& utf8) { return fs::u8path(utf8); }
 std::string U8(const fs::path& p) { return p.u8string(); }
 #endif
 
+// The path the disk is asked by. Windows' plain paths end at 259 characters for a file and 247 for a folder, unless the
+// program carries the long-path mark (Unreal's do) and the machine's LongPathsEnabled is on (Windows' default is off): past
+// them a file does not open and counts as none, and no folder is made. The form that starts with \\?\ has no limit, and is
+// taken as written: absolute, no "..", every separator a backslash. A short path is asked as it was given, but for `within`:
+// a folder that is walked, whose names may pass the limit where its own path doesn't.
+fs::path D(const std::string& utf8, bool within = false) {
+    fs::path p = P(utf8);
+#ifdef _WIN32
+    if (utf8.empty()) return p;  // no path, never the working folder
+    std::error_code ec;
+    fs::path full = fs::absolute(p, ec);
+    if (ec) return p;
+    const std::wstring given = full.native();
+    if (given.rfind(L"\\\\?\\", 0) == 0 || given.rfind(L"\\\\.\\", 0) == 0) return p;
+    const std::wstring w = full.lexically_normal().make_preferred().native();
+    if (!within && w.size() < 248) return p;
+    return w.rfind(L"\\\\", 0) == 0 ? fs::path(L"\\\\?\\UNC\\" + w.substr(2)) : fs::path(L"\\\\?\\" + w);
+#else
+    (void)within;
+    return p;
+#endif
+}
+
 // The one place that says what a link is. MSVC's library answers these two for exactly two reparse tags, the symbolic
 // link's and the mount point's, and calls every other reparse point the file or folder it is.
 bool IsLinkType(fs::file_type type) {
@@ -40,9 +63,9 @@ bool Read(const std::string& path, OWBytes& out) {
     out.clear();
 #ifdef _WIN32
     FILE* f = nullptr;
-    if (_wfopen_s(&f, P(path).c_str(), L"rb") != 0) f = nullptr;
+    if (_wfopen_s(&f, D(path).c_str(), L"rb") != 0) f = nullptr;
 #else
-    FILE* f = std::fopen(P(path).c_str(), "rb");
+    FILE* f = std::fopen(D(path).c_str(), "rb");
 #endif
     if (!f) return false;
     bool ok = true;
@@ -68,12 +91,12 @@ bool Read(const std::string& path, OWBytes& out) {
 
 bool MakeDirs(const std::string& dir) {
     std::error_code ec;
-    fs::create_directories(P(dir), ec);
-    return fs::is_directory(P(dir), ec);
+    fs::create_directories(D(dir), ec);
+    return fs::is_directory(D(dir), ec);
 }
 
 bool Write(const std::string& path, const OWBytes& data, bool make_dirs) {
-    fs::path p = P(path);
+    fs::path p = D(path);
     std::error_code ec;
     if (make_dirs && p.has_parent_path()) fs::create_directories(p.parent_path(), ec);
 #ifdef _WIN32
@@ -89,23 +112,23 @@ bool Write(const std::string& path, const OWBytes& data, bool make_dirs) {
 
 bool IsFile(const std::string& path) {
     std::error_code ec;
-    return fs::is_regular_file(P(path), ec);
+    return fs::is_regular_file(D(path), ec);
 }
 
 bool IsDir(const std::string& path) {
     std::error_code ec;
-    return fs::is_directory(P(path), ec);
+    return fs::is_directory(D(path), ec);
 }
 
 bool IsLink(const std::string& path) {
     std::error_code ec;
-    return IsLinkType(fs::symlink_status(P(path), ec).type());
+    return IsLinkType(fs::symlink_status(D(path), ec).type());
 }
 
 Entries Look(const std::string& dir) {
     Entries out;
     std::error_code ec;
-    for (fs::directory_iterator it(P(dir), ec), end; !ec && it != end; it.increment(ec)) {
+    for (fs::directory_iterator it(D(dir, true), ec), end; !ec && it != end; it.increment(ec)) {
         // What the listing itself says of the entry: an ordinary one costs no call of its own.
         std::error_code e2;
         std::vector<std::string>* into = nullptr;
@@ -121,7 +144,7 @@ Entries Look(const std::string& dir) {
 std::vector<std::string> List(const std::string& dir, bool dirs) {
     std::vector<std::string> out;
     std::error_code ec;
-    for (fs::directory_iterator it(P(dir), ec), end; !ec && it != end; it.increment(ec)) {
+    for (fs::directory_iterator it(D(dir, true), ec), end; !ec && it != end; it.increment(ec)) {
         std::error_code e2;
         bool is_dir = it->is_directory(e2);
         if (is_dir == dirs && (dirs || it->is_regular_file(e2))) out.push_back(U8(it->path().filename()));
@@ -132,21 +155,21 @@ std::vector<std::string> List(const std::string& dir, bool dirs) {
 
 bool RemoveTree(const std::string& dir) {
     std::error_code ec;
-    fs::remove_all(P(dir), ec);
-    return !fs::exists(P(dir), ec);
+    fs::remove_all(D(dir, true), ec);
+    return !fs::exists(D(dir), ec);
 }
 
 bool Remove(const std::string& path) {
     std::error_code ec;
-    if (!fs::is_regular_file(P(path), ec)) return false;
-    fs::remove(P(path), ec);
-    return !ec && !fs::exists(P(path), ec);
+    if (!fs::is_regular_file(D(path), ec)) return false;
+    fs::remove(D(path), ec);
+    return !ec && !fs::exists(D(path), ec);
 }
 
 bool Move(const std::string& from, const std::string& to) {
     std::error_code ec;
-    if (fs::exists(P(to), ec)) return false;
-    fs::rename(P(from), P(to), ec);
+    if (fs::exists(D(to), ec)) return false;
+    fs::rename(D(from), D(to), ec);
     return !ec;
 }
 
