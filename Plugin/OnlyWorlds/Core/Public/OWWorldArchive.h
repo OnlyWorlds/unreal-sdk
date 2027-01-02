@@ -172,7 +172,8 @@ OW_API std::vector<std::string> StripAuthorFields(OWFileMap& files);
 //   4. A file under media/ travels when world.json or an element that travels names it: by its path in a string value
 //      (percent-encoded or not), or as the picture of a Map, by image_media_id and the note beside the picture. Every
 //      other is named in media_left_out. What a file under records/ names is not looked for.
-// A share also carries no tool's dot-folder, which can keep whole copies of hidden elements. Nothing is rewritten for a share: a visible element's
+// A share also carries no api block, which can hold a key: keep_api changes nothing in one. And no tool's dot-folder,
+// which can keep whole copies of hidden elements. Nothing is rewritten for a share: a visible element's
 // link to a hidden one keeps its id, and a text that names it keeps the name.
 OW_API OWPacked PackWorld(const OWFileMap& files, const std::string& top, bool keep_api = false, bool include_private = false,
                           bool include_author_fields = false, bool include_hidden = true);

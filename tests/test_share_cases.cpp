@@ -194,7 +194,18 @@ OW_TEST(share_only_the_values_of_what_travels_name_a_file) {
     t.Eq(Lines(share.media_left_out), std::string("media/api.png\nmedia/key.png\nmedia/record.png\n"),
          "the api block that is left out, a key and a record name nothing");
     t.Eq(OWWorldArchive::Read(share.bytes).files.count("records/lab/note.json"), size_t(1), "the record itself travels");
-    t.Eq(Lines(Share(files, true).media_left_out), std::string("media/key.png\nmedia/record.png\n"), "an api block kept is a value that travels");
+    // Asked to keep the api block, a share leaves it out all the same: it can hold a key, and the file is somebody else's.
+    const OWPacked asked = Share(files, true);
+    t.Ok(asked.ok && asked.bytes == share.bytes, "keep_api changes nothing in a share");
+    const std::string root = P().tmp + "/share-keep-api/w";
+    OWFiles::RemoveTree(root);
+    for (const auto& kv : files) OWFiles::Write(root + "/" + kv.first, kv.second);
+    for (const OWPacked& p : {asked, OWWorldArchive::PackFolder(root, true, false, false, false),
+                              OWWorld::FromFiles(files)->Pack("w", true, false, false, false)}) {
+        const OWBytes held = OWWorldArchive::Read(p.bytes).held_world_json;
+        t.Ok(!held.empty() && std::string(held.begin(), held.end()).find("\"api\"") == std::string::npos, "no api block in a share, keep_api or not");
+    }
+    OWFiles::RemoveTree(P().tmp + "/share-keep-api");
 }
 
 OW_TEST(share_a_picture_by_its_id_is_a_maps_alone) {

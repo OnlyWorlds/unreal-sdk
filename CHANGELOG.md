@@ -30,8 +30,10 @@ the detail a maintainer needs; the history before this file is in the git log.
   - **Files that are no part of the world**: a share made from a world you opened from an `.owworld` file (`PackToFile`), or
     in C++ from files you handed over (`PackWorld`, `OWWorld::FromFiles`), also carried any file beside the world's own and
     any tool's folder whose name begins with a dot (`.atlas/`), when the source held them. Such a folder can keep whole copies
-    of hidden elements. A share made from a folder on disk never did. `world.json`'s `api` block and private records stayed
-    out of every share, as they should.
+    of hidden elements. A share made from a folder on disk never did. Private records stayed out of every share, as they
+    should.
+  - **The `api` block of `world.json`**, which can hold a key, went into a share when C++ asked for both (`keep_api` true and
+    `include_hidden` false). A share leaves it out now whatever `keep_api` says; a copy keeps it when asked, as before.
 - **Two files with one id, neither hidden**: a share left out both. Now the one the reader serves goes in and the other
   stays out. When either is hidden, neither goes in, as before.
 

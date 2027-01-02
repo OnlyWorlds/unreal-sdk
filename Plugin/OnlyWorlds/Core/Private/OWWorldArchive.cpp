@@ -657,7 +657,8 @@ OWPacked PackWorld(const OWFileMap& files_in, const std::string& top, bool keep_
     OWFileMap files = files_in;
     // OW-4: a path the operating system wrote is never the world's, so nothing below counts or writes it.
     for (auto it = files.begin(); it != files.end();) it = IsJunk(it->first) ? files.erase(it) : std::next(it);
-    bool rewritten = !keep_api && info.value.Erase("api");  // OW-10
+    // OW-10; and a share never has one, asked or not: it can hold a key, and the file is somebody else's.
+    bool rewritten = (!keep_api || !include_hidden) && info.value.Erase("api");
     // By which way a world's elements came in, which a server tells a visitor, says nothing of the copy.
     if (!include_author_fields && info.value.Has("came_in") && AsTheNpmReaderReadsIt(info.value))
         rewritten = info.value.Erase("came_in") || rewritten;
