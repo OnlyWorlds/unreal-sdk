@@ -156,7 +156,7 @@ OW_TEST(world_settings_the_read_only_keys_the_server_refuses_are_left_out_and_th
                      "\"shadow_note\":\"n\"}"),
          "");
     const std::vector<std::string> want = {"id", "slug", "public_page", "public_read", "agent_narrator_rule",
-                                           "agent_writes_proposed", "origin", "counts"};
+                                           "agent_writes_proposed", "origin", "counts", "came_in"};
     t.Ok(OWClient::WorldReadOnlyFields() == want, "WorldReadOnlyFields is npm's WORLD_READ_ONLY_FIELDS, in its order");
 }
 

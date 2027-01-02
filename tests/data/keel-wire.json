@@ -5,7 +5,7 @@
     "X-Session-Token",
     "Authorization"
   ],
-  "document_sha256": "a82cda78db78442cee614690589dd95833b6e5bee3d02bc5ead13d153f95f85d",
+  "document_sha256": "a4d44b3086191e1eceb7c1ba5794a134194b886367d3d4ce5d7ed898afbb9b9f",
   "error_codes": {
     "already_member": 409,
     "already_reported": 409,
@@ -57,6 +57,7 @@
     "not_removable": 403,
     "not_weighed": 424,
     "one_credential": 400,
+    "other_account": 409,
     "own_key_refused": 422,
     "own_proposal": 403,
     "owner_only": 403,
@@ -118,7 +119,7 @@
     "types_with_field",
     "unknown_fields"
   ],
-  "fetched": "2026-12-28T15:49+00:00",
+  "fetched": "2027-01-02T04:21+01:00",
   "openapi_version": "2.0",
   "paths": {
     "/api/v2/ability": {
@@ -144,6 +145,7 @@
         "response": [
           "data",
           "data[].activation",
+          "data[].came_in",
           "data[].challenges",
           "data[].change_seq",
           "data[].changed_by",
@@ -182,6 +184,7 @@
       "POST": {
         "body": [
           "activation",
+          "came_in",
           "challenges",
           "changed_by",
           "changed_client",
@@ -222,6 +225,7 @@
         "query": [],
         "response": [
           "activation",
+          "came_in",
           "challenges",
           "change_seq",
           "changed_by",
@@ -275,6 +279,7 @@
         ],
         "response": [
           "activation",
+          "came_in",
           "challenges",
           "change_seq",
           "changed_by",
@@ -311,6 +316,7 @@
       "PATCH": {
         "body": [
           "activation",
+          "came_in",
           "challenges",
           "changed_by",
           "changed_client",
@@ -351,6 +357,7 @@
         "query": [],
         "response": [
           "activation",
+          "came_in",
           "challenges",
           "change_seq",
           "changed_by",
@@ -387,6 +394,7 @@
       "PUT": {
         "body": [
           "activation",
+          "came_in",
           "challenges",
           "changed_by",
           "changed_client",
@@ -426,6 +434,7 @@
         "query": [],
         "response": [
           "activation",
+          "came_in",
           "challenges",
           "change_seq",
           "changed_by",
@@ -582,6 +591,7 @@
         "query": [],
         "response": [
           "activation",
+          "came_in",
           "challenges",
           "change_seq",
           "changed_by",
@@ -1316,13 +1326,24 @@
       },
       "POST": {
         "body": [
+          "description",
+          "distance_unit",
+          "image_url",
           "key_name",
+          "length_unit",
+          "mass_unit",
           "name",
           "pin",
           "producer",
           "producer.tool",
           "source",
-          "source.world"
+          "source.world",
+          "time_basic_unit",
+          "time_format_equivalents",
+          "time_format_names",
+          "time_range_current",
+          "time_range_max",
+          "time_range_min"
         ],
         "body_patterns": [
           "^(atlas_|shadow_|x_)"
@@ -1353,10 +1374,21 @@
           "items[].element",
           "items[].type",
           "world",
+          "world.description",
+          "world.distance_unit",
+          "world.image_url",
+          "world.length_unit",
+          "world.mass_unit",
           "world.name",
           "world.pin",
           "world.producer",
-          "world.source"
+          "world.source",
+          "world.time_basic_unit",
+          "world.time_format_equivalents",
+          "world.time_format_names",
+          "world.time_range_current",
+          "world.time_range_max",
+          "world.time_range_min"
         ],
         "header": [
           "Idempotency-Key",
@@ -1684,6 +1716,7 @@
         "response": [
           "abilities",
           "antagonist",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -1756,6 +1789,7 @@
         "response": [
           "abilities",
           "antagonist",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -1820,6 +1854,7 @@
           "relation.abilities",
           "relation.actor",
           "relation.background",
+          "relation.came_in",
           "relation.change_seq",
           "relation.changed_by",
           "relation.changed_client",
@@ -2131,6 +2166,7 @@
           "data[].background",
           "data[].birth_date",
           "data[].birthplace",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -2188,6 +2224,7 @@
           "background",
           "birth_date",
           "birthplace",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -2247,6 +2284,7 @@
           "background",
           "birth_date",
           "birthplace",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -2319,6 +2357,7 @@
           "background",
           "birth_date",
           "birthplace",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -2374,6 +2413,7 @@
           "background",
           "birth_date",
           "birthplace",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -2433,6 +2473,7 @@
           "background",
           "birth_date",
           "birthplace",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -2488,6 +2529,7 @@
           "background",
           "birth_date",
           "birthplace",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -2546,6 +2588,7 @@
           "background",
           "birth_date",
           "birthplace",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -2834,6 +2877,7 @@
           "background",
           "birth_date",
           "birthplace",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -3063,6 +3107,7 @@
           "data",
           "data[].abilities",
           "data[].activity",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -3101,6 +3146,7 @@
         "body": [
           "abilities",
           "activity",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -3141,6 +3187,7 @@
         "response": [
           "abilities",
           "activity",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -3194,6 +3241,7 @@
         "response": [
           "abilities",
           "activity",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -3230,6 +3278,7 @@
         "body": [
           "abilities",
           "activity",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -3270,6 +3319,7 @@
         "response": [
           "abilities",
           "activity",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -3306,6 +3356,7 @@
         "body": [
           "abilities",
           "activity",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -3345,6 +3396,7 @@
         "response": [
           "abilities",
           "activity",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -3501,6 +3553,7 @@
         "response": [
           "abilities",
           "activity",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -3719,6 +3772,7 @@
         "response": [
           "data",
           "data[].abilities",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -3770,6 +3824,7 @@
       "POST": {
         "body": [
           "abilities",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -3822,6 +3877,7 @@
         "query": [],
         "response": [
           "abilities",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -3888,6 +3944,7 @@
         ],
         "response": [
           "abilities",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -3937,6 +3994,7 @@
       "PATCH": {
         "body": [
           "abilities",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -3989,6 +4047,7 @@
         "query": [],
         "response": [
           "abilities",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -4038,6 +4097,7 @@
       "PUT": {
         "body": [
           "abilities",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -4089,6 +4149,7 @@
         "query": [],
         "response": [
           "abilities",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -4258,6 +4319,7 @@
         "query": [],
         "response": [
           "abilities",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -4493,6 +4555,7 @@
           "data[].appearance",
           "data[].armor_class",
           "data[].birth_date",
+          "data[].came_in",
           "data[].challenge_rating",
           "data[].change_seq",
           "data[].changed_by",
@@ -4535,6 +4598,7 @@
           "appearance",
           "armor_class",
           "birth_date",
+          "came_in",
           "challenge_rating",
           "changed_by",
           "changed_client",
@@ -4579,6 +4643,7 @@
           "appearance",
           "armor_class",
           "birth_date",
+          "came_in",
           "challenge_rating",
           "change_seq",
           "changed_by",
@@ -4636,6 +4701,7 @@
           "appearance",
           "armor_class",
           "birth_date",
+          "came_in",
           "challenge_rating",
           "change_seq",
           "changed_by",
@@ -4676,6 +4742,7 @@
           "appearance",
           "armor_class",
           "birth_date",
+          "came_in",
           "challenge_rating",
           "changed_by",
           "changed_client",
@@ -4720,6 +4787,7 @@
           "appearance",
           "armor_class",
           "birth_date",
+          "came_in",
           "challenge_rating",
           "change_seq",
           "changed_by",
@@ -4760,6 +4828,7 @@
           "appearance",
           "armor_class",
           "birth_date",
+          "came_in",
           "challenge_rating",
           "changed_by",
           "changed_client",
@@ -4803,6 +4872,7 @@
           "appearance",
           "armor_class",
           "birth_date",
+          "came_in",
           "challenge_rating",
           "change_seq",
           "changed_by",
@@ -4963,6 +5033,7 @@
           "appearance",
           "armor_class",
           "birth_date",
+          "came_in",
           "challenge_rating",
           "change_seq",
           "changed_by",
@@ -5180,6 +5251,7 @@
         "response": [
           "data",
           "data[].abilities",
+          "data[].came_in",
           "data[].challenges",
           "data[].change_seq",
           "data[].changed_by",
@@ -5226,6 +5298,7 @@
       "POST": {
         "body": [
           "abilities",
+          "came_in",
           "challenges",
           "changed_by",
           "changed_client",
@@ -5274,6 +5347,7 @@
         "query": [],
         "response": [
           "abilities",
+          "came_in",
           "challenges",
           "change_seq",
           "changed_by",
@@ -5335,6 +5409,7 @@
         ],
         "response": [
           "abilities",
+          "came_in",
           "challenges",
           "change_seq",
           "changed_by",
@@ -5379,6 +5454,7 @@
       "PATCH": {
         "body": [
           "abilities",
+          "came_in",
           "challenges",
           "changed_by",
           "changed_client",
@@ -5427,6 +5503,7 @@
         "query": [],
         "response": [
           "abilities",
+          "came_in",
           "challenges",
           "change_seq",
           "changed_by",
@@ -5471,6 +5548,7 @@
       "PUT": {
         "body": [
           "abilities",
+          "came_in",
           "challenges",
           "changed_by",
           "changed_client",
@@ -5518,6 +5596,7 @@
         "query": [],
         "response": [
           "abilities",
+          "came_in",
           "challenges",
           "change_seq",
           "changed_by",
@@ -5682,6 +5761,7 @@
         "query": [],
         "response": [
           "abilities",
+          "came_in",
           "challenges",
           "change_seq",
           "changed_by",
@@ -5907,6 +5987,7 @@
           "data",
           "data[].abilities",
           "data[].ancestors",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -5943,6 +6024,7 @@
         "body": [
           "abilities",
           "ancestors",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -5981,6 +6063,7 @@
         "response": [
           "abilities",
           "ancestors",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -6032,6 +6115,7 @@
         "response": [
           "abilities",
           "ancestors",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -6066,6 +6150,7 @@
         "body": [
           "abilities",
           "ancestors",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -6104,6 +6189,7 @@
         "response": [
           "abilities",
           "ancestors",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -6138,6 +6224,7 @@
         "body": [
           "abilities",
           "ancestors",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -6175,6 +6262,7 @@
         "response": [
           "abilities",
           "ancestors",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -6329,6 +6417,7 @@
         "response": [
           "abilities",
           "ancestors",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -6588,6 +6677,7 @@
           "data",
           "data[].adversaries",
           "data[].allies",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -6622,6 +6712,7 @@
         "body": [
           "adversaries",
           "allies",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -6658,6 +6749,7 @@
         "response": [
           "adversaries",
           "allies",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -6707,6 +6799,7 @@
         "response": [
           "adversaries",
           "allies",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -6739,6 +6832,7 @@
         "body": [
           "adversaries",
           "allies",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -6775,6 +6869,7 @@
         "response": [
           "adversaries",
           "allies",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -6807,6 +6902,7 @@
         "body": [
           "adversaries",
           "allies",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -6842,6 +6938,7 @@
         "response": [
           "adversaries",
           "allies",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -6994,6 +7091,7 @@
         "response": [
           "adversaries",
           "allies",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -7306,6 +7404,7 @@
         ],
         "response": [
           "data",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -7338,6 +7437,7 @@
       },
       "POST": {
         "body": [
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -7372,6 +7472,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -7419,6 +7520,7 @@
           "world"
         ],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -7449,6 +7551,7 @@
       },
       "PATCH": {
         "body": [
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -7483,6 +7586,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -7513,6 +7617,7 @@
       },
       "PUT": {
         "body": [
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -7546,6 +7651,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -7696,6 +7802,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -7910,6 +8017,7 @@
           "data",
           "data[].adjudicators",
           "data[].author",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -7945,6 +8053,7 @@
         "body": [
           "adjudicators",
           "author",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -7982,6 +8091,7 @@
         "response": [
           "adjudicators",
           "author",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -8032,6 +8142,7 @@
         "response": [
           "adjudicators",
           "author",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -8065,6 +8176,7 @@
         "body": [
           "adjudicators",
           "author",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -8102,6 +8214,7 @@
         "response": [
           "adjudicators",
           "author",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -8135,6 +8248,7 @@
         "body": [
           "adjudicators",
           "author",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -8171,6 +8285,7 @@
         "response": [
           "adjudicators",
           "author",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -8324,6 +8439,7 @@
         "response": [
           "adjudicators",
           "author",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -8626,6 +8742,7 @@
           "data[].architecture",
           "data[].building_methods",
           "data[].buildings",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -8682,6 +8799,7 @@
           "architecture",
           "building_methods",
           "buildings",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -8740,6 +8858,7 @@
           "architecture",
           "building_methods",
           "buildings",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -8811,6 +8930,7 @@
           "architecture",
           "building_methods",
           "buildings",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -8865,6 +8985,7 @@
           "architecture",
           "building_methods",
           "buildings",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -8923,6 +9044,7 @@
           "architecture",
           "building_methods",
           "buildings",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -8977,6 +9099,7 @@
           "architecture",
           "building_methods",
           "buildings",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -9034,6 +9157,7 @@
           "architecture",
           "building_methods",
           "buildings",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -9208,6 +9332,7 @@
           "architecture",
           "building_methods",
           "buildings",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -9442,6 +9567,7 @@
         "response": [
           "data",
           "data[].background_color",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -9473,6 +9599,7 @@
       "POST": {
         "body": [
           "background_color",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -9506,6 +9633,7 @@
         "query": [],
         "response": [
           "background_color",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -9552,6 +9680,7 @@
         ],
         "response": [
           "background_color",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -9581,6 +9710,7 @@
       "PATCH": {
         "body": [
           "background_color",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -9614,6 +9744,7 @@
         "query": [],
         "response": [
           "background_color",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -9643,6 +9774,7 @@
       "PUT": {
         "body": [
           "background_color",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -9675,6 +9807,7 @@
         "query": [],
         "response": [
           "background_color",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -9824,6 +9957,7 @@
         "query": [],
         "response": [
           "background_color",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -10034,6 +10168,7 @@
         ],
         "response": [
           "data",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -10064,6 +10199,7 @@
       },
       "POST": {
         "body": [
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -10096,6 +10232,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -10141,6 +10278,7 @@
           "world"
         ],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -10169,6 +10307,7 @@
       },
       "PATCH": {
         "body": [
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -10201,6 +10340,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -10229,6 +10369,7 @@
       },
       "PUT": {
         "body": [
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -10260,6 +10401,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -10408,6 +10550,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -10823,6 +10966,7 @@
           "data",
           "data[].abilities",
           "data[].antagonist",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -10876,6 +11020,7 @@
         "body": [
           "abilities",
           "antagonist",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -10930,6 +11075,7 @@
         "response": [
           "abilities",
           "antagonist",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -10998,6 +11144,7 @@
         "response": [
           "abilities",
           "antagonist",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -11049,6 +11196,7 @@
         "body": [
           "abilities",
           "antagonist",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -11103,6 +11251,7 @@
         "response": [
           "abilities",
           "antagonist",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -11154,6 +11303,7 @@
         "body": [
           "abilities",
           "antagonist",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -11207,6 +11357,7 @@
         "response": [
           "abilities",
           "antagonist",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -11378,6 +11529,7 @@
         "response": [
           "abilities",
           "antagonist",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -11614,6 +11766,7 @@
           "data[].aesthetics",
           "data[].affinities",
           "data[].amount",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -11652,6 +11805,7 @@
           "aesthetics",
           "affinities",
           "amount",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -11692,6 +11846,7 @@
           "aesthetics",
           "affinities",
           "amount",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -11745,6 +11900,7 @@
           "aesthetics",
           "affinities",
           "amount",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -11781,6 +11937,7 @@
           "aesthetics",
           "affinities",
           "amount",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -11821,6 +11978,7 @@
           "aesthetics",
           "affinities",
           "amount",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -11857,6 +12015,7 @@
           "aesthetics",
           "affinities",
           "amount",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -11896,6 +12055,7 @@
           "aesthetics",
           "affinities",
           "amount",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -12052,6 +12212,7 @@
           "aesthetics",
           "affinities",
           "amount",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -12265,6 +12426,7 @@
         ],
         "response": [
           "data",
+          "data[].came_in",
           "data[].catalysts",
           "data[].change_seq",
           "data[].changed_by",
@@ -12299,6 +12461,7 @@
       },
       "POST": {
         "body": [
+          "came_in",
           "catalysts",
           "changed_by",
           "changed_client",
@@ -12335,6 +12498,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "catalysts",
           "change_seq",
           "changed_by",
@@ -12384,6 +12548,7 @@
           "world"
         ],
         "response": [
+          "came_in",
           "catalysts",
           "change_seq",
           "changed_by",
@@ -12416,6 +12581,7 @@
       },
       "PATCH": {
         "body": [
+          "came_in",
           "catalysts",
           "changed_by",
           "changed_client",
@@ -12452,6 +12618,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "catalysts",
           "change_seq",
           "changed_by",
@@ -12484,6 +12651,7 @@
       },
       "PUT": {
         "body": [
+          "came_in",
           "catalysts",
           "changed_by",
           "changed_client",
@@ -12519,6 +12687,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "catalysts",
           "change_seq",
           "changed_by",
@@ -12671,6 +12840,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "catalysts",
           "change_seq",
           "changed_by",
@@ -12885,6 +13055,7 @@
         ],
         "response": [
           "data",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -12915,6 +13086,7 @@
       },
       "POST": {
         "body": [
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -12947,6 +13119,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -12992,6 +13165,7 @@
           "world"
         ],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -13020,6 +13194,7 @@
       },
       "PATCH": {
         "body": [
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -13052,6 +13227,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -13080,6 +13256,7 @@
       },
       "PUT": {
         "body": [
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -13111,6 +13288,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -13259,6 +13437,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -13489,6 +13668,7 @@
           "data[].abilities",
           "data[].actor",
           "data[].background",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -13535,6 +13715,7 @@
           "abilities",
           "actor",
           "background",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -13583,6 +13764,7 @@
           "abilities",
           "actor",
           "background",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -13644,6 +13826,7 @@
           "abilities",
           "actor",
           "background",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -13688,6 +13871,7 @@
           "abilities",
           "actor",
           "background",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -13736,6 +13920,7 @@
           "abilities",
           "actor",
           "background",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -13780,6 +13965,7 @@
           "abilities",
           "actor",
           "background",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -13827,6 +14013,7 @@
           "abilities",
           "actor",
           "background",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -13991,6 +14178,7 @@
           "abilities",
           "actor",
           "background",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -14243,6 +14431,7 @@
           "data[].affinities",
           "data[].aggression",
           "data[].appearance",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -14284,6 +14473,7 @@
           "affinities",
           "aggression",
           "appearance",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -14327,6 +14517,7 @@
           "affinities",
           "aggression",
           "appearance",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -14383,6 +14574,7 @@
           "affinities",
           "aggression",
           "appearance",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -14422,6 +14614,7 @@
           "affinities",
           "aggression",
           "appearance",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -14465,6 +14658,7 @@
           "affinities",
           "aggression",
           "appearance",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -14504,6 +14698,7 @@
           "affinities",
           "aggression",
           "appearance",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -14546,6 +14741,7 @@
           "affinities",
           "aggression",
           "appearance",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -14705,6 +14901,7 @@
           "affinities",
           "aggression",
           "appearance",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -14926,6 +15123,7 @@
           "data",
           "data[].authority",
           "data[].body",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -14974,6 +15172,7 @@
         "body": [
           "authority",
           "body",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -15024,6 +15223,7 @@
         "response": [
           "authority",
           "body",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -15087,6 +15287,7 @@
         "response": [
           "authority",
           "body",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -15133,6 +15334,7 @@
         "body": [
           "authority",
           "body",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -15183,6 +15385,7 @@
         "response": [
           "authority",
           "body",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -15229,6 +15432,7 @@
         "body": [
           "authority",
           "body",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -15278,6 +15482,7 @@
         "response": [
           "authority",
           "body",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -15444,6 +15649,7 @@
         "response": [
           "authority",
           "body",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -15671,6 +15877,7 @@
           "data",
           "data[].anti_trait",
           "data[].behaviour_effects",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -15709,6 +15916,7 @@
         "body": [
           "anti_trait",
           "behaviour_effects",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -15749,6 +15957,7 @@
         "response": [
           "anti_trait",
           "behaviour_effects",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -15802,6 +16011,7 @@
         "response": [
           "anti_trait",
           "behaviour_effects",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -15838,6 +16048,7 @@
         "body": [
           "anti_trait",
           "behaviour_effects",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -15878,6 +16089,7 @@
         "response": [
           "anti_trait",
           "behaviour_effects",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -15914,6 +16126,7 @@
         "body": [
           "anti_trait",
           "behaviour_effects",
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -15953,6 +16166,7 @@
         "response": [
           "anti_trait",
           "behaviour_effects",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -16109,6 +16323,7 @@
         "response": [
           "anti_trait",
           "behaviour_effects",
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -16315,6 +16530,9 @@
         "response": [
           "agent_narrator_rule",
           "agent_writes_proposed",
+          "came_in",
+          "came_in.before",
+          "came_in.seat",
           "counts",
           "counts.total",
           "counts.types",
@@ -16350,6 +16568,7 @@
       },
       "PATCH": {
         "body": [
+          "came_in",
           "description",
           "distance_unit",
           "image_url",
@@ -16376,6 +16595,9 @@
         "response": [
           "agent_narrator_rule",
           "agent_writes_proposed",
+          "came_in",
+          "came_in.before",
+          "came_in.seat",
           "counts",
           "counts.total",
           "counts.types",
@@ -16529,6 +16751,7 @@
         ],
         "response": [
           "data",
+          "data[].came_in",
           "data[].change_seq",
           "data[].changed_by",
           "data[].changed_client",
@@ -16563,6 +16786,7 @@
       },
       "POST": {
         "body": [
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -16599,6 +16823,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -16648,6 +16873,7 @@
           "world"
         ],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -16680,6 +16906,7 @@
       },
       "PATCH": {
         "body": [
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -16716,6 +16943,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -16748,6 +16976,7 @@
       },
       "PUT": {
         "body": [
+          "came_in",
           "changed_by",
           "changed_client",
           "changed_via",
@@ -16783,6 +17012,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",
@@ -16935,6 +17165,7 @@
         ],
         "query": [],
         "response": [
+          "came_in",
           "change_seq",
           "changed_by",
           "changed_client",

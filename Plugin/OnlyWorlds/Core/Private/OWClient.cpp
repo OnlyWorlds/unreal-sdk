@@ -1474,7 +1474,7 @@ const std::vector<std::string>& OWClient::ReadOnlyFields() {
 
 const std::vector<std::string>& OWClient::WorldReadOnlyFields() {
     static const std::vector<std::string> fields = {"id", "slug", "public_page", "public_read", "agent_narrator_rule",
-                                                    "agent_writes_proposed", "origin", "counts"};
+                                                    "agent_writes_proposed", "origin", "counts", "came_in"};
     return fields;
 }
 

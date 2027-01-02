@@ -977,8 +977,9 @@ public:
     // The keys a world read carries that PatchWorld leaves out on top of ReadOnlyFields, so a GetWorld body can be sent
     // back: id, the public page's two (slug, public_page) and the owner's switches (public_read, agent_narrator_rule,
     // agent_writes_proposed), each set on the world's page on onlyworlds.com, never by this route; origin (served, and
-    // written as source and producer); counts (on a world read only). Each would be a 422 or a 403. owner_character is
-    // taken and stays in. Mirrors the TypeScript SDK's `WORLD_READ_ONLY_FIELDS` and the Unity SDK's
+    // written as source and producer); counts (on a world read only). Each would be a 422 or a 403. And came_in, how many
+    // elements came in by which way, served to the public of a world whose owner shows it: a count, never a value to set.
+    // owner_character is taken and stays in. Mirrors the TypeScript SDK's `WORLD_READ_ONLY_FIELDS` and the Unity SDK's
     // OWPayload.WorldReadOnlyFields.
     static const std::vector<std::string>& WorldReadOnlyFields();
     // True for a known-of stub (known_of is the JSON true), never a whole element: absent, false or any other value is
