@@ -3,6 +3,8 @@
 // folder and from a world file. Four kinds of file stay home through all of them: the api block of world.json, which can
 // hold a key; the records their producer marked private; a tool's dot-folder, which can hold copies of hidden elements;
 // and any file beside the world's own parts. From 0.3.0 to 0.35.0 the last two went along from memory and from a world file.
+// A copy, for oneself, through the same doors: the files beside the world's own stay home too (an .env holds a key), and
+// a tool's dot-folder goes along where the caller hands it over, as the TypeScript SDK's writeWorldFile takes it.
 
 #include "ow_test.h"
 
@@ -69,4 +71,40 @@ OW_TEST(share_four_kinds_of_file_stay_home_through_every_door) {
         t.Eq(back.files.size(), size_t(4), door + ": world.json, one element, two of the records, and nothing else");
     }
     OWFiles::RemoveTree(P().tmp + "/share-doors");
+}
+
+OW_TEST(copy_takes_the_worlds_own_files_and_no_other_through_every_door) {
+    const std::string root = P().tmp + "/copy-doors/w";
+    OWFiles::RemoveTree(root);
+    OWFileMap files = Files();
+    files["media/.x/a.png"] = Bytes("P");
+    files["media/a.meta"] = Bytes("M");
+    files["records/open/.cursor"] = Bytes("1");
+    for (const auto& kv : files) OWFiles::Write(root + "/" + kv.first, kv.second);
+    const OWPacked whole = OWWorldArchive::PackFiles(files, "w");
+    const auto copy_of = [](const std::unique_ptr<OWWorld>& w) { return w->Pack("w"); };
+    struct Door {
+        std::string name;
+        bool handed;  // the dot-folder is among the files the door is given
+        std::function<OWPacked()> pack;
+    };
+    const std::vector<Door> doors = {
+        {"PackWorld", true, [&] { return OWWorldArchive::PackWorld(files, "w"); }},
+        {"PackFolder", false, [&] { return OWWorldArchive::PackFolder(root); }},
+        {"OWWorld::Pack, read from memory", true, [&] { return copy_of(OWWorld::FromFiles(files)); }},
+        {"OWWorld::Pack, read from a folder", false, [&] { return copy_of(OWWorld::ReadFolder(root)); }},
+        {"OWWorld::Pack, read from a world file", true, [&] { return copy_of(OWWorld::FromFiles(OWWorldArchive::Read(whole.bytes).files)); }}};
+    for (const Door& door : doors) {
+        const OWPacked copy = door.pack();
+        t.Ok(copy.ok, door.name + ": packed (" + copy.message + ")");
+        const OWFileMap got = OWWorldArchive::Read(copy.bytes).files;
+        t.Eq(got.count(".env"), size_t(0), door.name + ": no .env");
+        t.Eq(got.count("notes.md") + got.count("drafts/one.json"), size_t(0), door.name + ": no other file beside the world's own");
+        t.Eq(got.count("media/.x/a.png") + got.count("media/a.meta"), size_t(0), door.name + ": no dot-name and no .meta under media/");
+        t.Eq(got.count(".atlas/quarantine/h.json"), size_t(door.handed ? 1 : 0), door.name + ": a tool's dot-folder where it is handed over");
+        t.Eq(got.count("elements/character/h.json"), size_t(1), door.name + ": a hidden element travels");
+        t.Eq(got.count("records/open/.cursor"), size_t(1), door.name + ": records/ whole, a producer's dot-file too");
+        t.Eq(got.size(), size_t(door.handed ? 7 : 6), door.name + ": and nothing else");
+    }
+    OWFiles::RemoveTree(P().tmp + "/copy-doors");
 }

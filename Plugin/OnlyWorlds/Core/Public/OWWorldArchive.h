@@ -143,16 +143,20 @@ OW_API bool WithoutAuthorFields(const OWBytes& bytes, OWBytes& out);
 // own came_in, in world.json, is PackWorld's to leave out, not this call's.
 OW_API std::vector<std::string> StripAuthorFields(OWFileMap& files);
 
-// Pack a world's files as a portable .owworld under `top`: world.json's api block stripped unless keep_api (then the
-// file is a private copy, OW-10); unless include_private, every producer directory records/RECORDS.json marks
-// private left out whole (section 4.5 rule 11; named in left_out); and unless include_author_fields, the author
-// fields left out of every element-folder file (StripAuthorFields; named in author_fields_left_out): a .owworld is a
-// file handed on (folder spec 4.2). world.json loses its came_in with them, two numbers a server tells a visitor of the
-// world that was read, and keeps every other key; one WithoutAuthorFields would not rewrite keeps it. Refused, nothing written, when the files hold world.json, elements/ or spatial/
-// only in another case (by OW-18's fold, so a long s too: the message begins with the cause, name_case, as the readers
-// refuse such a world, as the TypeScript SDK's writeWorldFile does since 4.212.3), when world.json is nested
-// past 200 ("world.json is nested more than 200 deep") or is not an object with an id, or when the manifest cannot
-// say which producers are private.
+// Pack a world's files as a portable .owworld under `top`. Of `files` only the world's own go in: world.json, records/
+// whole, and elements/, spatial/ and media/ without dot-names and .meta files; and a tool's dot-folder at the top
+// (.atlas/), which makes the file a private copy, so leave it out of `files` for a portable one. Any other file, an
+// .env or a note beside them, is left out (PackFiles is the call that filters nothing). world.json's api block stripped
+// unless keep_api (then the file is a private copy, OW-10); unless include_private, every producer directory
+// records/RECORDS.json marks private left out whole (section 4.5 rule 11; named in left_out); and unless
+// include_author_fields, the author fields left out of every element-folder file (StripAuthorFields; named in
+// author_fields_left_out): a .owworld is a file handed on (folder spec 4.2). world.json loses its came_in with them,
+// two numbers a server tells a visitor of the world that was read, and keeps every other key; one WithoutAuthorFields
+// would not rewrite keeps it. Refused, nothing written, when the files hold world.json, elements/ or spatial/ only in
+// another case (by OW-18's fold, so a long s too: the message begins with the cause, name_case, as the readers refuse
+// such a world, as the TypeScript SDK's writeWorldFile does since 4.212.3), when world.json is nested past 200
+// ("world.json is nested more than 200 deep") or is not an object with an id, or when the manifest cannot say which
+// producers are private.
 //
 // include_hidden true (the default) packs a copy: every file under elements/ and spatial/ travels byte for byte, as
 // the server's own download keeps an owner's hidden elements, and a file is also how a person moves or backs up their own
@@ -168,8 +172,7 @@ OW_API std::vector<std::string> StripAuthorFields(OWFileMap& files);
 //   4. A file under media/ travels when world.json or an element that travels names it: by its path in a string value
 //      (percent-encoded or not), or as the picture of a Map, by image_media_id and the note beside the picture. Every
 //      other is named in media_left_out. What a file under records/ names is not looked for.
-// A share also carries nothing but the world's parts, whatever `files` holds: no tool's dot-folder (.atlas/), which can
-// keep whole copies of hidden elements, and no file beside them. Nothing is rewritten for a share: a visible element's
+// A share also carries no tool's dot-folder, which can keep whole copies of hidden elements. Nothing is rewritten for a share: a visible element's
 // link to a hidden one keeps its id, and a text that names it keeps the name.
 OW_API OWPacked PackWorld(const OWFileMap& files, const std::string& top, bool keep_api = false, bool include_private = false,
                           bool include_author_fields = false, bool include_hidden = true);

@@ -177,7 +177,8 @@ public:
     // folder above it inside `path`, is a link (the cause, `link`, and its path): nothing is written through one.
     bool WriteFolder(const std::string& path, bool only_edited = false, std::string* error = nullptr);
     // The world as a portable .owworld (OWWorldArchive::PackWorld: api stripped, private records and the author fields
-    // left out, unless asked; a copy unless include_hidden is false, then a share, section 4.8). Not ok, its message
+    // left out, unless asked; a copy unless include_hidden is false, then a share, section 4.8). Files the world was read
+    // with that are none of a world's own (an .env, a note beside them) stay out. Not ok, its message
     // WriteRefusal's, when it refuses.
     OWPacked Pack(const std::string& top, bool keep_api = false, bool include_private = false,
                   bool include_author_fields = false, bool include_hidden = true);

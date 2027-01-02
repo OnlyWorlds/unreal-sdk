@@ -567,25 +567,27 @@ bool IsHiddenMark(const OWJsonValue* mark) {
     return mark && !mark->IsNull() && !(mark->IsBool() && !mark->AsBool());
 }
 
-// Whether a world file carries the path at all: world.json, records/ whole, and under elements/, spatial/ and media/ what
-// has no dot-name on its way and does not end in .meta, as CollectContent takes them from a folder.
+// Whether the path is one of the world's own, which any world file carries: world.json, records/ whole, and under
+// elements/, spatial/ and media/ what has no dot-name on its way and does not end in .meta, as written.
 bool InAWorldFile(const std::string& rel) {
     if (rel == World || StartsWith(rel, "records/")) return true;
     if (!StartsWith(rel, "elements/") && !StartsWith(rel, "spatial/") && !StartsWith(rel, "media/")) return false;
     for (const std::string& seg : Split(rel))
         if (!seg.empty() && seg[0] == '.') return false;
-    return !EndsWithMeta(rel);
+    return !EndsWith(rel, ".meta");
 }
 
-// What a share leaves out of `files` (schema-dist's README, "Handing a world on"). First what no world file carries, unnamed:
-// a caller's own files, a tool's dot-folder with its copies of hidden elements. Then by the four rules, each named, in
+// Whether the path lies in a tool's dot-folder at the top of the world's folder (.atlas/cast.json): a copy carries one it
+// is handed, a share never does.
+bool InADotFolder(const std::string& rel) { return rel[0] == '.' && rel.find('/') != std::string::npos; }
+
+// What a share leaves out of `files` (schema-dist's README, "Handing a world on"), by the four rules, each named, in
 // UTF-8 byte order: in `hidden` a hidden element's file; in `unread` a file under elements/ or spatial/ the folder reader
 // does not serve as an element, or whose id another file holds too (the one the reader serves travels when none of them
 // is hidden, else none does); in `media` a file under media/ that nothing which travels names. `info` is world.json as it
 // travels.
 void LeaveOutForShare(OWFileMap& files, const OWJsonValue& info, std::vector<std::string>& hidden,
                       std::vector<std::string>& unread, std::vector<std::string>& media) {
-    for (auto it = files.begin(); it != files.end();) it = InAWorldFile(it->first) ? std::next(it) : files.erase(it);
     OWFileMap view;  // what the folder reader reads, and nothing it does not
     for (const auto& [rel, bytes] : files)
         if (rel == World || StartsWith(rel, "elements/") || StartsWith(rel, "spatial/")) view[rel] = bytes;
@@ -682,12 +684,19 @@ OWPacked PackWorld(const OWFileMap& files_in, const std::string& top, bool keep_
             }
         }
     }
-    // A path that is none (../x) refuses a share too, before the share drops what no world file carries.
+    // A path that is none (../x) refuses the pack, before what no world file carries is dropped.
     for (const auto& kv : files) {
         if (std::string fault = PathFault(kv.first); !fault.empty()) {
             out.message = "the world's files are refused, unsafe_path: entry " + Show(kv.first) + " " + fault + "; nothing was written";
             return out;
         }
+    }
+    // Only the world's own files go in, as the TypeScript SDK's writeWorldFile takes them: never an .env beside them. A
+    // tool's dot-folder goes along in a copy, where the caller handed it over; it can hold whole copies of hidden elements,
+    // so a share never has one.
+    for (auto it = files.begin(); it != files.end();) {
+        const bool goes = InAWorldFile(it->first) || (include_hidden && InADotFolder(it->first));
+        it = goes ? std::next(it) : files.erase(it);
     }
     std::vector<std::string> hidden, unread, media;
     if (!include_hidden) LeaveOutForShare(files, info.value, hidden, unread, media);

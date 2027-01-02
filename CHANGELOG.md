@@ -37,7 +37,15 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 These are the standard's rules for a file made for somebody else
 ([Handing a world on](https://github.com/OnlyWorlds/schema-dist#handing-a-world-on)), and its 40 cases are run through each
-way to make one. A copy, a pack for yourself, is made as before, hidden elements and all of `media/` included.
+way to make one. A copy, a pack for yourself, still holds the hidden elements and all of `media/`.
+
+- **A copy made from memory no longer takes along files that are not the world's.** `PackToFile` on a world you opened from
+  an `.owworld` file, and in C++ `PackWorld` and `OWWorld::Pack` on files you handed over, packed every file they were given,
+  **an `.env` beside the world included**, from 0.1.0 to 0.35.0. A world opened from a folder never took one along, nor did
+  `PackWorldFolder`. Did you hand on a file made that way, with an `.env` among the files you packed or in the `.owworld` you
+  opened? Then whoever has the file has the `.env`: change the keys in it. Now a copy holds `world.json`, `elements/`,
+  `spatial/`, `media/` and `records/`, and a tool's dot-folder (`.atlas/`) when it is among the files. `PackFiles` still
+  writes what it is given.
 
 ### Added
 
