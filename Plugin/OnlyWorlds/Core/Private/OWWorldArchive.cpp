@@ -491,7 +491,7 @@ void CollectRecords(const std::string& folder, OWFileMap& into, std::vector<std:
     if (links) links->insert(links->end(), met.begin(), met.end());
 }
 
-const char* const AuthorFields[5] = {"created_by", "changed_by", "changed_via", "changed_client", "doors"};
+const char* const AuthorFields[6] = {"created_by", "changed_by", "changed_via", "changed_client", "doors", "came_in"};
 
 namespace {
 
@@ -631,7 +631,11 @@ OWPacked PackWorld(const OWFileMap& files_in, const std::string& top, bool keep_
     OWFileMap files = files_in;
     // OW-4: a path the operating system wrote is never the world's, so nothing below counts or writes it.
     for (auto it = files.begin(); it != files.end();) it = IsJunk(it->first) ? files.erase(it) : std::next(it);
-    if (!keep_api && info.value.Erase("api")) files[World] = OWJson::ToBytes(info.value);  // OW-10
+    bool rewritten = !keep_api && info.value.Erase("api");  // OW-10
+    // By which way a world's elements came in, which a server tells a visitor, says nothing of the copy.
+    if (!include_author_fields && info.value.Has("came_in") && AsTheNpmReaderReadsIt(info.value))
+        rewritten = info.value.Erase("came_in") || rewritten;
+    if (rewritten) files[World] = OWJson::ToBytes(info.value);
     std::vector<std::string> left_out;
     auto manifest = files.find("records/RECORDS.json");
     if (!include_private && manifest != files.end()) {

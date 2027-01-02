@@ -1,5 +1,6 @@
-// A pack leaves out the five author fields (created_by, changed_by, changed_via, changed_client, doors) of every file
-// under elements/ and spatial/ that is one JSON object, unless asked (OWWorldArchive::StripAuthorFields). Held to the
+// A pack leaves out the six author fields (created_by, changed_by, changed_via, changed_client, doors, came_in) of every
+// file under elements/ and spatial/ that is one JSON object, unless asked (OWWorldArchive::StripAuthorFields), and of
+// world.json its came_in alone. The six are the keys server_fields.json gives the kind author. Held to the
 // npm SDK's and the Python package's shared fixture (tests/data/author-fields.fixture.json, the same bytes, held by its
 // sha256): every case's entries byte for byte and its count, through every door (the file map, PackWorld, PackFolder
 // from disk, Pack, a world read and packed). Then the edges the fixture does not hold, each with the npm SDK 4.203.1's
@@ -23,9 +24,9 @@ using owtest::P;
 
 namespace {
 
-// The npm SDK's test/fixtures/author-fields.fixture.json at 4.203.2 (55aad63), case 8 an integer no double holds;
-// the Python package holds the same bytes.
-const char* const FixtureSha256 = "33835ede8b407868da8fef2857699c53e763879ad4bef7909376c75b31c48645";
+// The npm SDK's test/fixtures/author-fields.fixture.json at 4.301.0 (fedea74), case 8 an integer no double holds, the
+// last three came_in; the Python package holds the same bytes.
+const char* const FixtureSha256 = "9d038a6b46656c10514fc51f1aad0392af7f2f2115c97ac4e7c5b03f2508ac75";
 const char* const WorldJson = "{\n  \"id\": \"0192a000-aaaa-7bbb-8ccc-000000000001\",\n  \"name\": \"W\"\n}\n";
 const char* const Edge = "elements/object/edge.json";
 
@@ -95,7 +96,9 @@ void Case(owtest::T& t, const OWJsonValue& c, int n) {
 
     OWFileMap map = files;
     std::vector<std::string> left = OWWorldArchive::StripAuthorFields(map);
-    Same(t, map, want, "StripAuthorFields");
+    OWFileMap elements_alone = want;  // world.json is PackWorld's to change
+    if (files.count("world.json")) elements_alone["world.json"] = files["world.json"];
+    Same(t, map, elements_alone, "StripAuthorFields");
     t.Eq(left.size(), stripped, "the files that lost a field, counted");
     t.Ok(std::is_sorted(left.begin(), left.end()), "the paths in order");
 
@@ -216,9 +219,17 @@ OW_TEST(author_fields_the_fixture_is_the_shared_file) {
     std::vector<std::string> names;
     for (const OWJsonValue& f : fields.Items()) names.push_back(f.Text());
     std::vector<std::string> core(std::begin(OWWorldArchive::AuthorFields), std::end(OWWorldArchive::AuthorFields));
-    t.Eq(Join(names), Join({"created_by", "changed_by", "changed_via", "changed_client", "doors"}), "the five, in order");
-    t.Eq(Join(core), Join(names), "the core's five");
-    t.Eq(Get(*Doc(), "cases").Size(), size_t(8), "8 cases");
+    t.Eq(Join(names), Join({"created_by", "changed_by", "changed_via", "changed_client", "doors", "came_in"}), "the six, in order");
+    t.Eq(Join(core), Join(names), "the core's six");
+    // The standard's own list, so the next author field it gains is red here.
+    OWBytes raw;
+    OWFiles::Read(P().root + "/codegen/schema-dist/server_fields.json", raw);
+    const OWJsonParseResult dist = OWJson::Parse(raw);
+    std::vector<std::string> authors;
+    for (const OWJsonValue& f : Get(dist.value, "server_fields").Items())
+        if (Get(f, "kind").IsString() && Get(f, "kind").Text() == "author") authors.push_back(Get(f, "name").Text());
+    t.Eq(Join(core), Join(authors), "the keys server_fields.json gives the kind author");
+    t.Eq(Get(*Doc(), "cases").Size(), size_t(11), "11 cases");
 }
 
 OW_CASES(author_fields_cases) {

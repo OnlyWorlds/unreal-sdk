@@ -144,7 +144,7 @@ public:
 	static FOWArchiveVerdict CheckWorldFile(const FString& Path);
 
 	/** Pack a world folder as a portable .owworld file (its api block stripped, private records left out, and who wrote
-	 * each element left out: the five author fields, unless bIncludeAuthorFields, for a copy of your own folder). A copy
+	 * each element left out: the six author fields, unless bIncludeAuthorFields, for a copy of your own folder). A copy
 	 * by default, every element file whole; bAsShare packs a file to hand to someone else (folder spec 4.8): elements
 	 * marked hidden, and every file the reader could not read as one element, are left out. A folder with a link inside
 	 * it (a symbolic link, a Windows junction) where a file or folder would be packed is refused, nothing written, and

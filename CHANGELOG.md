@@ -29,6 +29,10 @@ the detail a maintainer needs; the history before this file is in the git log.
   that lists a world's own fields no longer shows it. `OWFields::ServerFields` lists it.
 - **The Open with menu offers Subs on a world**, where it offered it on a Character alone (the OnlyWorlds tools list at
   `635fa00`). Draw and Bring your world joined the list; neither opens a world by a link yet, so no menu shows them.
+- **A world file leaves out `came_in` with the other author fields** (`OWWorldArchive`'s packs, `PackWorldFolder` and
+  `PackToFile`): by which way an element came in speaks of the world you read and not of the copy you hand on. `world.json`
+  loses its own `came_in`, two numbers, and keeps every other key. Only a file made from a visitor's read has any.
+  `include_author_fields` carries them as before. `OWWorldArchive::AuthorFields` holds six names where it held five.
 - `OWClient::PatchWorld` leaves a World's `came_in` out of what it sends, as it does `counts`: two numbers the server tells
   a visitor of some open worlds (`OWClient::WorldReadOnlyFields`).
 

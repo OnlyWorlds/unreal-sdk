@@ -1,10 +1,10 @@
 {
  "what": "The world file writers' author fields: writeWorldFile (npm SDK) and world_file_bytes (Python package) on the same folders. Every expected file is written by hand. The same bytes in both packages; each test holds this file's sha256.",
- "keys": "fields are the five a world file leaves out by default of every file under elements/ or the legacy spatial/ that holds one JSON object, read as an element or not. Each case's files is a folder, path to text (UTF-8); every file in it travels. default is the archive's entries with the default, path to text; with includeAuthorFields (include_author_fields) true the entries are files, each byte for byte. stripped counts the files that lost a field.",
- "fields": ["created_by", "changed_by", "changed_via", "changed_client", "doors"],
+ "keys": "fields are the six a world file leaves out by default of every file under elements/ or the legacy spatial/ that holds one JSON object, read as an element or not: the keys the standard's server_fields.json gives the kind author. Of world.json it leaves out came_in alone. Each case's files is a folder, path to text (UTF-8); every file in it travels. default is the archive's entries with the default, path to text; with includeAuthorFields (include_author_fields) true the entries are files, each byte for byte. stripped counts the files under elements/ or spatial/ that lost a field.",
+ "fields": ["created_by", "changed_by", "changed_via", "changed_client", "doors", "came_in"],
  "cases": [
   {
-   "name": "all five left out, created_at and updated_at kept, the other keys in their order",
+   "name": "the five a member is served left out, created_at and updated_at kept, the other keys in their order",
    "files": {
     "world.json": "{\n  \"id\": \"0192a000-aaaa-7bbb-8ccc-000000000001\",\n  \"name\": \"W\"\n}\n",
     "elements/character/ada--c1.json": "{\n  \"id\": \"c1\",\n  \"name\": \"Ada\",\n  \"created_at\": \"2026-10-01T09:00:00Z\",\n  \"created_by\": \"u-owner\",\n  \"updated_at\": \"2026-10-29T10:00:00.123456+00:00\",\n  \"changed_by\": \"u-friend\",\n  \"changed_via\": \"api\",\n  \"changed_client\": \"atlas\",\n  \"doors\": {\n    \"atlas\": \"2026-10-29T10:00:00.123456+00:00\",\n    \"site\": \"2026-10-02T08:00:00Z\"\n  },\n  \"x_note\": \"kept\",\n  \"friends\": [\n    \"c2\"\n  ]\n}\n"
@@ -16,7 +16,7 @@
    "stripped": 1
   },
   {
-   "name": "an element file with none of the five keeps its bytes, whatever its form",
+   "name": "an element file with none of them keeps its bytes, whatever its form",
    "files": {
     "world.json": "{\n  \"id\": \"0192a000-aaaa-7bbb-8ccc-000000000001\",\n  \"name\": \"W\"\n}\n",
     "elements/character/bo--c2.json": "{\"id\":\"c2\",\"name\":\"Bo\",\"created_at\":\"2026-10-01T09:00:00Z\"}",
@@ -102,7 +102,7 @@
    "stripped": 2
   },
   {
-   "name": "a file the reader passed over that holds none of the five at its top level is not rewritten: its spacing and its bytes travel as written, a name inside an extension's value included",
+   "name": "a file the reader passed over that holds none of them at its top level is not rewritten: its spacing and its bytes travel as written, a name inside an extension's value included",
    "files": {
     "world.json": "{\n  \"id\": \"0192a000-aaaa-7bbb-8ccc-000000000001\",\n  \"name\": \"W\"\n}\n",
     "elements/character/old/odd.json": "{ \"id\" :  \"o\",\n\t\"name\":\"Odd\",   \"created_at\" : \"2026-10-01T09:00:00Z\" }\n\n",
@@ -116,7 +116,7 @@
    "stripped": 0
   },
   {
-   "name": "an integer no double holds (9007199254740993, which a double reads as ...992) keeps the file's bytes, the five with them, in an element read as an element too; one past 2^53 that a double holds exactly (9007199254740994) is rewritten",
+   "name": "an integer no double holds (9007199254740993, which a double reads as ...992) keeps the file's bytes, its author fields with them, in an element read as an element too; one past 2^53 that a double holds exactly (9007199254740994) is rewritten",
    "files": {
     "world.json": "{\n  \"id\": \"0192a000-aaaa-7bbb-8ccc-000000000001\",\n  \"name\": \"W\"\n}\n",
     "elements/object/held--o2.json": "{\"id\":\"o2\",\"name\":\"Held\",\"x_ref\":9007199254740994,\"created_by\":\"u\"}",
@@ -128,6 +128,40 @@
     "elements/object/unheld--o3.json": "{\"id\":\"o3\",\"name\":\"Unheld\",\"x_ref\":9007199254740993,\"created_by\":\"u\"}"
    },
    "stripped": 1
+  },
+  {
+   "name": "came_in, which only a visitor is served, left out of an element and of world.json, where it is two numbers; a name inside an extension's value stays",
+   "files": {
+    "world.json": "{\n  \"id\": \"0192a000-aaaa-7bbb-8ccc-000000000001\",\n  \"name\": \"W\",\n  \"came_in\": {\n    \"seat\": 2,\n    \"before\": 1\n  },\n  \"x_note\": {\n    \"came_in\": \"kept\"\n  }\n}\n",
+    "elements/character/ada--c1.json": "{\n  \"id\": \"c1\",\n  \"name\": \"Ada\",\n  \"came_in\": \"seat\",\n  \"x_note\": {\n    \"came_in\": \"by the east gate\"\n  }\n}\n",
+    "elements/character/bo--c2.json": "{\"id\":\"c2\",\"name\":\"Bo\",\"came_in\":null}"
+   },
+   "default": {
+    "world.json": "{\n  \"id\": \"0192a000-aaaa-7bbb-8ccc-000000000001\",\n  \"name\": \"W\",\n  \"x_note\": {\n    \"came_in\": \"kept\"\n  }\n}\n",
+    "elements/character/ada--c1.json": "{\n  \"id\": \"c1\",\n  \"name\": \"Ada\",\n  \"x_note\": {\n    \"came_in\": \"by the east gate\"\n  }\n}\n",
+    "elements/character/bo--c2.json": "{\n  \"id\": \"c2\",\n  \"name\": \"Bo\"\n}\n"
+   },
+   "stripped": 2
+  },
+  {
+   "name": "a world.json without came_in keeps its bytes, whatever other author's name is in it",
+   "files": {
+    "world.json": "{\"id\":\"0192a000-aaaa-7bbb-8ccc-000000000001\", \"name\":\"W\", \"created_by\":\"kept: no field of a World\"}"
+   },
+   "default": {
+    "world.json": "{\"id\":\"0192a000-aaaa-7bbb-8ccc-000000000001\", \"name\":\"W\", \"created_by\":\"kept: no field of a World\"}"
+   },
+   "stripped": 0
+  },
+  {
+   "name": "a world.json that holds an integer no double holds keeps its bytes, came_in with them",
+   "files": {
+    "world.json": "{\"id\":\"0192a000-aaaa-7bbb-8ccc-000000000001\",\"name\":\"W\",\"came_in\":{\"seat\":2,\"before\":1},\"x_ref\":9007199254740993}"
+   },
+   "default": {
+    "world.json": "{\"id\":\"0192a000-aaaa-7bbb-8ccc-000000000001\",\"name\":\"W\",\"came_in\":{\"seat\":2,\"before\":1},\"x_ref\":9007199254740993}"
+   },
+   "stripped": 0
   }
  ]
 }

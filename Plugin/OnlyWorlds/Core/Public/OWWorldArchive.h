@@ -123,12 +123,13 @@ OW_API void CollectRecords(const std::string& folder, OWFileMap& into, std::vect
 // IsJunk answers (OW-4), which a writer never emits.
 OW_API OWPacked PackFiles(const OWFileMap& files, const std::string& top);
 
-// Which member and which tool wrote an element (a membership id, a door): nothing to someone the world is handed to,
-// so a pack leaves them out unless asked. The TypeScript SDK's AUTHOR_FIELDS, in its order.
-extern OW_API const char* const AuthorFields[5];
+// Which member and which tool wrote an element (a membership id, a door), and by which way it came into the world it was
+// read from: nothing to someone the world is handed to, so a pack leaves them out unless asked. The keys the standard's
+// server_fields.json gives the kind author, in its order (the TypeScript SDK's AUTHOR_FIELDS), held to it by a test.
+extern OW_API const char* const AuthorFields[6];
 
 // A file without its author fields, in section 5's form (OWJson::ToBytes), into `out`; false, `out` untouched, when its
-// bytes travel as they are: it holds none of the five at its top level, or it is not one JSON object as the TypeScript
+// bytes travel as they are: it holds none of the six at its top level, or it is not one JSON object as the TypeScript
 // SDK reads a file it did not write (strict UTF-8, a byte order mark read past, one value and only white space after
 // it, at most 200 deep, every number one a double holds), or a number in it would be written back other than as
 // JSON.stringify writes it (an integer past 2^53 that JavaScript reads rounded, which this core keeps as written).
@@ -136,14 +137,16 @@ extern OW_API const char* const AuthorFields[5];
 OW_API bool WithoutAuthorFields(const OWBytes& bytes, OWBytes& out);
 
 // Leave the author fields out of every file under elements/ or spatial/ in `files` that WithoutAuthorFields rewrites,
-// in place. Returns their paths, in UTF-8 byte order. What PackWorld does unless asked; PackFiles never does.
+// in place. Returns their paths, in UTF-8 byte order. What PackWorld does unless asked; PackFiles never does. A World's
+// own came_in, in world.json, is PackWorld's to leave out, not this call's.
 OW_API std::vector<std::string> StripAuthorFields(OWFileMap& files);
 
 // Pack a world's files as a portable .owworld under `top`: world.json's api block stripped unless keep_api (then the
 // file is a private copy, OW-10); unless include_private, every producer directory records/RECORDS.json marks
 // private left out whole (section 4.5 rule 11; named in left_out); and unless include_author_fields, the author
 // fields left out of every element-folder file (StripAuthorFields; named in author_fields_left_out): a .owworld is a
-// file handed on (folder spec 4.2). Refused, nothing written, when the files hold world.json, elements/ or spatial/
+// file handed on (folder spec 4.2). world.json loses its came_in with them, two numbers a server tells a visitor of the
+// world that was read, and keeps every other key; one WithoutAuthorFields would not rewrite keeps it. Refused, nothing written, when the files hold world.json, elements/ or spatial/
 // only in another case (by OW-18's fold, so a long s too: the message begins with the cause, name_case, as the readers
 // refuse such a world, as the TypeScript SDK's writeWorldFile does since 4.212.3), when world.json is nested
 // past 200 ("world.json is nested more than 200 deep") or is not an object with an id, or when the manifest cannot

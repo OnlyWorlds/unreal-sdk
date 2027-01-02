@@ -208,8 +208,9 @@ rules, with the file's own provenance (a group of a type this version does not k
 ones included, as you would back up or move your own world. With `bAsShare` (in C++, `include_hidden` false) it is a
 share, a file to hand to someone else: an element marked `hidden` is left out, and so is every file under `elements/`
 that the reader could not read as one element; the result names each, hidden apart from unread (`hidden_left_out`,
-`unread_left_out`). Either way, who wrote each element does not travel: the five author fields (`created_by`,
-`changed_by`, `changed_via`, `changed_client`, `doors`) are left out of every element file that is one JSON object,
+`unread_left_out`). Either way, who wrote each element does not travel: the six author fields (`created_by`,
+`changed_by`, `changed_via`, `changed_client`, `doors`, `came_in`) are left out of every element file that is one JSON object,
+and a World's own `came_in` out of `world.json`,
 since a `.owworld` is a file handed on (in C++, `include_author_fields` keeps them). A game that keeps its world in a
 folder takes an element out with `UOWWorld::RemoveElement` (the world in memory; in C++, `world->Remove(id)`) and
 `UOWLibrary::DeleteElementFromFolder` (its file, in whichever type folder holds it; in C++,
