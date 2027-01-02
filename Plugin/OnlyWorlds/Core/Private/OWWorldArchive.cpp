@@ -1,5 +1,6 @@
 #include "OWWorldArchive.h"
 #include "OWLinksIn.h"
+#include "OWShareMedia.h"
 #include "OWUnicode.h"
 #include "OWWorld.h"
 
@@ -566,33 +567,56 @@ bool IsHiddenMark(const OWJsonValue* mark) {
     return mark && !mark->IsNull() && !(mark->IsBool() && !mark->AsBool());
 }
 
-// A share's read (section 4.8, ruled 2026-11-23): every file under elements/ and spatial/ that the folder reader would
-// not serve as one element with no mark is erased from `files`, named in `hidden` (served, with the mark) or `unread`
-// (everything else there, both files of an id two files hold among them), each in UTF-8 byte order.
-void LeaveOutForShare(OWFileMap& files, std::vector<std::string>& hidden, std::vector<std::string>& unread) {
+// Whether a world file carries the path at all: world.json, records/ whole, and under elements/, spatial/ and media/ what
+// has no dot-name on its way and does not end in .meta, as CollectContent takes them from a folder.
+bool InAWorldFile(const std::string& rel) {
+    if (rel == World || StartsWith(rel, "records/")) return true;
+    if (!StartsWith(rel, "elements/") && !StartsWith(rel, "spatial/") && !StartsWith(rel, "media/")) return false;
+    for (const std::string& seg : Split(rel))
+        if (!seg.empty() && seg[0] == '.') return false;
+    return !EndsWithMeta(rel);
+}
+
+// What a share leaves out of `files` (schema-dist's README, "Handing a world on"). First what no world file carries, unnamed:
+// a caller's own files, a tool's dot-folder with its copies of hidden elements. Then by the four rules, each named, in
+// UTF-8 byte order: in `hidden` a hidden element's file; in `unread` a file under elements/ or spatial/ the folder reader
+// does not serve as an element, or whose id another file holds too (the one the reader serves travels when none of them
+// is hidden, else none does); in `media` a file under media/ that nothing which travels names. `info` is world.json as it
+// travels.
+void LeaveOutForShare(OWFileMap& files, const OWJsonValue& info, std::vector<std::string>& hidden,
+                      std::vector<std::string>& unread, std::vector<std::string>& media) {
+    for (auto it = files.begin(); it != files.end();) it = InAWorldFile(it->first) ? std::next(it) : files.erase(it);
     OWFileMap view;  // what the folder reader reads, and nothing it does not
     for (const auto& [rel, bytes] : files)
         if (rel == World || StartsWith(rel, "elements/") || StartsWith(rel, "spatial/")) view[rel] = bytes;
-    std::unique_ptr<OWWorld> world = OWWorld::FromFiles(view);
-    std::map<std::string, bool> served;  // path -> carries the mark
+    const std::unique_ptr<OWWorld> world = OWWorld::FromFiles(view);
+    std::vector<const OWElement*> stay;
+    std::set<std::string> kept, marked;  // the files of elements that travel, and of the hidden ones
     if (world) {
         std::map<std::string, int> files_of;
-        for (const OWElement& e : world->elements) ++files_of[e.Id()];
-        for (const OWElement& e : world->elements)
-            if (files_of[e.Id()] == 1) served[e.source_path] = IsHiddenMark(e.body.Find("hidden"));
+        std::set<std::string> hidden_ids;
+        for (const OWElement& e : world->elements) {
+            ++files_of[e.Id()];
+            if (IsHiddenMark(e.body.Find("hidden"))) hidden_ids.insert(e.Id());
+        }
+        for (const OWElement& e : world->elements) {
+            const std::string id = e.Id();
+            if (hidden_ids.count(id)) {
+                if (files_of[id] == 1) marked.insert(e.source_path);
+            } else if (world->Get(id) == &e) {  // of several with one id, the one the reader serves
+                stay.push_back(&e);
+                kept.insert(e.source_path);
+            }
+        }
     }
+    kept.merge(MediaNamed(files, info, stay));
     for (auto it = files.begin(); it != files.end();) {
         const std::string& rel = it->first;
-        if (!StartsWith(rel, "elements/") && !StartsWith(rel, "spatial/")) {
+        if (rel == World || StartsWith(rel, "records/") || kept.count(rel)) {
             ++it;
             continue;
         }
-        auto s = served.find(rel);
-        if (s != served.end() && !s->second) {
-            ++it;
-            continue;
-        }
-        (s == served.end() ? unread : hidden).push_back(rel);
+        (StartsWith(rel, "media/") ? media : marked.count(rel) ? hidden : unread).push_back(rel);
         it = files.erase(it);
     }
 }
@@ -658,8 +682,15 @@ OWPacked PackWorld(const OWFileMap& files_in, const std::string& top, bool keep_
             }
         }
     }
-    std::vector<std::string> hidden, unread;
-    if (!include_hidden) LeaveOutForShare(files, hidden, unread);
+    // A path that is none (../x) refuses a share too, before the share drops what no world file carries.
+    for (const auto& kv : files) {
+        if (std::string fault = PathFault(kv.first); !fault.empty()) {
+            out.message = "the world's files are refused, unsafe_path: entry " + Show(kv.first) + " " + fault + "; nothing was written";
+            return out;
+        }
+    }
+    std::vector<std::string> hidden, unread, media;
+    if (!include_hidden) LeaveOutForShare(files, info.value, hidden, unread, media);
     std::vector<std::string> authored;
     if (!include_author_fields) authored = StripAuthorFields(files);
     // Section 4.7: a writer never emits a file its reader refuses for a name, so the top and the names about to be
@@ -685,6 +716,7 @@ OWPacked PackWorld(const OWFileMap& files_in, const std::string& top, bool keep_
     out.author_fields_left_out = authored;
     out.hidden_left_out = hidden;
     out.unread_left_out = unread;
+    out.media_left_out = media;
     return out;
 }
 

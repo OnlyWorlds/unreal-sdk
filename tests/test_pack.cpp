@@ -156,7 +156,8 @@ OW_TEST(pack_private_records_left_out_unless_asked) {
 }
 
 // The share (folder spec section 4.8, OW-23): the copy side's world packed again as a share gives the share side's files
-// and names what the side's left_out names, the hidden apart from the unread; packed as a copy, the copy side's.
+// and names what the side's left_out names, the hidden, the unread and the media each apart; packed as a copy, the copy
+// side's. What a share carries case by case: test_share_cases.cpp.
 OW_TEST(pack_share_leaves_hidden_and_unread_out) {
     OWJsonValue doc = VerdictsDoc();
     OWArchiveRead copy = OWWorldArchive::ReadFile(P().fixtures + "/pass-OW-23-copy-carries-unread.owworld");
@@ -184,9 +185,11 @@ OW_TEST(pack_share_leaves_hidden_and_unread_out) {
     t.Ok(OWWorldArchive::Read(as_share.bytes).files == share.files, "the share side's files, byte for byte");
     t.Eq(Join(as_share.hidden_left_out), Join(list("hidden")), "the hidden left out, by path");
     t.Eq(Join(as_share.unread_left_out), Join(list("unread")), "the unread left out, apart from the hidden");
+    t.Eq(Join(as_share.media_left_out), Join(list("media")), "the media nothing names, apart from both");
+    t.Ok(list("media").size() == 1, "and the set lists one");
     OWPacked as_copy = OWWorldArchive::PackFolder(root);
     t.Ok(OWWorldArchive::Read(as_copy.bytes).files == copy.files, "by default a copy: every file byte for byte");
-    t.Ok(as_copy.hidden_left_out.empty() && as_copy.unread_left_out.empty(), "and a copy names nothing left out");
+    t.Ok(as_copy.hidden_left_out.empty() && as_copy.unread_left_out.empty() && as_copy.media_left_out.empty(), "and a copy names nothing left out");
     std::vector<std::string> faults = WriterFaults(as_copy.bytes, *doc.Find("sources")->Find("hidden"));
     t.Ok(faults.empty(), "writer faults, copy: " + Join(faults));
     // The same from a world in memory, and Pack to disk.

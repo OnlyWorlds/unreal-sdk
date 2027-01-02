@@ -5,6 +5,7 @@
 #include "OWId.h"
 #include "OWMedia.h"
 #include "OWLog.h"
+#include "OWShareReportOf.h"
 #include "OWWorld.h"
 #include "OWWorldArchive.h"
 #include "OWWorldExport.h"
@@ -94,6 +95,16 @@ bool UOWLibrary::PackWorldFolder(const FString& Folder, const FString& ArchivePa
 	OnlyWorlds::OWPacked P = OnlyWorlds::OWWorldArchive::Pack(OWConvert::Path(Folder), OWConvert::Path(ArchivePath),
 		false, false, bIncludeAuthorFields, !bAsShare);
 	Error = P.ok ? FString() : Str(P.message);
+	if (P.ok && bAsShare) LogShare(P, ArchivePath);
+	return P.ok;
+}
+
+bool UOWLibrary::ShareWorldFolder(const FString& Folder, const FString& ArchivePath, FOWShareReport& Report, FString& Error)
+{
+	const OnlyWorlds::OWPacked P = OnlyWorlds::OWWorldArchive::Pack(OWConvert::Path(Folder), OWConvert::Path(ArchivePath),
+		false, false, false, false);
+	Error = P.ok ? FString() : Str(P.message);
+	Report = P.ok ? ShareReportOf(P) : FOWShareReport();
 	return P.ok;
 }
 

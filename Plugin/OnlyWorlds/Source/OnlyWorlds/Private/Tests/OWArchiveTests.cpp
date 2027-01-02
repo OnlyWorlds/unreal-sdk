@@ -265,6 +265,31 @@ bool FOWArchiveShareNodesTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Pack World Folder, a share"), PackFolder.ReturnBool());
 	const OnlyWorlds::OWArchiveRead FromFolder = Read(Dir / TEXT("folder-share.owworld"));
 	TestTrue(TEXT("the folder's share: the set's files, byte for byte"), FromFolder.ok && FromFolder.files == Cut.files);
+
+	// The two nodes that tell what stayed out: the set's own lists, one hidden, six unread, one of media.
+	const auto Told = [&](OWBlueprintTest::FCall& Call, const FString& Name)
+	{
+		const UScriptStruct* S = FOWShareReport::StaticStruct();
+		const void* Data = Call.OutStruct(TEXT("Report"), S);
+		if (!TestNotNull(Name + TEXT(": a report"), Data)) return;
+		const FOWShareReport& Report = *static_cast<const FOWShareReport*>(Data);
+		TestTrue(Name + TEXT(": the hidden element named"), Report.HiddenLeftOut == TArray<FString>{ OWConvert::Str(Veiled) });
+		TestEqual(Name + TEXT(": the six files read as no element"), Report.UnreadLeftOut.Num(), 6);
+		TestTrue(Name + TEXT(": the picture nothing names"), Report.MediaLeftOut == TArray<FString>{ TEXT("media/a.png") });
+	};
+	OWBlueprintTest::FCall ShareFolder(*this, UOWLibrary::StaticClass(), TEXT("ShareWorldFolder"), nullptr, false);
+	ShareFolder.SetString(TEXT("Folder"), Folder);
+	ShareFolder.SetString(TEXT("ArchivePath"), Dir / TEXT("told-folder.owworld"));
+	ShareFolder.Invoke();
+	TestTrue(TEXT("Share World Folder"), ShareFolder.ReturnBool());
+	Told(ShareFolder, TEXT("Share World Folder"));
+	TestTrue(TEXT("Share World Folder: the set's files"), Read(Dir / TEXT("told-folder.owworld")).files == Cut.files);
+	OWBlueprintTest::FCall ShareWorld(*this, UOWWorld::StaticClass(), TEXT("ShareToFile"), World, false);
+	ShareWorld.SetString(TEXT("ArchivePath"), Dir / TEXT("told-world.owworld"));
+	ShareWorld.Invoke();
+	TestTrue(TEXT("Share To File"), ShareWorld.ReturnBool());
+	Told(ShareWorld, TEXT("Share To File"));
+	TestTrue(TEXT("Share To File: the set's files"), Read(Dir / TEXT("told-world.owworld")).files == Cut.files);
 	IFileManager::Get().DeleteDirectory(*Dir, false, true);
 	return true;
 }

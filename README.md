@@ -206,9 +206,13 @@ rules, with the file's own provenance (a group of a type this version does not k
 `PackWorldFolder` and
 `UOWWorld::PackToFile` make an `.owworld` file. By default a pack is a copy: every element file travels whole, hidden
 ones included, as you would back up or move your own world. With `bAsShare` (in C++, `include_hidden` false) it is a
-share, a file to hand to someone else: an element marked `hidden` is left out, and so is every file under `elements/`
-that the reader could not read as one element; the result names each, hidden apart from unread (`hidden_left_out`,
-`unread_left_out`). Either way, who wrote each element does not travel: the six author fields (`created_by`,
+share, a file to hand to someone else, by the standard's rules
+([Handing a world on](https://github.com/OnlyWorlds/schema-dist#handing-a-world-on)): an element marked `hidden` is left out,
+and so is every file under `elements/` that the reader does not serve as one element, and every file under `media/` that
+nothing in the share names, so a picture only a hidden element shows stays home with it. An element names a picture by its
+path in a text (`media/gate.png`), a Map also by its `image_media_id`. **ShareWorldFolder** and `UOWWorld::ShareToFile` make
+the same file and tell you what stayed out of it; in C++ the result names each (`hidden_left_out`, `unread_left_out`,
+`media_left_out`). Either way, who wrote each element does not travel: the six author fields (`created_by`,
 `changed_by`, `changed_via`, `changed_client`, `doors`, `came_in`) are left out of every element file that is one JSON object,
 and a World's own `came_in` out of `world.json`,
 since a `.owworld` is a file handed on (in C++, `include_author_fields` keeps them). A game that keeps its world in a

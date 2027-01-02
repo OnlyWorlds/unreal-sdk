@@ -19,6 +19,32 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A share no longer carries what it should have left at home.** A share is a world file made for somebody else
+  (`bAsShare` on `PackWorldFolder` and `PackToFile`, `include_hidden` false in C++). **Have you handed on one made by any
+  version from 0.3.0 to 0.35.0?** Then look what is in it: an `.owworld` is a zip, and any zip tool lists its files.
+  - **Pictures**: every share carried all of `media/`, so also a picture that only a hidden element shows, or one a Map had
+    before its picture was replaced. Now a file of `media/` goes in only when something that travels names it: its path in
+    `world.json` or in an element (`media/gate.png`, percent-encoded or not), or a Map by its `image_media_id`.
+  - **Files that are no part of the world**: a share made from a world you opened from an `.owworld` file (`PackToFile`), or
+    in C++ from files you handed over (`PackWorld`, `OWWorld::FromFiles`), also carried any file beside the world's own and
+    any tool's folder whose name begins with a dot (`.atlas/`), when the source held them. Such a folder can keep whole copies
+    of hidden elements. A share made from a folder on disk never did. `world.json`'s `api` block and private records stayed
+    out of every share, as they should.
+- **Two files with one id, neither hidden**: a share left out both. Now the one the reader serves goes in and the other
+  stays out. When either is hidden, neither goes in, as before.
+
+These are the standard's rules for a file made for somebody else
+([Handing a world on](https://github.com/OnlyWorlds/schema-dist#handing-a-world-on)), and its 40 cases are run through each
+way to make one. A copy, a pack for yourself, is made as before, hidden elements and all of `media/` included.
+
+### Added
+
+- **`ShareWorldFolder` and `UOWWorld::ShareToFile`**: make a share and learn what stayed out of it. Their `FOWShareReport`
+  names the hidden elements' files, the files that were read as no element, and the media nothing in the share names. In C++
+  the last are `OWPacked::media_left_out`. `bAsShare` on the older nodes makes the same file and says it in the log.
+
 ### Changed
 
 - The schema pin is serial 183 (`v0.34.2-dist.183`). No type and no field moved; the words of some fields' hints did, and

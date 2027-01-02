@@ -5,6 +5,8 @@
 #include "CoreMinimal.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 
+#include "OWShareReport.h"
+
 #include "OWLibrary.generated.h"
 
 class UOWWorld;
@@ -146,12 +148,21 @@ public:
 	/** Pack a world folder as a portable .owworld file (its api block stripped, private records left out, and who wrote
 	 * each element left out: the six author fields, unless bIncludeAuthorFields, for a copy of your own folder). A copy
 	 * by default, every element file whole; bAsShare packs a file to hand to someone else (folder spec 4.8): elements
-	 * marked hidden, and every file the reader could not read as one element, are left out. A folder with a link inside
+	 * marked hidden, every file the reader could not read as one element, and every file under media/ that nothing in the
+	 * share names, are left out (Share World Folder tells which; here
+	 * the log does). A folder with a link inside
 	 * it (a symbolic link, a Windows junction) where a file or folder would be packed is refused, nothing written, and
 	 * Error names the cause, link, and its path. */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
 	static bool PackWorldFolder(const FString& Folder, const FString& ArchivePath, FString& Error,
 		bool bIncludeAuthorFields = false, bool bAsShare = false);
+
+	/**
+	 * Pack a world folder as an .owworld file made for somebody else: PackWorldFolder with bAsShare, and Report tells what
+	 * stayed out of it. False when refused, nothing written: Error says why, and Report is empty.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
+	static bool ShareWorldFolder(const FString& Folder, const FString& ArchivePath, FOWShareReport& Report, FString& Error);
 
 	/**
 	 * Remove the element with this id from the world folder on disk (the folder holding world.json; a relative path is

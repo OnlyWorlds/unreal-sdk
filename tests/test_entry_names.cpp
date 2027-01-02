@@ -66,9 +66,12 @@ OW_TEST(entry_names_fault_refuses_what_the_reader_refuses_by_the_writers_cause) 
 }
 
 OW_TEST(entry_names_pack_world_refuses_writeworldfiles_vectors_as_a_copy_and_a_share) {
-    // writeWorldFile's own vectors, each one PackWorld wrote before into a file its reader refused. A top of a/b is
+    // writeWorldFile's own vectors, each one PackWorld wrote before into a file its reader refused. World.json names the
+    // media, so a share carries them too; one that nothing names stays out of a share, and its name refuses nothing. A top of a/b is
     // unsafe_path, writeWorldFile's cause, where the reader answers that file not_a_world.
-    const OWBytes world = Bytes(WorldJson), png = Bytes("PNGBYTES");
+    OWJsonValue shown = OWJson::Parse(Bytes(WorldJson)).value;
+    shown.Set("x_shown", OWJsonValue::String("media/aux.png media/A.png media/a.png media/a media/a/b.png"));
+    const OWBytes world = OWJson::ToBytes(shown), png = Bytes("PNGBYTES");
     const std::vector<PackCase> cases = {
         {"../x", "unsafe_path", {{"world.json", world}, {"../x", png}}, "w"},
         {"top ../w", "unsafe_path", {{"world.json", world}}, "../w"},
@@ -94,6 +97,9 @@ OW_TEST(entry_names_pack_world_refuses_writeworldfiles_vectors_as_a_copy_and_a_s
     OWPacked control = OWWorldArchive::PackWorld({{"world.json", world}, {"media/a.png", png}}, "w");
     t.Ok(control.ok && control.names == std::vector<std::string>({"mimetype", "w/media/a.png", "w/world.json"}),
          "the control is written (" + control.message + ")");
+    OWPacked unnamed = OWWorldArchive::PackWorld({{"world.json", Bytes(WorldJson)}, {"media/aux.png", png}}, "w", false, false, false, false);
+    t.Ok(unnamed.ok && unnamed.media_left_out == std::vector<std::string>{"media/aux.png"},
+         "a name no disk holds, on a file the share leaves out: written without it (" + unnamed.message + ")");
 }
 
 OW_TEST(entry_names_pack_folder_of_a_folder_named_mimetype_or_MimeType_is_refused) {

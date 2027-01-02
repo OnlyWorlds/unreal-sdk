@@ -3,6 +3,7 @@
 #include "OWConvert.h"
 #include "OWFiles.h"
 #include "OWJson.h"
+#include "OWShareReportOf.h"
 
 using OWConvert::Str;
 using OWConvert::Utf8;
@@ -180,25 +181,39 @@ bool UOWWorld::WriteFolder(const FString& Path, bool bOnlyEdited, FString& Error
 	return bOk;
 }
 
+namespace
+{
+	// The world packed and written to ArchivePath; not ok, its message why, when either fails.
+	OnlyWorlds::OWPacked PackAndWrite(OnlyWorlds::OWWorld* World, const FString& ArchivePath, bool bIncludeAuthorFields, bool bAsShare)
+	{
+		OnlyWorlds::OWPacked Packed;
+		if (!World)
+		{
+			Packed.message = "no world";
+			return Packed;
+		}
+		Packed = World->Pack(Utf8(FPaths::GetBaseFilename(ArchivePath)), false, false, bIncludeAuthorFields, !bAsShare);
+		if (Packed.ok && !OnlyWorlds::OWFiles::Write(OWConvert::Path(ArchivePath), Packed.bytes))
+		{
+			Packed.ok = false;
+			Packed.message = "could not write " + Utf8(ArchivePath);
+		}
+		return Packed;
+	}
+}
+
 bool UOWWorld::PackToFile(const FString& ArchivePath, FString& Error, bool bIncludeAuthorFields, bool bAsShare)
 {
-	if (!World)
-	{
-		Error = TEXT("no world");
-		return false;
-	}
-	OnlyWorlds::OWPacked Packed = World->Pack(Utf8(FPaths::GetBaseFilename(ArchivePath)), false, false, bIncludeAuthorFields,
-		!bAsShare);
-	if (!Packed.ok)
-	{
-		Error = Str(Packed.message);
-		return false;
-	}
-	if (!OnlyWorlds::OWFiles::Write(OWConvert::Path(ArchivePath), Packed.bytes))
-	{
-		Error = TEXT("could not write ") + ArchivePath;
-		return false;
-	}
-	Error.Reset();
-	return true;
+	const OnlyWorlds::OWPacked Packed = PackAndWrite(World.get(), ArchivePath, bIncludeAuthorFields, bAsShare);
+	Error = Packed.ok ? FString() : Str(Packed.message);
+	if (Packed.ok && bAsShare) LogShare(Packed, ArchivePath);
+	return Packed.ok;
+}
+
+bool UOWWorld::ShareToFile(const FString& ArchivePath, FOWShareReport& Report, FString& Error)
+{
+	const OnlyWorlds::OWPacked Packed = PackAndWrite(World.get(), ArchivePath, false, true);
+	Error = Packed.ok ? FString() : Str(Packed.message);
+	Report = Packed.ok ? ShareReportOf(Packed) : FOWShareReport();
+	return Packed.ok;
 }

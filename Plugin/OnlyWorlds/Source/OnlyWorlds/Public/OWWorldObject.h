@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
 
+#include "OWShareReport.h"
 #include "OWWorld.h"
 
 #include <memory>
@@ -107,9 +108,18 @@ public:
 	/** Pack the world as a portable .owworld file (its api block stripped, private records left out, and who wrote
 	 * each element left out: the six author fields, unless bIncludeAuthorFields, for a copy of your own folder). A copy
 	 * by default, every element file whole; bAsShare packs a file to hand to someone else (folder spec 4.8): elements
-	 * marked hidden, and every file the reader could not read as one element, are left out. */
+	 * marked hidden, every file the reader could not read as one element, and every file under media/ that nothing in the
+	 * share names, are left out (Share To File tells which; here the log
+	 * does). */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
 	bool PackToFile(const FString& ArchivePath, FString& Error, bool bIncludeAuthorFields = false, bool bAsShare = false);
+
+	/**
+	 * Pack the world as an .owworld file made for somebody else: PackToFile with bAsShare, and Report tells what stayed out
+	 * of it. False when refused, nothing written: Error says why, and Report is empty.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
+	bool ShareToFile(const FString& ArchivePath, FOWShareReport& Report, FString& Error);
 
 private:
 	std::unique_ptr<OnlyWorlds::OWWorld> World;

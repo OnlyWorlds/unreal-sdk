@@ -60,11 +60,13 @@ struct OWPacked {
     // The files written without their author fields (OWWorldArchive::StripAuthorFields), by path inside the world, in
     // UTF-8 byte order; empty when they were asked to travel, and for PackFiles.
     std::vector<std::string> author_fields_left_out;
-    // On a share (include_hidden false, section 4.8), by path inside the world in UTF-8 byte order: the element files
-    // left out for their mark, and apart from them every other file under elements/ and spatial/ left out because the
-    // folder reader would not serve it as one element. Both empty on a copy, the default.
+    // On a share (include_hidden false, section 4.8), by path inside the world in UTF-8 byte order, for whoever makes it
+    // and never written into it: the element files left out for their mark; apart from them every other file under
+    // elements/ and spatial/ left out, since the folder reader does not serve it as an element, or another file holds its
+    // id; and the files under media/ that nothing which travels names. All empty on a copy, the default.
     std::vector<std::string> hidden_left_out;
     std::vector<std::string> unread_left_out;
+    std::vector<std::string> media_left_out;
 };
 
 namespace OWWorldArchive {
@@ -154,14 +156,21 @@ OW_API std::vector<std::string> StripAuthorFields(OWFileMap& files);
 //
 // include_hidden true (the default) packs a copy: every file under elements/ and spatial/ travels byte for byte, as
 // the server's own download keeps an owner's hidden elements, and a file is also how a person moves or backs up their own
-// world. False packs a share, a file made to hand to someone else (folder spec section 4.8, ruled 2026-11-23): under
-// those two folders nothing travels but a file the folder reader (OWWorld::FromFiles) serves as one element with no
-// `hidden` mark (a mark is any value but absent, null and false). A served element with the mark is left out whole and
-// named in hidden_left_out. Every other file there is left out whole and named apart, in unread_left_out: one that is
-// not UTF-8, not JSON, not an object or has no id; one no reader serves (a notes.txt, a file in a deeper folder, a
-// folder that is no type, a name spelled .JSON); and both files of an id two files hold, since the share cannot say
-// which file's mark is the element's. Nothing else is rewritten for a share: a visible element's link to a hidden one
-// keeps its id.
+// world. False packs a share, a file made to hand to someone else (folder spec section 4.8; the rules are schema-dist's
+// README, "Handing a world on", its cases fixtures/folder-writer/share-carries.cases.json):
+//   1. A hidden element stays out, whole, named in hidden_left_out. Hidden is any `hidden` but absent, null and false.
+//   2. Under elements/ and spatial/ nothing else travels but what the folder reader (OWWorld::FromFiles) serves as an
+//      element. Every other file there is named in unread_left_out: one that is not UTF-8, not JSON, not an object or
+//      has no id; one no reader serves (a notes.txt, a file in a deeper folder, a folder that is no type, a name spelled
+//      .JSON).
+//   3. Of several files with one id, the one the reader serves travels and the others are named in unread_left_out; when
+//      any of them is hidden none travels, and all are named there.
+//   4. A file under media/ travels when world.json or an element that travels names it: by its path in a string value
+//      (percent-encoded or not), or as the picture of a Map, by image_media_id and the note beside the picture. Every
+//      other is named in media_left_out. What a file under records/ names is not looked for.
+// A share also carries nothing but the world's parts, whatever `files` holds: no tool's dot-folder (.atlas/), which can
+// keep whole copies of hidden elements, and no file beside them. Nothing is rewritten for a share: a visible element's
+// link to a hidden one keeps its id, and a text that names it keeps the name.
 OW_API OWPacked PackWorld(const OWFileMap& files, const std::string& top, bool keep_api = false, bool include_private = false,
                           bool include_author_fields = false, bool include_hidden = true);
 
