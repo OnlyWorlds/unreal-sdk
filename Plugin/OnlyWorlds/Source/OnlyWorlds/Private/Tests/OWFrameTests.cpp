@@ -271,6 +271,7 @@ bool FOWFrameMapImageTest::RunTest(const FString& Parameters)
 		{ TEXT("no id: the first .png, as before"), "null", "a-old.png", 4, true },
 		{ TEXT("an id no note has: the first .png"), "\"gone\"", "a-old.png", 4, true },
 		{ TEXT("one the engine cannot decode: the first .png"), "\"broken\"", "a-old.png", 4, true },
+		{ TEXT("one the engine cannot decode, a .png of it beside it"), "\"webp\"", "kept.png", 6, true },
 		{ TEXT("the picture the Map holds, alone"), "\"new\"", "new.png", 8, false },
 	};
 	for (const FCase& Case : Cases)
@@ -283,6 +284,9 @@ bool FOWFrameMapImageTest::RunTest(const FString& Parameters)
 		Files[Folder + "new.meta.json"] = Bytes("{\"id\": \"new\", \"filename\": \"new.png\"}");
 		Files[Folder + "broken.webp"] = Bytes("no picture");
 		Files[Folder + "broken.meta.json"] = Bytes("{\"id\": \"broken\", \"filename\": \"broken.webp\"}");
+		Files[Folder + "kept.webp"] = Bytes("no picture");
+		Files[Folder + "kept.png"] = Png(6);
+		Files[Folder + "webp.meta.json"] = Bytes("{\"id\": \"webp\", \"filename\": \"kept.webp\"}");
 		UOWWorld* World = NewObject<UOWWorld>(GetTransientPackage());
 		World->SetNative(OnlyWorlds::OWWorld::FromFiles(Files));
 		FString File;

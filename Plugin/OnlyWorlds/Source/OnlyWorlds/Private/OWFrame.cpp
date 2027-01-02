@@ -76,17 +76,23 @@ UTexture2D* OWFrame::MapImage(const UOWWorld* World, const FString& MapId, FStri
 	{
 		return FImageUtils::ImportBufferAsTexture2D(TArrayView64<const uint8>(Bytes.data(), static_cast<int64>(Bytes.size())));
 	};
-	// The picture the Map holds by its id, by the share's own rule (OWMapPictures.h). One the engine does not decode is
-	// passed over: a folder may keep a .png of it beside it.
+	// The picture the Map holds by its id, by the share's own rule (OWMapPictures.h). For one the engine does not decode
+	// (a .webp) the .png of the same name beside it, which a folder export writes for readers like this one.
 	if (const OnlyWorlds::OWElement* Held = World->Native()->Get(OWConvert::Utf8(MapId)))
 	{
 		const OnlyWorlds::OWMapPicture Picture = OnlyWorlds::OWMapPictures(Native->other_files).Of(*Held);
 		if (!Picture.file.empty())
 		{
-			if (UTexture2D* Image = Import(Native->other_files.at(Picture.file)))
+			const std::string Png = Picture.file.substr(0, Picture.file.rfind('.')) + ".png";  // a name with no dot finds none
+			for (const std::string& Path : { Picture.file, Png })
 			{
-				File = OWConvert::Str(Picture.file);
-				return Image;
+				const auto Kept = Native->other_files.find(Path);
+				if (Kept == Native->other_files.end()) continue;
+				if (UTexture2D* Image = Import(Kept->second))
+				{
+					File = OWConvert::Str(Path);
+					return Image;
+				}
 			}
 		}
 	}
