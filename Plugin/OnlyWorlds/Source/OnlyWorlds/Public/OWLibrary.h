@@ -152,7 +152,9 @@ public:
 	 * share names, are left out (Share World Folder tells which; here
 	 * the log does). A folder with a link inside
 	 * it (a symbolic link, a Windows junction) where a file or folder would be packed is refused, nothing written, and
-	 * Error names the cause, link, and its path. */
+	 * Error names the cause, link, and its path. So is one whose list of records is not called records/RECORDS.json as
+	 * written (records/records.json): nothing would say which are private. Error names the cause, name_case, and the file
+	 * to rename. */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
 	static bool PackWorldFolder(const FString& Folder, const FString& ArchivePath, FString& Error,
 		bool bIncludeAuthorFields = false, bool bAsShare = false);

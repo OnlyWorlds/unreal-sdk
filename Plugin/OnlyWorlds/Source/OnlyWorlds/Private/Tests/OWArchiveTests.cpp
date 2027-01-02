@@ -294,4 +294,60 @@ bool FOWArchiveShareNodesTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FOWArchiveRecordsNameTest, "OnlyWorlds.Archive.RecordsName", OWTestFlags)
+
+bool FOWArchiveRecordsNameTest::RunTest(const FString& Parameters)
+{
+	// A list of records called records/records.json is found by no reader, so nothing says which records are private: each
+	// of the four nodes that pack a world answers false, names the cause and the file, and writes nothing. Called
+	// RECORDS.json, the same world packs and its private record stays home. The rule is the core's
+	// (tests/test_records_manifest_name.cpp); this holds that its refusal reaches a graph.
+	const FString Dir = OWTestPaths::Scratch(TEXT("records-name"));
+	IFileManager::Get().DeleteDirectory(*Dir, false, true);
+	const auto Bytes = [](const std::string& S) { return OnlyWorlds::OWBytes(S.begin(), S.end()); };
+	for (const bool bAsWritten : {false, true})
+	{
+		const FString Name = bAsWritten ? TEXT("RECORDS.json") : TEXT("records.json");
+		const FString Folder = Dir / (bAsWritten ? TEXT("right") : TEXT("other"));
+		OnlyWorlds::OWFileMap Files;
+		Files["world.json"] = Bytes("{\"id\": \"w1\", \"name\": \"W\"}");
+		Files["records/" + OWConvert::Utf8(Name)] = Bytes("[{\"producer\": \"lab\", \"private\": true}]");
+		Files["records/lab/secret.txt"] = Bytes("private");
+		for (const auto& Kv : Files)
+		{
+			TestTrue(TEXT("written"), OnlyWorlds::OWFiles::Write(OWConvert::Path(Folder / OWConvert::Str(Kv.first)), Kv.second));
+		}
+		FString OpenError;
+		UOWWorld* World = UOWLibrary::OpenWorldFolder(Folder, OpenError);
+		if (!TestNotNull(Name + TEXT(": the world opens, ") + OpenError, World)) return false;
+
+		for (const TCHAR* Node : {TEXT("PackWorldFolder"), TEXT("ShareWorldFolder"), TEXT("PackToFile"), TEXT("ShareToFile")})
+		{
+			const FString At = Name + TEXT(", ") + Node;
+			const bool bOnFolder = FString(Node).EndsWith(TEXT("Folder"));
+			const FString Out = Folder + TEXT("-") + Node + TEXT(".owworld");
+			OWBlueprintTest::FCall Call(*this, bOnFolder ? UOWLibrary::StaticClass() : UOWWorld::StaticClass(), Node,
+				bOnFolder ? nullptr : World, false);
+			if (bOnFolder) Call.SetString(TEXT("Folder"), Folder);
+			Call.SetString(TEXT("ArchivePath"), Out);
+			Call.Invoke();
+			const FString Error = Call.Out<FStrProperty>(TEXT("Error"));
+			TestEqual(At + TEXT(": packed (") + Error + TEXT(")"), Call.ReturnBool(), bAsWritten);
+			TestEqual(At + TEXT(": a file"), FPaths::FileExists(Out), bAsWritten);
+			if (bAsWritten)
+			{
+				const OnlyWorlds::OWArchiveRead Back = OnlyWorlds::OWWorldArchive::ReadFile(OWConvert::Utf8(Out));
+				TestTrue(At + TEXT(": the private record stays home"), Back.ok && Back.files.count("records/lab/secret.txt") == 0);
+			}
+			else
+			{
+				TestTrue(At + TEXT(": the cause and the file, got ") + Error,
+					Error.Contains(TEXT("name_case: records/records.json has to be called RECORDS.json"), ESearchCase::CaseSensitive));
+			}
+		}
+	}
+	IFileManager::Get().DeleteDirectory(*Dir, false, true);
+	return true;
+}
+
 #endif  // WITH_DEV_AUTOMATION_TESTS && OW_REPO_TESTS

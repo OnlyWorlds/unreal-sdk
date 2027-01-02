@@ -110,7 +110,8 @@ public:
 	 * by default, every element file whole; bAsShare packs a file to hand to someone else (folder spec 4.8): elements
 	 * marked hidden, every file the reader could not read as one element, and every file under media/ that nothing in the
 	 * share names, are left out (Share To File tells which; here the log
-	 * does). */
+	 * does). False, nothing written, when refused: Error says why, as for a list of records not called
+	 * records/RECORDS.json as written (the cause, name_case, and the file to rename). */
 	UFUNCTION(BlueprintCallable, Category = "OnlyWorlds")
 	bool PackToFile(const FString& ArchivePath, FString& Error, bool bIncludeAuthorFields = false, bool bAsShare = false);
 

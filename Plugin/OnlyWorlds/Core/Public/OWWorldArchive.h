@@ -156,7 +156,9 @@ OW_API std::vector<std::string> StripAuthorFields(OWFileMap& files);
 // another case (by OW-18's fold, so a long s too: the message begins with the cause, name_case, as the readers refuse
 // such a world, as the TypeScript SDK's writeWorldFile does since 4.212.3), when world.json is nested past 200
 // ("world.json is nested more than 200 deep") or is not an object with an id, or when the manifest cannot say which
-// producers are private.
+// producers are private. And, unless include_private, when records/ holds no RECORDS.json but a file that is the same name
+// by OW-18's fold (records/records.json): no reader finds it, so nothing would say which records are private. The cause is
+// name_case and the message names the file, to be renamed. Read, and OWWorld's readers, read such a world as any other.
 //
 // include_hidden true (the default) packs a copy: every file under elements/ and spatial/ travels byte for byte, as
 // the server's own download keeps an owner's hidden elements, and a file is also how a person moves or backs up their own
@@ -180,7 +182,8 @@ OW_API OWPacked PackWorld(const OWFileMap& files, const std::string& top, bool k
 
 // Pack a world folder as a portable .owworld: world.json (its api block stripped unless keep_api: a private copy),
 // elements/, spatial/ and media/ without dot-names and .meta files, and records/ whole but for Unity's own .meta
-// files and, unless include_private, the producers records/RECORDS.json marks private; the author fields left out
+// files and, unless include_private, the producers records/RECORDS.json marks private (refused, name_case, when that
+// file's name is in another letter case, as PackWorld); the author fields left out
 // unless include_author_fields; a copy unless include_hidden is false, then a share (PackWorld). The archive holds the
 // folder, not what a link points at: a link inside it (OWFiles::IsLink) where a carried file or folder would be is
 // refused, nothing written, the message giving the cause, `link`, and its path. One with a name left out anyway, or in a

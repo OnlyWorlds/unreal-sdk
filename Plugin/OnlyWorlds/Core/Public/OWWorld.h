@@ -180,7 +180,7 @@ public:
     // left out, unless asked; a copy unless include_hidden is false, then a share, section 4.8,
     // which has no api block whatever keep_api says). Files the world was read
     // with that are none of a world's own (an .env, a note beside them) stay out. Not ok, its message
-    // WriteRefusal's, when it refuses.
+    // WriteRefusal's, when it refuses, and when PackWorld does.
     OWPacked Pack(const std::string& top, bool keep_api = false, bool include_private = false,
                   bool include_author_fields = false, bool include_hidden = true);
 

@@ -317,6 +317,15 @@ OW_TEST(links_a_manifest_that_cannot_be_read_is_the_cause_before_a_link_in_recor
          "whether the link's producer is private cannot be told: " + packed.message);
 }
 
+OW_TEST(links_a_manifest_in_another_case_is_the_cause_before_a_link_in_records) {
+    Scratch s("manifest-case");
+    Scratch::Put(s.world + "/records/records.json", "[{\"producer\": \"diary\", \"private\": true}]");
+    if (!s.Link(s.world + "/records/diary", s.outside + "/folder")) return t.Fail("the link could not be made");
+    OWPacked packed = OWWorldArchive::PackFolder(s.world);
+    t.Ok(!packed.ok && Holds(packed.message, "name_case: records/records.json"),
+         "whether the link's producer is private cannot be told: " + packed.message);
+}
+
 OW_TEST(links_that_lead_nowhere_are_named_too) {
     Scratch s("nowhere");
     if (!s.Link(s.world + "/elements/location", s.outside + "/gone") || !s.Link(s.world + "/media", s.outside + "/gone"))

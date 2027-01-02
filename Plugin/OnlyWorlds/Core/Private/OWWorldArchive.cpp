@@ -444,6 +444,25 @@ void CollectContentFolder(const std::string& dir, const std::string& rel, OWFile
         if (name[0] != '.' && !IsJunk(name)) CollectContentFolder(dir + "/" + name, rel + "/" + name, into, links);
 }
 
+const char* const RecordsManifest = "records/RECORDS.json";
+
+// Why which records are private cannot be told from `files` for the manifest's name, or "": records/ holds no
+// RECORDS.json but a file whose name is that one by OW-18's fold (records/records.json), which every reader passes over.
+// The first in byte order is named. A file of that name deeper down is a producer's own, and a reader that only opens a
+// world asks nothing of this.
+std::string RecordsNameFault(const OWFileMap& files) {
+    if (files.count(RecordsManifest)) return "";
+    static const std::string key = OWUnicode::Fold("RECORDS.json");
+    const std::string dir = "records/";
+    for (auto it = files.lower_bound(dir); it != files.end() && StartsWith(it->first, dir); ++it) {
+        const std::string name = it->first.substr(dir.size());
+        if (name.find('/') == std::string::npos && OWUnicode::Fold(name) == key)
+            return "name_case: " + it->first + " has to be called RECORDS.json: under its own name nothing says which "
+                   "records are private. Rename it, or ask for the private records too";
+    }
+    return "";
+}
+
 // The producers a RECORDS.json marks "private": true, each by OW-18's fold. "" or why it cannot be told.
 std::string PrivateProducers(const OWBytes& manifest, std::set<std::string>& into) {
     OWJsonParseResult m = OWJson::Parse(manifest);
@@ -664,7 +683,13 @@ OWPacked PackWorld(const OWFileMap& files_in, const std::string& top, bool keep_
         rewritten = info.value.Erase("came_in") || rewritten;
     if (rewritten) files[World] = OWJson::ToBytes(info.value);
     std::vector<std::string> left_out;
-    auto manifest = files.find("records/RECORDS.json");
+    if (!include_private) {
+        if (std::string why = RecordsNameFault(files); !why.empty()) {
+            out.message = "the world's files are refused, " + why + "; nothing was written";
+            return out;
+        }
+    }
+    auto manifest = files.find(RecordsManifest);
     if (!include_private && manifest != files.end()) {
         // Section 4.5 rule 11: a producer marked private is left out whole; RECORDS.json travels byte-exact.
         std::set<std::string> excluded;
@@ -740,7 +765,8 @@ std::string LinkFault(const std::vector<std::string>& links, const OWFileMap& fi
     for (const std::string& rel : links) {
         if (StartsWith(rel, "records/") && !include_private) {
             if (!told) {
-                auto manifest = files.find("records/RECORDS.json");
+                if (!RecordsNameFault(files).empty()) return "";
+                auto manifest = files.find(RecordsManifest);
                 if (manifest != files.end() && !PrivateProducers(manifest->second, left_out).empty()) return "";
                 told = true;
             }

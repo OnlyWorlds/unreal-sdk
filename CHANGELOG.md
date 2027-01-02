@@ -19,6 +19,22 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A world whose list of records is called `records/records.json` is no longer packed with its private records in it.** A
+  world folder can keep a list of what made its records, `records/RECORDS.json`, and mark some of them private; a pack
+  leaves those out. The name is read as written. Spelled in another letter case (`records.json`, `Records.json`) the list
+  was not found, nothing counted as private, and **every record went along**, in a copy and in a share, from 0.1.0 to
+  0.36.0. Does your world have such a list, and is it spelled that way? Then look what is in a file you handed on: an
+  `.owworld` is a zip, and any zip tool lists its files. A list called `RECORDS.json` was always followed.
+
+  Now the pack is refused and nothing is written: `PackWorldFolder`, `ShareWorldFolder`, `PackToFile` and `ShareToFile`
+  answer false, in C++ `OWWorldArchive::PackWorld`, `PackFolder` and `Pack` and `OWWorld::Pack` are not `ok`, and the message
+  gives the cause, `name_case`, and the file: "records/records.json has to be called RECORDS.json". Rename it and pack
+  again. In C++ `include_private` true, which asks for the private records too, packs the world as it is. A file of that
+  name deeper down (`records/open/records.json`) is no such list. Opening a world, and `WriteFolder`, which writes a world
+  back whole with its private records, do what they did.
+
 ## [0.36.0] - 2027-01-02
 
 What goes along when you hand a world to somebody else now follows the standard's rules, and the ways a file could carry
