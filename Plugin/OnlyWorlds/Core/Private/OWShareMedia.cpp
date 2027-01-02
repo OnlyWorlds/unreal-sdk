@@ -1,9 +1,9 @@
 #include "OWShareMedia.h"
+#include "OWMapPictures.h"
 #include "OWWorld.h"
 
 #include <algorithm>
 #include <cstdint>
-#include <map>
 #include <string_view>
 
 namespace OnlyWorlds {
@@ -11,12 +11,8 @@ namespace OnlyWorlds {
 namespace {
 
 constexpr std::string_view Media = "media/";
-constexpr std::string_view Note = ".meta.json";
 
 bool StartsWith(std::string_view s, std::string_view head) { return s.substr(0, head.size()) == head; }
-bool EndsWith(std::string_view s, std::string_view tail) {
-    return s.size() >= tail.size() && s.substr(s.size() - tail.size()) == tail;
-}
 
 int Hex(char c) {
     if (c >= '0' && c <= '9') return c - '0';
@@ -99,32 +95,6 @@ private:
     size_t longest_ = 0;
 };
 
-// The pictures the Maps among `elements` hold by id, each with its note. A note that is no JSON object, whose filename is
-// no plain file name or has no such file beside it, and two notes with one name, name nothing.
-void MapPictures(const OWFileMap& files, const std::vector<std::string_view>& media,
-                 const std::vector<const OWElement*>& elements, std::set<std::string>& named) {
-    std::map<std::string_view, std::vector<std::string_view>> notes;  // by file name
-    for (std::string_view path : media)
-        if (EndsWith(path, Note)) notes[path.substr(path.rfind('/') + 1)].push_back(path);
-    for (const OWElement* e : elements) {
-        const OWJsonValue* id = e->Type() == "map" ? e->body.Find("image_media_id") : nullptr;
-        if (!id || !id->IsString()) continue;
-        const std::string name = id->Text() + std::string(Note);
-        const auto found = notes.find(name);
-        if (found == notes.end() || found->second.size() != 1) continue;
-        const std::string note(found->second[0]);
-        const OWJsonParseResult r = OWJson::Parse(files.at(note));
-        const OWJsonValue* filename = r.ok && r.value.IsObject() ? r.value.Find("filename") : nullptr;
-        if (!filename || !filename->IsString()) continue;
-        const std::string& file = filename->Text();
-        if (file.find_first_of("/\\") != std::string::npos || file.find("..") != std::string::npos) continue;
-        const std::string picture = note.substr(0, note.rfind('/') + 1) + file;
-        if (!files.count(picture)) continue;
-        named.insert(note);
-        named.insert(picture);
-    }
-}
-
 }  // namespace
 
 std::set<std::string> MediaNamed(const OWFileMap& files, const OWJsonValue& world, const std::vector<const OWElement*>& elements) {
@@ -135,7 +105,11 @@ std::set<std::string> MediaNamed(const OWFileMap& files, const OWJsonValue& worl
         if (it->first.find('%') != std::string::npos) with_percent.push_back(it->first);
     }
     if (media.empty()) return named;
-    MapPictures(files, media, elements, named);
+    const OWMapPictures pictures(files);
+    for (const OWElement* e : elements) {
+        const OWMapPicture p = pictures.Of(*e);
+        if (!p.file.empty()) named.insert({p.note, p.file});
+    }
 
     const Finder decoded(media), as_written(with_percent);
     std::vector<const OWJsonValue*> stack{&world};

@@ -15,6 +15,7 @@
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "ImageUtils.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionConstant3Vector.h"
 #include "Materials/MaterialExpressionTextureSampleParameter2D.h"
@@ -233,6 +234,62 @@ bool FOWFrameLayoutMapTest::RunTest(const FString& Parameters)
 	{
 		TestEqual(FString(TEXT("x_layout as ")) + Case.first + TEXT(" is no layout mark"),
 			FrameRootOf({ FrameMapBody("ground", "Sikelia"), FrameMapBody("other", "Other", &Case.second) }), FString(TEXT("other")));
+	}
+	return true;
+}
+
+// -- a Map's picture is the one it holds ----------------------------------------------------------------------------------
+// The Map's image_media_id names a note, and the note its picture, by the rule a share reads too (OWMapPictures.h; its
+// cases are the core's, tests/test_map_pictures.cpp). Where that gives none, the first .png in the Map's folder, as
+// before. Each picture here has a width of its own, so the texture tells which one was read. Needs no renderer.
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FOWFrameMapImageTest, "OnlyWorlds.Frame.MapImageIsTheOneTheMapHolds",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+
+bool FOWFrameMapImageTest::RunTest(const FString& Parameters)
+{
+	auto Bytes = [](const std::string& Text) { return OnlyWorlds::OWBytes(Text.begin(), Text.end()); };
+	auto Png = [](int32 Width)
+	{
+		TArray<FColor> Pixels;
+		Pixels.Init(FColor::White, Width * 4);
+		TArray64<uint8> Out;
+		FImageUtils::PNGCompressImageArray(Width, 4, TArrayView64<const FColor>(Pixels.GetData(), Pixels.Num()), Out);
+		return OnlyWorlds::OWBytes(Out.GetData(), Out.GetData() + Out.Num());
+	};
+	const std::string Folder = "media/m1/base-image/";
+	struct FCase
+	{
+		const TCHAR* What;
+		std::string Held;  // the Map's image_media_id as JSON
+		std::string File;  // the picture read, in Folder; "" for none
+		int32 Width;
+		bool bOldPng;      // the replaced picture is there, first in path order
+	};
+	const FCase Cases[] = {
+		{ TEXT("the picture the Map holds, not the first in order"), "\"new\"", "new.png", 8, true },
+		{ TEXT("no id: the first .png, as before"), "null", "a-old.png", 4, true },
+		{ TEXT("an id no note has: the first .png"), "\"gone\"", "a-old.png", 4, true },
+		{ TEXT("one the engine cannot decode: the first .png"), "\"broken\"", "a-old.png", 4, true },
+		{ TEXT("the picture the Map holds, alone"), "\"new\"", "new.png", 8, false },
+	};
+	for (const FCase& Case : Cases)
+	{
+		OnlyWorlds::OWFileMap Files;
+		Files["world.json"] = Bytes("{\"id\": \"w1\", \"name\": \"W\"}");
+		Files["elements/map/m1.json"] = Bytes("{\"id\": \"m1\", \"name\": \"Ground\", \"image_media_id\": " + Case.Held + "}");
+		if (Case.bOldPng) Files[Folder + "a-old.png"] = Png(4);
+		Files[Folder + "new.png"] = Png(8);
+		Files[Folder + "new.meta.json"] = Bytes("{\"id\": \"new\", \"filename\": \"new.png\"}");
+		Files[Folder + "broken.webp"] = Bytes("no picture");
+		Files[Folder + "broken.meta.json"] = Bytes("{\"id\": \"broken\", \"filename\": \"broken.webp\"}");
+		UOWWorld* World = NewObject<UOWWorld>(GetTransientPackage());
+		World->SetNative(OnlyWorlds::OWWorld::FromFiles(Files));
+		FString File;
+		const UTexture2D* Image = OWFrame::MapImage(World, TEXT("m1"), File);
+		TestEqual(FString(Case.What) + TEXT(": the file"), File, FString(UTF8_TO_TCHAR((Folder + Case.File).c_str())));
+		if (TestNotNull(FString(Case.What) + TEXT(": a texture"), Image))
+			TestEqual(FString(Case.What) + TEXT(": its width"), static_cast<int32>(Image->GetSizeX()), Case.Width);
 	}
 	return true;
 }

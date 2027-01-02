@@ -36,9 +36,10 @@ namespace OWFrame
 	// world holds no such Map.
 	ONLYWORLDS_API bool RootMap(const UOWWorld* World, FOWMap& Map, TArray<FOWPin>& Pins);
 
-	// The map's image as a transient texture: the first .png, in path order, under media/<map id>/base-image/ among
-	// the world's files as read (a folder's media/, or an .owworld file's), File its path inside the world. nullptr,
-	// File "", when there is none or it does not decode.
+	// The map's image as a transient texture, from the world's files as read (a folder's media/, or an .owworld file's),
+	// File its path inside the world: the picture the Map's image_media_id names by the note beside it
+	// (<image_media_id>.meta.json, its `filename`), when it is there and the engine decodes it; else the first .png, in
+	// path order, under media/<map id>/base-image/. nullptr, File "", when there is none or it does not decode.
 	ONLYWORLDS_API UTexture2D* MapImage(const UOWWorld* World, const FString& MapId, FString& File);
 
 	// A new game world of its own, with an engine world context, to lay a frame out in; and its end, context and all.

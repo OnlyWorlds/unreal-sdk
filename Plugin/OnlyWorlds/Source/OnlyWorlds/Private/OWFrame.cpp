@@ -20,6 +20,7 @@
 #include "UObject/Package.h"
 
 #include "OWConvert.h"
+#include "OWMapPictures.h"
 #include "OWMapSpace.h"
 #include "OWModelRead.h"
 #include "OWWorldObject.h"
@@ -71,6 +72,25 @@ UTexture2D* OWFrame::MapImage(const UOWWorld* World, const FString& MapId, FStri
 	File.Empty();
 	const OnlyWorlds::OWWorld* Native = World ? World->Native() : nullptr;
 	if (!Native || MapId.IsEmpty()) return nullptr;
+	const auto Import = [](const OnlyWorlds::OWBytes& Bytes)
+	{
+		return FImageUtils::ImportBufferAsTexture2D(TArrayView64<const uint8>(Bytes.data(), static_cast<int64>(Bytes.size())));
+	};
+	// The picture the Map holds by its id, by the share's own rule (OWMapPictures.h). One the engine does not decode is
+	// passed over: a folder may keep a .png of it beside it.
+	if (const OnlyWorlds::OWElement* Held = World->Native()->Get(OWConvert::Utf8(MapId)))
+	{
+		const OnlyWorlds::OWMapPicture Picture = OnlyWorlds::OWMapPictures(Native->other_files).Of(*Held);
+		if (!Picture.file.empty())
+		{
+			if (UTexture2D* Image = Import(Native->other_files.at(Picture.file)))
+			{
+				File = OWConvert::Str(Picture.file);
+				return Image;
+			}
+		}
+	}
+	// Else the first .png under the Map's own folder, which may be a picture replaced since.
 	// A path, not an id: the files are keyed by their path inside the world ("media/<id>/base-image/<name>"), named as
 	// on disk, and a world's paths are one name whatever their case (the archive refuses two that differ by case alone,
 	// and Windows opens either), so the folder is found without case, as the file system finds it.
@@ -81,8 +101,7 @@ UTexture2D* OWFrame::MapImage(const UOWWorld* World, const FString& MapId, FStri
 		if (!Rel.StartsWith(Prefix, ESearchCase::IgnoreCase) || !Rel.EndsWith(TEXT(".png"), ESearchCase::IgnoreCase)) continue;
 		// The image itself, not one in a folder beneath it.
 		if (Rel.Mid(Prefix.Len()).Contains(TEXT("/"))) continue;
-		UTexture2D* Image = FImageUtils::ImportBufferAsTexture2D(
-			TArrayView64<const uint8>(Entry.second.data(), static_cast<int64>(Entry.second.size())));
+		UTexture2D* Image = Import(Entry.second);
 		if (Image) File = Rel;
 		return Image;
 	}

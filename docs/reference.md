@@ -498,8 +498,9 @@ Host\Saved\StagedBuilds\Windows\OWHost.exe -OWWorld=<a world folder or an .owwor
     -RenderOffscreen -unattended -nosplash -nosound -stdout -FullStdOutLogOutput
 ```
 
-The map's image is the first `.png` under `media/<map id>/base-image/` among the world's files, from a folder or an
-`.owworld` file alike; a map without one is a plain sand-coloured plane. A cooked game makes a mesh's scene proxy only
+The map's image is the picture the Map's `image_media_id` names (by the note beside it, `<image_media_id>.meta.json`), when it
+is there and Unreal decodes it, else the first `.png` under `media/<map id>/base-image/`, among the world's files, from a folder
+or an `.owworld` file alike; a map without one is a plain sand-coloured plane. A cooked game makes a mesh's scene proxy only
 once its pipeline states have precached, so the frame waits, tick by tick, until every mesh has one (60 s at most),
 then shoots. It logs the map, the image, the wait, `wrote <path> (1800 x 1200, N bytes)`, and how many markers it finds
 again in its own pixels where their pins put them: exit 0 when every one is there and the plane holds more than 200

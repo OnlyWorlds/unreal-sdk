@@ -48,6 +48,9 @@ way to make one. A copy, a pack for yourself, still holds the hidden elements an
   opened? Then whoever has the file has the `.env`: change the keys in it. Now a copy holds `world.json`, `elements/`,
   `spatial/`, `media/` and `records/`, and a tool's dot-folder (`.atlas/`) when it is among the files. `PackFiles` still
   writes what it is given.
+- **`OWFrame::MapImage` shows the picture the Map holds.** It took the first `.png` in the Map's folder under `media/`, which
+  can be one replaced since. Now the picture `image_media_id` names comes first; where there is none, or Unreal does not
+  decode it (a folder may keep a `.webp` with a `.png` beside it), the first `.png` is taken as before.
 
 ### Added
 
