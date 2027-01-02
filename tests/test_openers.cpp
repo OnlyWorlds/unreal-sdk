@@ -511,15 +511,15 @@ OW_TEST(openers_the_baked_list_little_lens_skips_four_marks_atlas_and_lantern_no
          "a Pin's menu leaves Little Lens out: " + r.message);
 }
 
-// Subs (the list at 0a7539c): listed with an element door for a Character only and no world door, so a Character's
-// menu offers it and a world's or a Pin's does not.
-OW_TEST(openers_the_baked_list_offers_subs_beside_a_character_only) {
+// Subs (the list at 0a7539c, its world door since 635fa00): a world door, and an element door for a Character only, so a
+// world's menu and a Character's offer it and a Pin's does not, world door and all.
+OW_TEST(openers_the_baked_list_offers_subs_on_a_world_and_a_character_only) {
     const OWTool* subs = nullptr;
     for (const OWTool& x : OWTools::All())
         if (x.id == "subs") subs = &x;
-    t.Ok(subs && subs->rung == "listed" && subs->open && !subs->open->world && subs->open->element &&
+    t.Ok(subs && subs->rung == "listed" && subs->open && subs->open->world && subs->open->element &&
              subs->open->element_types == std::optional<std::vector<std::string>>(std::vector<std::string>{"character"}),
-         "Subs: listed, an element door for a Character, no world door");
+         "Subs: listed, a world door and an element door for a Character");
     auto menu = [&](const std::string& type, std::string_view kind) {
         OWJsonParseResult body = OWJson::Parse("{\"id\": \"" + Element + "\", \"type\": \"" + type + "\", \"name\": \"A\"}");
         OWAddressParts parts;
@@ -539,7 +539,7 @@ OW_TEST(openers_the_baked_list_offers_subs_beside_a_character_only) {
     auto has = [](const std::vector<std::string>& ids) { return std::find(ids.begin(), ids.end(), "subs") != ids.end(); };
     t.Ok(has(menu("character", OWOpeners::Element)), "a Character's menu offers Subs");
     t.Ok(!has(menu("pin", OWOpeners::Element)), "a Pin's does not");
-    t.Ok(!has(menu("", OWOpeners::World)), "a world's does not");
+    t.Ok(has(menu("", OWOpeners::World)), "a world's does");
 }
 
 OW_TEST(openers_a_skip_outside_the_words_is_left_out_a_row_built_in_code_too) {
@@ -755,16 +755,31 @@ OW_TEST(openers_element_types_offer_a_tool_on_its_kinds_only) {
     t.Ok(w.ok && Ids(w) == std::vector<std::string>{"onlyworlds", "kite"}, "a world's menu reads no types: " + w.message);
 }
 
+// Draw and Bring your world (the list at 635fa00): listed with no door, so no menu offers either.
+OW_TEST(openers_the_baked_lists_tools_with_no_door_are_on_no_menu) {
+    OWAddressParts world;
+    world.form = OWAddress::Human;
+    world.world = World;
+    for (const std::string id : {"draw", "bring"}) {
+        const std::vector<OWTool>& all = OWTools::All();
+        const auto row = std::find_if(all.begin(), all.end(), [&](const OWTool& x) { return x.id == id; });
+        t.Ok(row != all.end() && row->rung == "listed" && !row->open, id + ": listed, with no door");
+        for (const OWOpenersResult& r : {OWOpeners::OpenersFor(all, OWOpeners::World, world, Member(true)),
+                                         OWOpeners::OpenersFor(all, OWOpeners::Element, ElementOf("character"), Member(true))})
+            t.Ok(r.ok && std::none_of(r.rows.begin(), r.rows.end(), [&](const OWOpener& o) { return o.id == id; }), id + ": on no menu");
+    }
+}
+
 // The baked list at 60a590e: Tactical Tangle opens a world or a Character, needs an account, and skips rooms, hidden
 // and proposed elements; on any other type it is not offered. Atlas, Lantern and Little Lens open every type.
 OW_TEST(openers_the_baked_list_offers_tactical_tangle_on_a_world_and_a_character_only) {
     const OWTool* tangle = nullptr;
     for (const OWTool& x : OWTools::All()) {
         if (x.id == "tangle") tangle = &x;
-        // Subs (the list at 0a7539c) opens Characters only: it has its own test. Windrose (the list at 626e166) opens
-        // every type, on its own two worlds.
-        else if (x.id != "subs")
-            t.Ok(x.open && !x.open->element_types, x.id + ": opens every type");
+        // Subs (the list at 0a7539c) opens Characters only: it has its own test, as the tools with no door have. Windrose
+        // (the list at 626e166) opens every type, on its own two worlds.
+        else if (x.id != "subs" && x.open)
+            t.Ok(!x.open->element_types, x.id + ": opens every type");
     }
     t.Ok(tangle && tangle->rung == "listed" && tangle->open && tangle->open->world && tangle->open->element,
          "Tactical Tangle is listed, with a world door and an element door");

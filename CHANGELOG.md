@@ -27,6 +27,8 @@ the detail a maintainer needs; the history before this file is in the git log.
 - **`OWFields::IsOwnField` says no for `came_in`** (and `Is Own Field` on Blueprints): by which way an element came in, which
   the server tells a visitor of some open worlds. It is the server's word about the element, no field of your world, so a tool
   that lists a world's own fields no longer shows it. `OWFields::ServerFields` lists it.
+- **The Open with menu offers Subs on a world**, where it offered it on a Character alone (the OnlyWorlds tools list at
+  `635fa00`). Draw and Bring your world joined the list; neither opens a world by a link yet, so no menu shows them.
 
 ## [0.35.0] - 2026-12-29
 
