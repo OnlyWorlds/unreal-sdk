@@ -86,7 +86,7 @@ OW_TEST(export_the_fixture_reads_whole) {
     t.Eq(w.Id(), std::string(WorldId), "the world's id, as a folder's");
     t.Eq(Text(w.info, {"name"}), std::string("Fixture World"), "the world's name");
     t.Eq(r.format, std::string("onlyworlds-world-export"), "the format");
-    t.Eq(r.schema_version, std::string("00.34.01"), "the standard's version, as dist.149 sends it");
+    t.Eq(r.schema_version, std::string("00.34.02"), "the standard's version, as dist.179 sends it");
     t.Eq(r.exported_at, std::string("2026-10-19T12:30:00+00:00"), "when it was downloaded");
     t.Eq(w.root, std::string(), "no folder");
     t.Eq(w.elements.size(), size_t(5), "five elements");

@@ -3,8 +3,8 @@
 //   build\ow_tests.exe [--filter=<substring>] [--require-all]
 //
 // Prints one line per test (ok, FAIL with its failures, SKIP with its reason) and the counts. Exits 0 only when no
-// test failed; with --require-all, a skip fails the run too (a machine that is given both worlds and Unicode's
-// NormalizationTest file: OW_SIKELIA, OW_MOPPETOPIA, OW_NORMALIZATION_TEST).
+// test failed; with --require-all, a skip for a missing input fails the run too (a machine that is given both worlds and
+// Unicode's NormalizationTest file: OW_SIKELIA, OW_MOPPETOPIA, OW_NORMALIZATION_TEST).
 
 #include "ow_test.h"
 #include "OWFiles.h"
@@ -86,7 +86,7 @@ int main(int argc, char** argv) {
     for (auto& make : Suites())
         for (auto& c : make()) all.push_back(std::move(c));
 
-    int passed = 0, failed = 0, skipped = 0, checks = 0;
+    int passed = 0, failed = 0, skipped = 0, without_input = 0, checks = 0;
     auto t_all = std::chrono::steady_clock::now();
     for (auto& [name, fn] : all) {
         if (!filter.empty() && name.find(filter) == std::string::npos) continue;
@@ -107,6 +107,7 @@ int main(int argc, char** argv) {
             for (auto& f : t.failures) std::printf("       %s\n", f.c_str());
         } else if (!t.skipped.empty()) {
             ++skipped;
+            if (t.needs_input) ++without_input;
             std::printf("SKIP %s: %s\n", name.c_str(), t.skipped.c_str());
         } else {
             ++passed;
@@ -118,8 +119,8 @@ int main(int argc, char** argv) {
     std::printf("\nTOTAL: %d tests, %d passed, %d failed, %d skipped (%d checks) in %.1f s\n", passed + failed + skipped,
                 passed, failed, skipped, checks, secs);
     if (failed > 0) return 1;
-    if (require_all && skipped > 0) {
-        std::printf("--require-all: %d skipped\n", skipped);
+    if (require_all && without_input > 0) {
+        std::printf("--require-all: %d skipped for a missing input\n", without_input);
         return 2;
     }
     return 0;

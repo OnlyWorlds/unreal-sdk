@@ -54,7 +54,7 @@ bool FOWWorldExportFixtureTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("accepted"), Verdict.bAccepted);
 	TestEqual(TEXT("no reason"), Verdict.Reason, FString());
 	TestEqual(TEXT("the verdict's world id"), Verdict.WorldId, FString(WorldId));
-	TestEqual(TEXT("the standard's version, as dist.149 sends it"), Verdict.SchemaVersion, FString(TEXT("00.34.01")));
+	TestEqual(TEXT("the standard's version, as dist.179 sends it"), Verdict.SchemaVersion, FString(TEXT("00.34.02")));
 	TestEqual(TEXT("when it was downloaded"), Verdict.ExportedAt, FString(TEXT("2026-10-19T12:30:00+00:00")));
 	TestEqual(TEXT("the world's id"), World->GetId(), FString(WorldId));
 	TestEqual(TEXT("the world's name"), World->GetWorldName(), FString(TEXT("Fixture World")));

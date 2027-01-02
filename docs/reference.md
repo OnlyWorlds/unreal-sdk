@@ -231,10 +231,11 @@ The automation tests (`OnlyWorlds.*`):
   refusals; the names fixture's 29 cases placed on Moppetopia's World.
 - `OnlyWorlds.Messages.World`, `.Fixture`, `.Beside`, `.Sikelia`: each `UOWMessages` function called the same way, its
   enums read by number and its structs member by member. A world built in memory (two bodies that name no type, read
-  as their folder's), every answer and refusal written out; 118 of the message profile's 120 fixture cases and 78
-  of the 79 readings beside it (`tests/data/message-beside-the-fixture.json`), each case placed in a world of its own
-  and asked by id, a body that is no object by an id the world does not hold (the three left out: `SenderStatus` and
-  `EditedBy` on such a body, which refuse an id no element holds, and a number as an id, which no world holds); and
+  as their folder's), every answer and refusal written out; 157 of the message profile's 160 fixture cases
+  (of the 25 about whose hand wrote a message, the sender's status alone: no call here answers the hand) and 76 of the 79 readings beside it (`tests/data/message-beside-the-fixture.json`), each case placed in a world of its own
+  and asked by id, a body that is no object by an id the world does not hold (left out: `SenderStatus` and
+  `EditedBy` on such a body, which refuse an id no element holds, a number as an id, which no world holds, and two threads
+  that give one id two bodies); and
   every element of Sikelia against the core.
 - `OnlyWorlds.Lens.World`, `.Fixture`, `.Reflection`, `OnlyWorlds.WorldGraph.World`, `.Fixture`, `.Reflection`,
   `.Sikelia`, `OnlyWorlds.Charter.World`, `.Fixture`, `.Reflection`: `UOWLens`, `UOWGraph` and `UOWCharter` on worlds

@@ -1,4 +1,4 @@
-// OWLens on the lens profile's conformance fixture (schema-dist profiles/lens.fixture.json, dist.174's copy, its sha256
+// OWLens on the lens profile's conformance fixture (schema-dist profiles/lens.fixture.json, dist.181's copy, its sha256
 // held to MANIFEST.json): the pair and the template, the legal values of x_lens, where a seat's choice lives, every
 // resolution over the fixture's nine worlds and their readers, the invariants, the graph kind's 62 cases (each its
 // own world, through OWGraph::WorldGraph, the want compared whole) and the degree kind's 5 (OWGraph::DegreeOf and
@@ -25,9 +25,9 @@ using owtest::P;
 
 namespace {
 
-// The fixture's sha256 as dist.174's MANIFEST.json records it (dist.138 added four resolve cases, dist.140 six graph
-// cases, dist.141 four more, dist.174 three resolve cases).
-const char* const DistSha256 = "aa4e21a1059be93c14ddaf28f362d0c6f8a638bf36edd8c6fd2bb6d664cc597f";
+// The fixture's sha256 as dist.181's MANIFEST.json records it (dist.138 added four resolve cases, dist.140 six graph
+// cases, dist.141 four more, dist.174 three resolve cases, dist.181 words in a note).
+const char* const DistSha256 = "31ec8f0f193b4e444d8471e0bd51efff16ec21cd0fcab22f3d720349f27991c2";
 
 std::string FixturePath() { return P().root + "/codegen/schema-dist/profiles/lens.fixture.json"; }
 
@@ -312,7 +312,7 @@ bool Runs(const std::string& kind) {
 OW_TEST(lens_fixture_is_the_pinned_one) {
     OWBytes raw;
     t.Ok(OWFiles::Read(FixturePath(), raw), "the lens fixture is vendored: " + FixturePath());
-    t.Eq(owtest::Sha256Hex(raw), std::string(DistSha256), "the fixture's bytes are dist.174's");
+    t.Eq(owtest::Sha256Hex(raw), std::string(DistSha256), "the fixture's bytes are dist.181's");
     OWBytes manifest;
     OWFiles::Read(P().root + "/codegen/schema-dist/MANIFEST.json", manifest);
     OWJsonParseResult m = OWJson::Parse(manifest);

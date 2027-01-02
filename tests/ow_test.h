@@ -14,6 +14,7 @@ struct T {
     std::vector<std::string> failures;
     int checks = 0;
     std::string skipped;
+    bool needs_input = false;  // the skip is for an input this machine was not given
 
     void Ok(bool cond, const std::string& msg) {
         ++checks;
@@ -33,7 +34,13 @@ struct T {
         failures.push_back(msg);
     }
     // Skip the rest of the test, naming why (a missing world).
-    void Skip(const std::string& why) { skipped = why; }
+    void Skip(const std::string& why) {
+        skipped = why;
+        needs_input = true;
+    }
+    // The case asks something this SDK has no call for, and no input would let it run: named in the run as a skip, and
+    // --require-all, which asks for every input, passes over it.
+    void NotAnswered(const std::string& why) { skipped = why; }
 
     template <typename V>
     static std::string Show(const V& v) {

@@ -19,6 +19,15 @@ the detail a maintainer needs; the history before this file is in the git log.
 
 ## [Unreleased]
 
+### Changed
+
+- The schema pin is serial 183 (`v0.34.2-dist.183`). No type and no field moved; the words of some fields' hints did, and
+  with them the comments on the generated structs (an Ability's tradition, a Character's reputation, an Event's start and end in
+  the world's time unit, and a few more).
+- **`OWFields::IsOwnField` says no for `came_in`** (and `Is Own Field` on Blueprints): by which way an element came in, which
+  the server tells a visitor of some open worlds. It is the server's word about the element, no field of your world, so a tool
+  that lists a world's own fields no longer shows it. `OWFields::ServerFields` lists it.
+
 ## [0.35.0] - 2026-12-29
 
 A minor release because it adds public API (below): an invite made for an AI says what the AI is called. And a world kept

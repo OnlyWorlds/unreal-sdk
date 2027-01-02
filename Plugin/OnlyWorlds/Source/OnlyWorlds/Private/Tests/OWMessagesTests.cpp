@@ -338,7 +338,7 @@ namespace
 
 	struct FTally
 	{
-		int32 Carried = 0, Failed = 0;
+		int32 Carried = 0, Failed = 0, StatusAlone = 0;
 		TArray<FString> NotCarried;
 	};
 
@@ -361,7 +361,7 @@ namespace
 		const OWJsonValue* Single = Case.Find(Kind == TEXT("pair") ? "element" : "message");
 		const bool bSingle = Kind == TEXT("pair") || Kind == TEXT("addressed") || Kind == TEXT("unseen")
 			|| Kind == TEXT("everyone") || Kind == TEXT("sent_by") || Kind == TEXT("sender") || Kind == TEXT("edited")
-			|| Kind == TEXT("recipients");
+			|| Kind == TEXT("recipients") || Kind == TEXT("hand");
 		if (bSingle)
 		{
 			// None of these kinds reads the id: a body without one is given one to be asked by.
@@ -374,7 +374,7 @@ namespace
 				Id = TextOf(Body.Find("id"));
 				Bodies.emplace_back(FolderOf(Body), std::move(Body));
 			}
-			else if (Kind == TEXT("sender") || Kind == TEXT("edited"))
+			else if (Kind == TEXT("sender") || Kind == TEXT("edited") || Kind == TEXT("hand"))
 			{
 				// The core answers a body that is no object as one that is not a message; these two nodes refuse an id
 				// no element holds instead ("no element <id> in this world"), so the case has no Blueprint form.
@@ -412,6 +412,16 @@ namespace
 				Check(S.Status == Want, TEXT("status"));
 				Check(S.Claimed == TextOf(Case.Find("claimed")), TEXT("claimed, got ") + S.Claimed);
 				Check(S.WrittenBy == TextOf(Case.Find("written_by")), TEXT("written_by, got ") + S.WrittenBy);
+			}
+			else if (Kind == TEXT("hand"))
+			{
+				// The sender's status alone: no node answers whose hand wrote a message (the case's hand and line).
+				const FSenderRead S = CallSenderStatus(Test, World, Id, Members);
+				EOWSenderStatus Want = EOWSenderStatus::Unverifiable;
+				Check(StatusOf(TextOf(Case.Find("status")), Want), TEXT("a status the profile names"));
+				Check(S.bOk && S.Reason.IsEmpty(), TEXT("answered, got the refusal ") + S.Reason);
+				Check(S.Status == Want, TEXT("status"));
+				++Tally.StatusAlone;
 			}
 			else if (Kind == TEXT("recipients"))
 			{
@@ -717,13 +727,17 @@ bool FOWMessagesFixtureTest::RunTest(const FString& Parameters)
 	if (!TestTrue(TEXT("the fixture holds cases"), Cases && Cases->IsArray())) return false;
 	FTally Tally;
 	for (const OWJsonValue& Case : Cases->Items()) RunCase(*this, Case, Fixture, Tally);
-	// The fixture as vendored at serial 172: 132 cases. Two hold a body that is no object for a node that refuses an id
-	// no element holds; every other body that is no object is carried, asked by an id the world does not hold.
+	// The fixture as vendored at serial 180: 160 cases, 26 of them about whose hand wrote a message, which no node
+	// answers: of 25 the sender's status is held, and their hand and line are not. Three cases hold a body that is no
+	// object for a node that refuses an id no element holds; every other body that is no object is carried, asked by an
+	// id the world does not hold.
 	const TArray<FString> Left = Ids({
 		TEXT("sender/unverifiable-a-body-that-is-no-object (its body is not an object, and the node refuses an id no element holds)"),
-		TEXT("edited/edited-a-body-that-is-no-object-says-nothing (its body is not an object, and the node refuses an id no element holds)") });
-	TestEqual(TEXT("130 of the 132 cases carried"), Tally.Carried, 130);
-	TestTrue(TEXT("the two left out: ") + FString::Join(Tally.NotCarried, TEXT("; ")), Tally.NotCarried == Left);
+		TEXT("edited/edited-a-body-that-is-no-object-says-nothing (its body is not an object, and the node refuses an id no element holds)"),
+		TEXT("hand/hand-of-a-body-that-is-no-object (its body is not an object, and the node refuses an id no element holds)") });
+	TestEqual(TEXT("157 of the 160 cases carried"), Tally.Carried, 157);
+	TestEqual(TEXT("of them the hand cases, their status alone"), Tally.StatusAlone, 25);
+	TestTrue(TEXT("the three left out: ") + FString::Join(Tally.NotCarried, TEXT("; ")), Tally.NotCarried == Left);
 	TestEqual(TEXT("cases failed"), Tally.Failed, 0);
 	AddInfo(FString::Printf(TEXT("message fixture: %d cases through the Blueprint path, %d failed"), Tally.Carried, Tally.Failed));
 	return true;
